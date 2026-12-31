@@ -721,7 +721,7 @@ export default function FinDePartie() {
               {!generatingIllustration && (
                 <button
                   onClick={() => setPleinEcran(true)}
-                  aria-label="Agrandir l'illustration"
+                  aria-label={tr("Agrandir l'illustration", 'Enlarge the illustration')}
                   style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', marginLeft: 'auto' }}
                 >↗ {tr('Agrandir', 'Enlarge')}</button>
               )}
