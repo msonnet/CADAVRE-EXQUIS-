@@ -207,9 +207,8 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
 ombre douce, ni pastilles, ni papier crème poli. Références, huit maquettes
 et règles : `docs/direction-artistique.md`, « L'affiche », et
 `scripts/temoins/affiches/`. Rien n'est intégré. L'ergonomie du même jour
-(journal, « Le contrôle du 31 décembre ») est sur la branche de
-développement, **pas sur `main`** : elle partira avec l'affiche, ou sur sa
-demande.
+(journal, « Le contrôle du 31 décembre ») est en ligne, sur `main`, à la
+demande de l'auteur : c'est un état de travail, pas le nouveau visage.
 
 **La direction artistique** — [`docs/direction-artistique.md`](docs/direction-artistique.md).
 L'auteur veut un jeu « à la pointe de la modernité », digne d'un studio de

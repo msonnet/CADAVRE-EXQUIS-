@@ -2211,7 +2211,7 @@ commencé, et c'est voulu : l'auteur a demandé de livrer ce qui était fait.
 ## Le contrôle du 31 décembre
 
 Le jeu relu écran par écran, comme un joueur. Ce qui gênait, et ce qui a
-changé (branche de développement ; `main` attend l'accord de l'auteur) :
+changé (mis en ligne à la demande de l'auteur, pour qu'il contrôle) :
 
 - **On n'arrivait pas à lire.** Onze pixels, en capitales espacées, presque
   partout. Les libellés sont en minuscules et plus grands (`lib/typo.ts`),
