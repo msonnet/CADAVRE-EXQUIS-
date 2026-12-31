@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PLIURE } from './Papier'
 import { reliefDuPli } from '../lib/papier'
-import { mono } from '../lib/typo'
+import { phrase } from '../lib/typo'
 import {
   REGLAGES as R, REGLAGES_DESSIN as D, etatInitial, pas, estCalme, poidsCourbe, angleA,
   progres, pliDe, placer, progresDe, positionDe, cadreDe, suivreDoigt, elanAuLacher, type Mode, type EtatPli,
@@ -59,6 +59,8 @@ export interface PapierPlie {
   /** La teinte de l'ombre d'un pli qui se détourne de la lumière. */
   ombreVolet: string
   grain?: string
+  /** Le grain du dos, quand la face n'en a pas : l'affiche est imprimée d'un seul côté. */
+  grainDos?: string
   /** L'ombre que le rabat dressé jette sur la table (sinon : selon le papier). */
   ombrePaquet?: string
   /** La lumière sur un papier sombre (sinon : l'encre). */
@@ -93,6 +95,10 @@ interface Props {
   onPliPose?: () => void
   /** « — TIRER POUR DÉPLIER — » */
   invite: string
+  /** Ce qui est imprimé au dos du paquet, tant qu'il est fermé. */
+  couverture?: React.ReactNode
+  /** On vient de la toucher (`FeuilletPlie`) : elle s'ouvre d'elle-même, pli après pli. */
+  lance?: boolean
   /** Le dessin : une grande feuille, une course fixe, une vue qui suit. */
   dessin?: DessinPlie
 }
@@ -115,7 +121,7 @@ interface Lamelle { el: HTMLDivElement | null; dessus: Face; dessous: Face }
 /** Le doigt : `cible`, où il mène le papier ; `traces`, où le PAPIER est passé. */
 interface Doigt { id: number; y0: number; base: number; t0: number; bouge: boolean; traces: [number, number][]; cible: number }
 
-export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuvert, onSauter, onPliPose, invite, dessin }: Props) {
+export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuvert, onSauter, onPliPose, invite, dessin, couverture, lance }: Props) {
   const N = bandes.length
   const S = dessin ? D.lamelles : R.lamelles
   const recouvre = dessin ? D.recouvre : R.recouvre
@@ -123,6 +129,8 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
   const [ouvert, setOuvert] = useState(!!pose || N < 2)
   // Au dernier pli, le revers du rabat porte la dernière bande, écrite.
   const [recto, setRecto] = useState(false)
+  // Le premier pli n'est pas encore tombé : on voit la couverture.
+  const [ferme, setFerme] = useState(!ouvert)
 
   const racine = useRef<HTMLDivElement>(null)
   const bandesEl = useRef<(HTMLDivElement | null)[]>([])
@@ -147,6 +155,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
     doigt: null as Doigt | null,
     minuteurs: [] as number[],
     recto: false,
+    ferme: !ouvert,
     /** La vue du dessin : le haut de l'écran, en pixels de la feuille. */
     cam: 0,
   })
@@ -175,6 +184,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
     const charniere = bas(k)
     const veutRecto = k === N - 2
     if (veutRecto !== st.recto) { st.recto = veutRecto; setRecto(veutRecto) }
+    if (st.ferme && k > 0) { st.ferme = false; setFerme(false) }
     const poids = poidsCourbe(e)
     const lum = (phi: number) => Math.max(0, Math.sin(phi) * LY + Math.cos(phi) * LZ)
     const lumR = (phi: number) => Math.max(0, -Math.sin(phi) * LY - Math.cos(phi) * LZ)
@@ -192,6 +202,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
       const [or0, lr0] = voile(lumR(lo)), [or1, lr1] = voile(lumR(hi))
       if (l.dessous.ombre) l.dessous.ombre.style.background = degrade('to bottom', rgbOmbre, or0, or1)
       if (l.dessous.lumiere) l.dessous.lumiere.style.background = degrade('to bottom', rgbLumiere, lr0, lr1)
+      if (l.dessus.contenu) { l.dessus.contenu.style.bottom = `${(-i * L).toFixed(2)}px`; l.dessus.contenu.style.height = `${h.toFixed(2)}px` }
       // Au revers, chaque lamelle montre sa tranche de la dernière bande.
       if (l.dessous.contenu) l.dessous.contenu.style.top = `${(-i * L).toFixed(2)}px`
       y -= L * Math.cos(phi); z += L * Math.sin(phi)
@@ -204,7 +215,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
     }
     if (inviteEl.current) {
       inviteEl.current.style.top = `${(bas(0) + 12).toFixed(0)}px`
-      inviteEl.current.style.opacity = (0.62 * Math.max(0, Math.min(1, 1 - progres(e) * 1.5))).toFixed(3)
+      inviteEl.current.style.opacity = Math.max(0, Math.min(1, 1 - progres(e) * 1.5)).toFixed(3)
     }
     poserVue()
   }
@@ -308,6 +319,11 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
       const st = m.current
       st.tops = bandesEl.current.map(b => b?.offsetTop ?? 0)
       st.hs = bandesEl.current.map(b => b?.offsetHeight ?? 0)
+      // Où commence chaque bande : le cadavre gravé court sous toutes, et
+      // chacune n'en montre que sa tranche.
+      bandesEl.current.forEach((b, i) => b?.style.setProperty('--haut', `${st.tops[i]}px`))
+      racine.current?.style.setProperty('--haut-dernier', `${st.tops[N - 1] ?? 0}px`)
+      racine.current?.style.setProperty('--feuille-h', `${(st.tops[N - 1] ?? 0) + (st.hs[N - 1] ?? 0)}px`)
       peindre()
     }
     mesurer()
@@ -393,8 +409,11 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
 
     // L'invitation : le paquet soulève son bord et retombe, deux fois au plus ;
     // puis, si personne n'y touche, il s'ouvre de lui-même.
+    if (lance) {
+      st.minuteurs.push(window.setTimeout(() => { if (!st.touche) { st.enchaine = true; lacher(R.poussee) } }, 220))
+    }
     const esquisse = () => { if (!st.touche && st.mode === 'repos' && st.e.k === 0 && st.e.th === 0) lacher(R.esquisse) }
-    st.minuteurs.push(window.setTimeout(esquisse, 1100), window.setTimeout(esquisse, 4600))
+    if (!lance) st.minuteurs.push(window.setTimeout(esquisse, 1100), window.setTimeout(esquisse, 4600))
     st.minuteurs.push(window.setTimeout(() => {
       if (!st.touche && st.mode === 'repos') { st.enchaine = true; lacher(R.poussee) }
     }, R.autoOuverture))
@@ -413,6 +432,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
 
   // ── Le rendu ────────────────────────────────────────────────────────────
   const fond = { backgroundImage: papier.grain, backgroundSize: '200px 200px' }
+  const fondDos = { backgroundImage: papier.grainDos ?? papier.grain, backgroundSize: '200px 200px' }
   const trait = papier.sombre ? 'rgba(0,0,0,0.55)' : 'rgba(40,28,10,0.22)'
   const lignes = (sens: 'top' | 'bottom') =>
     `repeating-linear-gradient(to ${sens === 'top' ? 'bottom' : 'top'}, ${trait} 0 0.6px, transparent 0.6px 2px) ${sens} / 100% 4px no-repeat`
@@ -425,13 +445,18 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
     return (
       <div style={{
         ...couche, overflow: 'hidden',
-        backgroundColor: dessous && recto ? papier.couleur : papier.dos, ...fond,
+        backgroundColor: dessous && recto ? papier.couleur : papier.dos, ...(dessous && recto ? fond : fondDos),
         WebkitBackfaceVisibility: 'hidden', backfaceVisibility: 'hidden',
         transform: dessous ? 'rotateX(180deg) translateZ(0.5px)' : 'translateZ(0.5px)',
       }}>
         <div ref={el => { f.lumiere = el }} style={couche} />
+        {!dessous && ferme && couverture && (
+          <div ref={el => { f.contenu = el }} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden', color: encre }}>
+            {couverture}
+          </div>
+        )}
         {dessous && recto && (
-          <div ref={el => { f.contenu = el }} style={{ position: 'absolute', left: 0, right: 0, top: 0, padding: dessin ? 0 : `0 ${bord}px 12px` }}>
+          <div ref={el => { f.contenu = el }} style={{ position: 'absolute', left: 0, right: 0, top: 0, padding: dessin ? 0 : `0 ${bord}px 12px`, ['--haut' as string]: 'var(--haut-dernier)' }}>
             {bandes[N - 1]}
           </div>
         )}
@@ -455,7 +480,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
       } as React.CSSProperties}
     >
       {/* L'ombre de la feuille sur la table : l'empreinte de ce qui est découvert. */}
-      <div ref={empreinte} aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 0, borderRadius: 3, boxShadow: papier.ombre, pointerEvents: 'none' }} />
+      <div ref={empreinte} aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 0, boxShadow: papier.ombre, pointerEvents: 'none' }} />
       {bandes.map((contenu, i) => (
         <div
           key={i}
@@ -465,16 +490,17 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
             position: 'relative',
             padding: dessin ? 0 : `${i === 0 ? 16 : 0}px ${bord}px ${i === N - 1 ? 12 : 0}px`,
             backgroundColor: papier.couleur, ...fond,
-            borderRadius: N === 1 ? 3 : i === 0 ? '3px 3px 0 0' : i === N - 1 ? '0 0 3px 3px' : undefined,
             // Un pixel de papier sous la bande suivante : pas de jour entre deux plis.
             boxShadow: i < N - 1 ? `0 1px 0 ${papier.couleur}` : undefined,
           }}
         >
-          {/* Les marques au repos : la feuille a été pliée en accordéon. */}
-          {/* Sur le dessin, le relief passe SUR le trait : l'image est opaque. */}
-          {i > 0 && <div aria-hidden style={{ ...couche, zIndex: dessin ? 2 : undefined, background: reliefDuPli((i + 1) % 2, papier.sombre) }} />}
+          {/* Les marques au repos : la feuille a été pliée. Sur le dessin, le
+              relief passe SUR le trait : l'image est opaque. */}
+          {i > 0 && dessin && <div aria-hidden style={{ ...couche, zIndex: 2, background: reliefDuPli((i + 1) % 2, papier.sombre) }} />}
           <div style={{ position: 'relative', zIndex: dessin ? 1 : undefined }}>{contenu}</div>
-          {i > 0 && <div aria-hidden style={{ ...couche, zIndex: dessin ? 2 : undefined, bottom: 'auto', height: 2, opacity: dessin ? 0.5 : 0.42, background: PLIURE }} />}
+          {i > 0 && (dessin
+            ? <div aria-hidden style={{ ...couche, zIndex: 2, bottom: 'auto', height: 2, opacity: 0.5, background: PLIURE }} />
+            : <div aria-hidden className="pli" style={{ top: 0, zIndex: 2 }} />)}
         </div>
       ))}
       {!ouvert && (
@@ -499,8 +525,8 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
             </div>
           ))}
           <p ref={inviteEl} aria-hidden style={{
-            position: 'absolute', left: 0, right: 0, margin: 0, textAlign: 'center', pointerEvents: 'none',
-            ...mono, fontStyle: 'normal', fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.62,
+            position: 'absolute', left: bord, right: bord, margin: 0, pointerEvents: 'none',
+            ...phrase, fontSize: 21, color: encre, opacity: 1,
           }}>
             {invite}
           </p>

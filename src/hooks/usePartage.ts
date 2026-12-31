@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { partagerStory, partagerVideoStory, texteAccompagnant } from '../utils/partager'
+import { partagerStory, partagerVideoStory, texteAccompagnant, type OptsAffiche } from '../utils/partager'
 import { tr } from '../i18n'
 
 /**
@@ -37,20 +37,6 @@ import { tr } from '../i18n'
 
 type Phase = 'repos' | 'travail' | 'fait' | 'echec'
 
-/** Ce que `partagerVideoStory` sait recevoir. */
-export interface OptsPartage {
-  type: 'poeme' | 'dessin'
-  titre: string
-  texte?: string
-  imageDataUrl?: string
-  accent: string
-  bg: string
-  ink: string
-  date?: number
-  invitation?: string
-  seed?: string
-}
-
 /** Combien de temps le bouton garde son aveu avant de revenir au repos. */
 const TENUE = 2600
 
@@ -61,7 +47,7 @@ export function usePartage(opts: { libelleCopie?: string; libelleTravail?: strin
   const enCours = phase === 'travail'
   const fait = phase === 'fait'
 
-  async function partager(donnees: OptsPartage, nomFichier?: string) {
+  async function partager(donnees: OptsAffiche, nomFichier?: string) {
     if (enCours) return
     setPhase('travail')
     setCopie(false)
@@ -107,12 +93,12 @@ export function usePartage(opts: { libelleCopie?: string; libelleTravail?: strin
    * partage aurait été un mensonge.
    */
   function libelle(repos: string): string {
-    if (phase === 'echec') return tr('✕ Partage impossible', '✕ Sharing failed')
-    if (phase === 'fait') return tr('✓ Partagé', '✓ Shared')
-    if (copie && enCours) return tr('✓ Copié · vidéo…', '✓ Copied · video…')
-    if (copie) return opts.libelleCopie ?? tr('✓ Texte copié', '✓ Text copied')
+    if (phase === 'echec') return tr('Partage impossible', 'Sharing failed')
+    if (phase === 'fait') return tr('Partagé', 'Shared')
+    if (copie && enCours) return tr('Copié, vidéo…', 'Copied, video…')
+    if (copie) return opts.libelleCopie ?? tr('Texte copié', 'Text copied')
     // « COMPOSITION… » pour les dessins : le mot est à eux, il reste.
-    if (enCours) return opts.libelleTravail ?? tr('✦ En cours…', '✦ Working…')
+    if (enCours) return opts.libelleTravail ?? tr('En cours…', 'Working…')
     return repos
   }
 

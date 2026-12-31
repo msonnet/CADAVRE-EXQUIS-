@@ -30,7 +30,7 @@ async function joueurContribue(page: import('@playwright/test').Page, texte: str
   await expect(textarea).toHaveValue('', { timeout: 8000 })
   await textarea.fill(texte)
 
-  const sceller = page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]')
+  const sceller = page.getByRole('button', { name: /^Plier/ })
   await expect(sceller).toBeEnabled({ timeout: 3000 })
   await sceller.dispatchEvent('click')
 }
@@ -75,7 +75,7 @@ test.describe('Solo poem flow with AI voice (phrase-simple)', () => {
     await textarea.waitFor({ timeout: 20000 })
     await expect(textarea).toHaveValue('', { timeout: 8000 })
     await textarea.fill('embrasse')
-    await page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]').dispatchEvent('click')
+    await page.getByRole('button', { name: /^Plier/ }).dispatchEvent('click')
 
     // AI handles case 2 then navigates to /fin
     await expect(page).toHaveURL(/\/fin$/, { timeout: 15000 })

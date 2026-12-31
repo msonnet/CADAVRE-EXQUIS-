@@ -1,195 +1,85 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { tranchesDuFeuillet } from '../lib/pli'
+import { gravure, type Morceau } from '../reve'
 import type { Visibilite } from '../types'
 
 /**
- * Le papier du jeu — les pièces dont sont faits le feuillet plié, le
- * feuillet en cours et la bande qu'on rabat.
+ * La feuille du jeu — les pièces du feuillet fermé et du feuillet en cours.
  *
- * ── Ce qui était faux ─────────────────────────────────────────────────────
- *
- * Le geste central — écrire sans voir, sur une feuille pliée — se jouait sur
- * un formulaire : une étiquette grammaticale en Bodoni de 2,4 rem, l'écho des
- * autres mains en citation de 17 px, une boîte à cadre d'accent arrondie. Le
- * projet avait pourtant déjà dessiné tout ce qu'il fallait (`FeuilletPlie`,
- * `Depli`), mais seulement pour la fin. Le pli n'apparaissait qu'au
- * dévoilement, jamais pendant le jeu.
- *
- * Ces pièces sont celles de `FeuilletPlie`, sorties de lui pour être posées
- * ailleurs : le cadavre écrit les emploie, le salon en ligne les emploiera.
- * Mêmes règles, et aucune autre — tranches d'un pixel, surface dérivée de
- * l'encre, ombre noire et très faible, aucune texture. Le piège d'un écran
- * « en papier », c'est le décor de papier : un grain, des ombres lourdes, un
- * bord déchiré. Une feuille se reconnaît à ses plis, pas à son grain.
+ * Une feuille blanche collée sur l'affiche, sans ombre ni coin rond : elle se
+ * reconnaît à sa couleur et à ses PLIS. Chaque morceau écrit laisse au-dessus
+ * de la case une bande rabattue ; au quatrième tour il y en a trois, et la
+ * feuille s'est épaissie sous les yeux. Leur nombre est exact : une feuille
+ * qui montre deux plis après trois tours se dénoncerait comme un décor.
  */
 
-/**
- * La surface du papier : la feuille de la fin de partie, posée dès l'écriture.
- *
- * Ce fut une teinte d'encre à peine posée (`${encre}09`) : sur les ambiances
- * claires, elle ASSOMBRISSAIT le fond, et la feuille se lisait comme une boîte
- * grise. La vraie feuille — plus claire que la table, son ombre, son grain —
- * n'arrivait qu'au dévoilement. C'est la même du premier mot au dernier
- * depuis le 31 décembre ; `ReveProvider` écrit ses couleurs (`--feuille-*`).
- */
 export const SURFACE_PAPIER: CSSProperties = {
   backgroundColor: 'var(--feuille)',
   backgroundImage: 'var(--feuille-grain)',
+  boxShadow: 'var(--feuille-ombre)',
 }
 
 /**
- * La pliure : un creux et une arête, un pixel chacun.
- *
- * Sans elle le dépli ne se voyait pas. Un volet est transparent — c'est le
- * fond de la carte qu'on voit au travers — donc sa rotation n'avait aucune
- * surface pour l'attester : il ne restait que le dégradé d'ombre, qu'on prend
- * pour un fondu. La pliure donne au volet un bord, et surtout elle SUBSISTE :
- * une fois le poème posé, les traits restent, faibles. Le feuillet garde la
- * marque d'avoir été plié.
- *
- * Deux traits plutôt qu'un, parce qu'un seul trait noir disparaît sur les
- * ambiances sombres. `Depli` la pose en haut de chaque volet ; le feuillet en
- * cours la pose entre la lèvre du dernier pli et la bande qu'on écrit.
+ * La pliure : un creux et une arête, un pixel chacun. Deux traits plutôt
+ * qu'un, parce qu'un seul trait noir disparaît sur les papiers de nuit.
+ * `Depli`, `FeuillePliee` et `Rabat` la posent.
  */
 export const PLIURE = 'linear-gradient(to bottom, rgba(0,0,0,0.26) 0 1px, rgba(255,255,255,0.34) 1px 2px)'
 /** Ce qu'il reste de la pliure une fois le volet à plat. */
 export const PLIURE_RESTE = 0.4
 
-/**
- * L'ombre qu'un pli porte sur ce qui est dessous : serrée contre la pliure,
- * et très faible — la feuille est POSÉE, pas dressée. Dans `Depli` l'ombre
- * monte à 0,3 parce qu'un volet presque debout ne prend pas la lumière ;
- * ici tout est à plat et la même valeur donnerait des bandes grises.
- *
- * Premier jet du feuillet plié : 0,10 sur 18 px, et la pliure à 0,55. Il se
- * lisait comme des BARRES EMPILÉES, un tableau plutôt qu'une feuille. Deux
- * causes, et la seconde comptait plus que la première : l'ombre était trop
- * large, et surtout la feuille n'avait AUCUNE SURFACE — des traits dans le
- * vide (d'où `surfacePapier`).
- */
-export const OMBRE_PLI = 'linear-gradient(to bottom, rgba(0,0,0,0.055), rgba(0,0,0,0) 70%)'
+/** La hauteur d'une bande rabattue : trente pixels, moins quand elles sont onze. */
+export const hauteurDuPli = (n: number) => Math.min(30, Math.max(9, Math.round(96 / Math.max(1, n))))
 
-/**
- * Les tranches des épaisseurs pliées.
- *
- * Premier jet du feuillet plié : les pliures étalées en travers d'un grand
- * rectangle, une bande par volet. Mais une feuille PLIÉE est courte — c'est
- * ce que plier veut dire. Cinq bandes vides de dix-neuf pixels donnaient la
- * réglure d'un cahier. Ce qu'on voit d'un paquet fermé, ce sont les
- * TRANCHES des épaisseurs, chacune un peu plus courte et plus pâle que la
- * précédente — la perspective les raccourcit, l'ombre les mange. Trois
- * pixels de retrait par épaisseur (`tranchesDuFeuillet`) : au-delà un
- * escalier, en deçà un bord épais. Leur nombre est celui des volets à
- * venir : une feuille qui montre trois épaisseurs et s'ouvre en cinq se
- * dénonce comme un décor.
- *
- * `dessous` : celles d'un feuillet fermé, empilées sous la face du dessus —
- * la plus proche est la plus large et la plus marquée.
- *
- * `dessus` : celles d'un feuillet en cours, dont les bandes déjà écrites ont
- * été rabattues vers le haut. La plus récente touche la lèvre ; les plus
- * anciennes sont au loin, plus courtes et plus pâles. C'est la même pile,
- * vue de l'autre côté du pli.
- */
-export function Tranches({ n, encre, sens = 'dessous' }: { n: number; encre: string; sens?: 'dessous' | 'dessus' }) {
+/** Les bandes déjà rabattues : une par morceau écrit, chacune sur sa pliure. */
+export function Plis({ n }: { n: number }) {
   if (n <= 0) return null
+  const h = hauteurDuPli(n)
   return (
-    <div
-      aria-hidden
-      data-tranches={n}
-      style={{
-        position: 'relative', pointerEvents: 'none',
-        display: 'flex', flexDirection: sens === 'dessus' ? 'column-reverse' : 'column',
-      }}
-    >
-      {tranchesDuFeuillet(n).map((t, i) => (
-        <div
-          key={i}
-          style={{
-            height: 1,
-            margin: sens === 'dessus' ? `0 ${t.retrait}px 2px` : `2px ${t.retrait}px 0`,
-            background: encre,
-            // Chaque épaisseur plus loin est plus pâle : ce dégradé fait la
-            // profondeur à lui seul, sans une seule ombre portée.
-            opacity: t.opacite,
-            borderRadius: 1,
-          }}
-        />
+    <div aria-hidden data-tranches={n} style={{ position: 'relative', height: n * h, overflow: 'hidden' }}>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="pli" style={{ top: (i + 1) * h - 1, height: Math.min(26, h * 1.4), marginTop: -Math.min(26, h * 1.4) / 2 }} />
       ))}
     </div>
   )
 }
 
 /**
- * La face d'un feuillet fermé, et ses tranches dessous.
- *
- * C'est le dessin de `FeuilletPlie` sans le bouton : l'écran de passage le
- * montre sans qu'on puisse le toucher — on passe le téléphone, on n'ouvre
- * rien.
+ * Un feuillet fermé : ses plis, et ce qu'on écrit sur sa face. On ne l'ouvre
+ * pas — c'est celui qu'on se passe.
  */
-export function FaceFermee({ tranches, encre, children, style }: {
+export function FaceFermee({ tranches, children, style }: {
   tranches: number
   accent?: string
-  encre: string
+  encre?: string
   children?: ReactNode
   style?: CSSProperties
 }) {
   return (
-    <div data-feuillet-ferme={tranches} style={style}>
-      <div style={{
-        position: 'relative',
-        ...SURFACE_PAPIER,
-        // Son ombre sur fond clair, un liseré de lumière sur fond sombre :
-        // `papierDeLaFeuille` choisit. Plus de filet d'accent en tête.
-        boxShadow: 'var(--feuille-ombre)',
-        borderRadius: 2,
-        padding: '22px 18px 20px',
-      }}>
-        {/* L'ombre du premier pli, serrée sous le bord bas de la face. */}
-        <div aria-hidden style={{
-          position: 'absolute', left: 0, right: 0, bottom: 0, height: 10,
-          background: OMBRE_PLI, transform: 'scaleY(-1)', pointerEvents: 'none',
-        }} />
-        <div style={{ position: 'relative' }}>{children}</div>
-      </div>
-      <Tranches n={tranches} encre={encre} />
+    <div data-feuillet-ferme={tranches} style={{ ...SURFACE_PAPIER, ...style }}>
+      <Plis n={tranches} />
+      <div style={{ padding: '20px 16px 22px' }}>{children}</div>
     </div>
   )
 }
 
 /**
- * Le feuillet en cours : les bandes déjà rabattues au-dessus, la lèvre du
- * dernier pli, et la bande ouverte où la main écrit.
- *
- * `plis` vaut le nombre de cases déjà scellées — une tranche chacune. La
- * feuille s'épaissit donc acte après acte, sous les yeux, ce que rien ne
- * montrait : on ne savait pas, en écrivant le quatrième fragment, qu'on
- * écrivait sous trois plis.
- *
- * `levre` est ce que le dernier pli laisse dépasser. En aveugle il ne laisse
- * rien, et la lèvre n'est pas dessinée : le pli sans mot.
+ * Le feuillet en cours, d'un bord à l'autre de la page : les bandes
+ * rabattues, ce que la dernière laisse dépasser, et la case où l'on écrit.
  */
-export function Feuillet({ plis, encre, levre, children, style }: {
+export function Feuillet({ plis, levre, children, style }: {
   plis: number
-  encre: string
+  encre?: string
   levre?: ReactNode
   children: ReactNode
   style?: CSSProperties
 }) {
   return (
-    <div data-feuillet={plis} style={{ position: 'relative', ...style }}>
-      <Tranches n={plis} encre={encre} sens="dessus" />
+    <div data-feuillet={plis} style={{ position: 'relative', ...SURFACE_PAPIER, ...style }}>
+      <Plis n={plis} />
       {plis > 0 && levre && (
-        <div
-          data-levre
-          style={{
-            ...SURFACE_PAPIER,
-            boxShadow: 'var(--feuille-ombre)',
-            borderRadius: '2px 2px 0 0',
-            padding: '14px 18px 14px',
-          }}
-        >
+        <div data-levre style={{ position: 'relative', padding: '10px 16px 14px' }}>
           {levre}
+          <div aria-hidden className="pli" style={{ top: '100%' }} />
         </div>
       )}
       {children}
@@ -197,61 +87,55 @@ export function Feuillet({ plis, encre, levre, children, style }: {
   )
 }
 
-/**
- * La bande ouverte : la case où la main écrit.
- *
- * Une bande de papier libre, et non plus une boîte à cadre d'accent. Son
- * bord haut dit où l'on est dans la feuille : au premier acte c'est le haut
- * de la feuille ; ensuite c'est une PLIURE — on écrit sous ce qui a été
- * rabattu.
- */
-export function Bande({ sousUnPli, children }: {
+/** La case ouverte. */
+export function Bande({ children, style }: {
   encre?: string
   accent?: string
   sousUnPli?: boolean
   children: ReactNode
+  style?: CSSProperties
 }) {
+  return <div style={{ position: 'relative', padding: '18px 16px 16px', ...style }}>{children}</div>
+}
+
+/**
+ * Le cadavre autour de la feuille : la tête dépasse en haut, les jambes en
+ * bas — la feuille est le corps qu'on est en train d'écrire. Elles se
+ * retirent quand le clavier prend la place.
+ */
+export function TeteDuFeuillet({ tete, cachee = false }: { tete: Morceau; cachee?: boolean }) {
   return (
-    <div style={{
-      position: 'relative',
-      ...SURFACE_PAPIER,
-      boxShadow: 'var(--feuille-ombre)',
-      borderRadius: sousUnPli ? '0 0 2px 2px' : 2,
-      padding: '20px 18px 18px',
-    }}>
-      {sousUnPli && (
-        <>
-          {/* L'ombre que le pli porte sur la bande, puis la pliure. */}
-          <div aria-hidden style={{
-            position: 'absolute', top: 0, left: 0, right: 0, height: 10,
-            background: OMBRE_PLI, pointerEvents: 'none',
-          }} />
-          <div aria-hidden style={{
-            position: 'absolute', top: 0, left: 0, right: 0, height: 2,
-            background: PLIURE, opacity: 0.7, pointerEvents: 'none',
-          }} />
-        </>
+    <div aria-hidden style={{ position: 'relative', height: cachee ? 14 : 'clamp(44px, 14dvh, 118px)', overflow: 'hidden', transition: 'height 0.2s ease' }}>
+      {!cachee && (
+        <img
+          src={gravure(tete.id)} alt="" draggable={false}
+          style={{ position: 'absolute', left: '50%', top: 12, width: Math.round(tete.large * 0.9), transform: 'translateX(-50%)', maxWidth: 'none' }}
+        />
       )}
-      <div style={{ position: 'relative' }}>{children}</div>
+    </div>
+  )
+}
+
+export function JambesDuFeuillet({ jambes }: { jambes: Morceau }) {
+  return (
+    <div aria-hidden style={{ position: 'relative', flex: '1 1 0', minHeight: 14, overflow: 'hidden' }}>
+      <img
+        src={gravure(jambes.id)} alt="" draggable={false}
+        style={{ position: 'absolute', left: '50%', top: -34, width: Math.round(jambes.large * 0.88), transform: 'translateX(-50%)', maxWidth: 'none' }}
+      />
     </div>
   )
 }
 
 /**
- * Ce que le pli laisse voir, composé.
- *
- * Le dernier mot est en vedette, en Bodoni d'accent — comme l'écho du poème
- * du jour, qui l'avait déjà fait. C'était une citation de 17 px sous un
- * libellé plus gros qu'elle : la seule trace des autres mains était la
- * chose la plus petite de l'écran.
- *
- * La case entière, elle, peut faire six mots : le même corps la ferait
- * déborder d'un écran de 320. Elle descend d'un cran et s'équilibre.
+ * Ce que le pli laisse voir, composé en grand : c'est la seule trace des
+ * autres mains. Un mot seul prend toute la bande ; une case entière descend
+ * d'un cran.
  */
-export function EchoDuPli({ texte, visibilite, accent, id }: {
+export function EchoDuPli({ texte, visibilite, id }: {
   texte: string
   visibilite: Visibilite
-  accent: string
+  accent?: string
   id?: string
 }) {
   const mot = visibilite === 'dernier-mot'
@@ -259,12 +143,11 @@ export function EchoDuPli({ texte, visibilite, accent, id }: {
     <div
       id={id}
       data-echo
-      className="font-fraunces font-black"
       style={{
-        fontSize: mot ? 'clamp(2.2rem, 10vw, 3.2rem)' : 'clamp(1.45rem, 6.2vw, 2rem)',
-        lineHeight: mot ? 1 : 1.12,
-        color: accent,
-        letterSpacing: '-0.01em',
+        fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
+        fontSize: mot ? 'clamp(2.1rem, 10.4vw, 2.9rem)' : 'clamp(1.4rem, 6.4vw, 1.8rem)',
+        lineHeight: mot ? 0.95 : 1.05,
+        letterSpacing: '-0.035em',
         overflowWrap: 'anywhere',
         textWrap: 'balance',
       }}

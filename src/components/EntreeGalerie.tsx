@@ -2,19 +2,19 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PoemeDevoile from './PoemeDevoile'
 import FeuilletVoyageur from './FeuilletVoyageur'
-import { useReve } from '../reve'
+import { useReve, cadavreDuPoeme } from '../reve'
 import { VOYAGE, part, lisse, courbeGlisse, type Relais } from '../lib/voyage'
-import { papierDeLaFeuille, grainDuPapier } from '../lib/papier'
+import { papierDeLAffiche } from '../lib/papier'
 import { lignesDuFeuillet } from '../lib/plis'
-import { corpsDuPoeme, incipitDe, TAILLE_CORPS } from '../lib/composition'
+import { incipitDe } from '../lib/composition'
 import MainsDuVers from './MainsDuVers'
 import BoutonRecolte from './BoutonRecolte'
 import { fonctionDeCase } from '../lib/reliure'
-import { mono } from '../lib/typo'
+import { mono, phrase } from '../lib/typo'
 import { tr } from '../i18n'
 import { toRomain } from '../lib/attribution'
 import {
-  REACTIONS, type CleReaction, type Publication,
+  REACTIONS, type CleReaction, type PoemePublie, type Publication,
   lirePoemePublie, lireDessinPublie, versPublies, tetePublication,
   dateSignature, estAnonyme, attributionPubliee, aDesCoutures, libelleEchos,
 } from '../lib/galerie'
@@ -30,8 +30,8 @@ import {
  * en morceaux (voir `lib/galerie.ts`).
  *
  * Une entrée est maintenant ce qu'elle serait au sommaire d'une revue :
- * le titre — ou, faute de titre, l'incipit — en Playfair italique, la
- * signature en petites capitales, un filet fin pour séparer. Toucher le
+ * le titre — ou, faute de titre, l'incipit — en Bodoni, la signature
+ * dessous, un filet pour séparer. Toucher le
  * titre ouvre le poème ENTIER, recousu comme au recueil, avec ses débords
  * en retrait : un vers trop long pour l'écran se replie sous lui-même et
  * ne se confond pas avec le vers suivant.
@@ -50,60 +50,44 @@ interface Commun {
   mine: Set<string>
   onReagir: (cle: CleReaction) => void
   onAgrandir: (src: string) => void
-  accent: string
-  encre: string
-  /** ⚑ ⊘ ✕ — dans l'état déplié seulement. */
+  /** Signaler, masquer, supprimer — dans l'état déplié seulement. */
   actions?: React.ReactNode
   /** Sur la page de l'auteur, son nom ne mène nulle part de plus. */
   sansLienAuteur?: boolean
   domId: string
 }
 
-function NomAuteur({ item, encre, sansLien }: { item: Publication; encre: string; sansLien?: boolean }) {
+/** Un trait plein sous le nom : c'est un lien, dans le corps d'une phrase. */
+const lienNom: React.CSSProperties = { color: 'inherit', textDecoration: 'underline', textDecorationThickness: 1, textUnderlineOffset: 3 }
+
+function NomAuteur({ item, sansLien }: { item: Publication; sansLien?: boolean }) {
   const nom = item.author_pseudo
   // Les anonymes n'ont pas de page : `/u/Anonyme` rassemblait sous un même
   // nom tous ceux qui avaient publié sans compte.
   if (sansLien || estAnonyme(item.author_pseudo)) return <>{nom}</>
   return (
-    <Link
-      to={`/u/${encodeURIComponent(item.author_pseudo)}`}
-      className="lien-signature"
-      style={{ color: encre, textDecoration: 'none', borderBottom: `0.5px dotted ${encre}66` }}
-    >
+    <Link to={`/u/${encodeURIComponent(item.author_pseudo)}`} className="lien-signature" style={lienNom}>
       {nom}
     </Link>
   )
 }
 
-/** Les quatre réactions, en signes et en mots — la légende d'en tête est retirée. */
-export function RangeeReactions({ item, reactions, mine, onReagir, accent, encre }: Pick<Commun, 'item' | 'reactions' | 'mine' | 'onReagir' | 'accent' | 'encre'>) {
+/** Les quatre réactions : un mot à prendre, comme un petit papier. */
+export function RangeeReactions({ item, reactions, mine, onReagir }: Pick<Commun, 'item' | 'reactions' | 'mine' | 'onReagir'>) {
   return (
-    <div
-      role="group"
-      aria-label={tr('Réagir', 'React')}
-      style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}
-    >
+    <div role="group" aria-label={tr('Réagir', 'React')} className="choix-grille" style={{ marginTop: 16 }}>
       {REACTIONS.map(r => {
         const n = reactions[r.cle] ?? 0
-        const pose = mine.has(r.cle)
         return (
           <button
             key={r.cle}
+            type="button"
             onClick={() => onReagir(r.cle)}
-            aria-pressed={pose}
+            aria-pressed={mine.has(r.cle)}
             aria-label={`${r.libelle()}${n > 0 ? ` — ${n}` : ''}`}
             data-reaction={r.cle}
-            style={{
-              ...mono, fontSize: 13, letterSpacing: '0.01em',
-              display: 'inline-flex', alignItems: 'baseline', gap: 6,
-              padding: '7px 10px', lineHeight: 1.2,
-              background: 'transparent', cursor: 'pointer',
-              color: pose ? accent : encre, opacity: pose ? 1 : 0.7,
-              border: pose ? `1px solid ${accent}` : `0.5px solid ${encre}30`,
-              borderRadius: 3,
-            }}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <span aria-hidden style={{ fontSize: 14, letterSpacing: 0 }}>{r.signe}</span>
             <span>{r.libelle()}</span>
             {n > 0 && <span aria-hidden>{n}</span>}
           </button>
@@ -113,94 +97,79 @@ export function RangeeReactions({ item, reactions, mine, onReagir, accent, encre
   )
 }
 
-/** Les coutures d'une publication : qui a écrit quoi, voix comprises. */
-export function CouturesPubliees({ item, accent, encre, id }: { item: Publication; accent: string; encre: string; id: string }) {
-  const p = lirePoemePublie(item.payload)
-  if (!p) return null
-  const unVers = p.structureId === 'atelier' || p.structureId === 'vers-libre'
-  const titre = tetePublication(item)
+/** Signaler, masquer, supprimer : des mots sur une ligne. */
+function Actions({ children }: { children: React.ReactNode }) {
+  return <div className="gestes" style={{ marginTop: 8 }}>{children}</div>
+}
+
+/** La ligne de signature : « Mireille, 29 septembre », et ce qu'il a reçu. */
+function Signature({ item, echos, sansLien }: { item: Publication; echos: string; sansLien?: boolean }) {
   return (
-    <div id={id} style={{ marginTop: 10 }}>
-      {p.cases.map((cas, i) => {
-        const { texte, voix } = attributionPubliee(cas, item.author_pseudo)
-        const fonction = fonctionDeCase(cas)?.trim()
-          || (unVers ? `${tr('vers', 'line')} ${i + 1}` : `${tr('fragment', 'fragment')} ${i + 1}`)
-        return (
-          <div key={i} style={{ borderLeft: `2px solid ${accent}35`, paddingLeft: 12, paddingTop: 4, paddingBottom: 4, marginBottom: 8 }}>
-            <div style={{ ...mono, fontSize: 13, color: accent, opacity: 0.85, marginBottom: 2 }}>
-              {fonction}
-              <span style={{ color: encre, opacity: 0.35, margin: '0 8px' }}>—</span>
-              <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 13, letterSpacing: 0, color: encre, opacity: 0.85 }}>
-                {[texte, ...voix].join(' · ')}
-              </span>
-            </div>
-            <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 16, lineHeight: 1.4, margin: 0 }}>
-              {cas.texte}
-            </p>
-            {cas.mains?.length ? <MainsDuVers mains={cas.mains} accent={accent} encre={encre} main={item.author_pseudo} /> : null}
-            {/* Garder le vers d'un autre auteur. Le carnet ne récoltait que
-                ses propres coutures et, depuis peu, celles du poème du jour :
-                la galerie, où se lisent les vers qu'on n'a pas écrits, n'en
-                laissait emporter aucun. La signature est celle que la ligne
-                imprime — le nom de l'auteur, jamais « toi ». */}
-            {cas.texte?.trim() && (
-              <div style={{ marginTop: 4 }}>
-                <BoutonRecolte
-                  compact
-                  texte={cas.texte.trim()}
-                  accent={accent}
-                  encre={encre}
-                  poemeTitre={titre}
-                  datePoeme={Date.parse(item.created_at) || undefined}
-                  signature={[texte, ...voix].join(' · ')}
-                  nbVoix={cas.nbVoix}
-                  auteur={cas.auteur}
-                />
-              </div>
-            )}
-          </div>
-        )
-      })}
+    <div style={{ ...mono, fontSize: 15, lineHeight: 1.3, marginTop: 5 }}>
+      <NomAuteur item={item} sansLien={sansLien} />, {dateSignature(item.created_at)}
+      {/* Une ligne à part, toujours : à droite quand elle tenait, dessous
+          quand elle ne tenait pas, elle changeait de place d'une entrée à
+          l'autre et le sommaire perdait sa colonne. */}
+      {echos && <div data-echos>{echos}</div>}
     </div>
   )
 }
 
-/** La ligne de signature : « — MIREILLE · 29 SEPTEMBRE », et ce qu'il a reçu. */
-function Signature({ item, encre, echos, sansLien, prefixe }: { item: Publication; encre: string; echos: string; sansLien?: boolean; prefixe?: string }) {
-  return (
-    <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, marginTop: 4, lineHeight: 1.6 }}>
-      <div style={{ opacity: 0.75 }}>
-        {prefixe ?? '— '}<NomAuteur item={item} encre={encre} sansLien={sansLien} />
-        {' · '}{dateSignature(item.created_at)}
-      </div>
-      {/* Une ligne à part, toujours : à droite quand elle tenait, dessous
-          quand elle ne tenait pas, elle changeait de place d'une entrée à
-          l'autre et le sommaire perdait sa colonne. */}
-      {echos && <div data-echos style={{ opacity: 0.6 }}>{echos}</div>}
-    </div>
-  )
-}
+const teteStyle: React.CSSProperties = { fontFamily: "'Bodoni Texte', serif", fontWeight: 700, fontSize: 21, lineHeight: 1.14, letterSpacing: '-0.01em' }
+const deuxLignes = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '0.14em', marginBottom: '-0.14em' } as React.CSSProperties
 
 const mouvementReduit = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+/**
+ * Sous un vers publié : la main qui l'a écrit, et de quoi l'emporter.
+ *
+ * Le carnet ne récoltait que ses propres coutures : la galerie, où se lisent
+ * les vers qu'on n'a pas écrits, n'en laissait emporter aucun. La signature
+ * est celle que la ligne imprime — le nom de l'auteur, jamais « toi ».
+ */
+function CoutureDeLaLigne({ item, poeme, cases: i }: { item: Publication; poeme: PoemePublie; cases: number }) {
+  const cas = poeme.cases[i]
+  if (!cas) return null
+  const { texte, voix } = attributionPubliee(cas, item.author_pseudo)
+  const main = [fonctionDeCase(cas)?.trim(), texte, ...voix].filter(Boolean).join(' · ')
+  return (
+    <div data-couture style={{ margin: '4px 0 8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px' }}>
+        <span style={{ ...mono, fontSize: 17, lineHeight: 1.15 }}>{main}</span>
+        {cas.texte?.trim() && (
+          <BoutonRecolte
+            texte={cas.texte.trim()}
+            poemeTitre={tetePublication(item)}
+            datePoeme={Date.parse(item.created_at) || undefined}
+            signature={[texte, ...voix].join(' · ')}
+            nbVoix={cas.nbVoix}
+            auteur={cas.auteur}
+          />
+        )}
+      </div>
+      {cas.mains?.length ? <MainsDuVers mains={cas.mains} main={item.author_pseudo} /> : null}
+    </div>
+  )
+}
+
 export default function EntreeGalerie(props: Commun) {
-  const { item, ouvert, onBasculer, reactions, accent, encre, actions, sansLienAuteur, domId, onAgrandir } = props
+  const { item, ouvert, onBasculer, reactions, actions, sansLienAuteur, domId, onAgrandir } = props
   const [coutures, setCoutures] = useState(false)
   const poeme = lirePoemePublie(item.payload)
   const tete = tetePublication(item)
   const vers = poeme ? versPublies(poeme) : []
   const echos = libelleEchos({ lectures: item.views_count ?? 0, reactions })
-  const idCoutures = `${domId}-coutures`
 
   // ── Le poème sur SA feuille, déjà dépliée (11 novembre) ──
   // Comme au recueil et à la fin de partie : une bande par main, le papier
-  // de l'ambiance, la lettrine. Sans titre, la tête ouverte se réduit à
+  // de l'ambiance, sa gravure. Sans titre, la tête ouverte se réduit à
   // l'incipit : la feuille porte le poème, il n'est pas écrit deux fois.
   const seance = useReve()
-  const feuille = papierDeLaFeuille(seance?.ambiance.bg ?? '#f0e4cc', encre)
-  const grain = grainDuPapier(feuille.sombre)
-  const lignes = poeme ? lignesDuFeuillet(poeme.structureId, poeme.cases.map(c => c.texte ?? '')).lignes : []
+  const encre = seance?.ambiance.ink ?? '#0f0805'
+  const fond = seance?.ambiance.bg ?? '#f0e4cc'
+  const pieces = poeme ? lignesDuFeuillet(poeme.structureId, poeme.cases.map(c => c.texte ?? '')) : { lignes: [], cases: [] }
+  const lignes = pieces.lignes
   const aUnTitre = !!(item.titre?.trim() || poeme?.titre?.trim())
   const teteAffichee = ouvert && !aUnTitre && vers.length ? incipitDe(vers.join('\n')) : tete
 
@@ -241,25 +210,18 @@ export default function EntreeGalerie(props: Commun) {
   }
 
   return (
-    <article style={{ borderBottom: `0.5px solid ${encre}22`, padding: '14px 0 12px' }}>
+    <article className="ligne-galerie">
       {voyage && (
         <FeuilletVoyageur
           {...voyage}
           jusqua={voyage.sens === -1 ? 0 : VOYAGE.fin}
           ligne={
-            <div>
-              <span style={{
-                fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, lineHeight: 1.35, color: encre,
-                display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-              } as React.CSSProperties}>
-                {tete}
-              </span>
-              <Signature item={item} encre={encre} echos={echos} sansLien />
+            <div style={{ color: encre }}>
+              <span style={{ ...teteStyle, ...deuxLignes }}>{tete}</span>
+              <Signature item={item} echos={echos} sansLien />
             </div>
           }
-          papier={feuille.couleur}
-          grain={grain}
-          sombre={feuille.sombre}
+          papier={fond}
           encre={encre}
           vers={() => {
             const r = feuilleRef.current?.getBoundingClientRect()
@@ -280,7 +242,7 @@ export default function EntreeGalerie(props: Commun) {
         {item.image_url && !ouvert && (
           <img
             src={item.image_url} alt="" loading="lazy"
-            style={{ width: 54, height: 72, objectFit: 'cover', flexShrink: 0, border: `0.5px solid ${accent}30` }}
+            style={{ width: 54, height: 72, objectFit: 'cover', flexShrink: 0 }}
           />
         )}
         <div ref={teteRef} style={{ flex: 1, minWidth: 0 }}>
@@ -290,17 +252,12 @@ export default function EntreeGalerie(props: Commun) {
             aria-controls={domId}
             style={{
               display: 'block', width: '100%', textAlign: 'left', padding: 0,
-              background: 'none', border: 'none', cursor: 'pointer', color: encre,
+              background: 'none', border: 'none', cursor: 'pointer', color: 'inherit',
             }}
           >
-            <span style={{
-              fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, lineHeight: 1.35,
-              display: '-webkit-box', WebkitLineClamp: ouvert ? 'unset' : 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-            } as React.CSSProperties}>
-              {teteAffichee}
-            </span>
+            <span style={{ ...teteStyle, ...(ouvert ? { display: 'block' } : deuxLignes) }}>{teteAffichee}</span>
           </button>
-          <Signature item={item} encre={encre} echos={echos} sansLien={sansLienAuteur} />
+          <Signature item={item} echos={echos} sansLien={sansLienAuteur} />
         </div>
       </div>
 
@@ -316,19 +273,15 @@ export default function EntreeGalerie(props: Commun) {
               encore d'échos — toucher le premier vers ne doit mener nulle
               part. */}
           {lignes.length > 0 && (
-            <div ref={feuilleRef} style={{ position: 'relative', marginBottom: 4, visibility: posee ? undefined : 'hidden' }}>
+            <div ref={feuilleRef} style={{ position: 'relative', margin: '0 calc(-1 * var(--marge))', visibility: posee ? undefined : 'hidden' }}>
               <PoemeDevoile
                 lignes={lignes}
-                accent={accent}
                 actif
                 pose
-                lettrine
-                papier={{ couleur: feuille.couleur, sombre: feuille.sombre, ombre: feuille.ombreVolet, grain, bord: 16, dos: feuille.dos, ombreFeuille: feuille.ombre }}
-                style={{
-                  fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                  color: encre, fontSize: TAILLE_CORPS[corpsDuPoeme(lignes, poeme?.structureId ?? '')], lineHeight: 1.6,
-                  overflowWrap: 'break-word', wordBreak: 'break-word',
-                }}
+                cadavre={cadavreDuPoeme(item.id)}
+                apres={coutures && poeme ? (j => <CoutureDeLaLigne item={item} poeme={poeme} cases={pieces.cases[j]} />) : undefined}
+                papier={papierDeLAffiche(fond, encre)}
+                style={{ color: encre }}
               />
             </div>
           )}
@@ -338,32 +291,20 @@ export default function EntreeGalerie(props: Commun) {
             <button
               onClick={() => onAgrandir(item.image_url!)}
               aria-label={tr("Agrandir l'illustration", 'Enlarge the illustration')}
-              style={{ display: 'block', width: '100%', padding: 0, marginTop: 12, background: 'none', border: 'none', cursor: 'zoom-in' }}
+              style={{ display: 'block', width: 'calc(100% + 2 * var(--marge))', margin: '16px calc(-1 * var(--marge)) 0', padding: 0, background: 'none', border: 'none', cursor: 'zoom-in' }}
             >
-              <img src={item.image_url} alt="" loading="lazy" style={{ width: '100%', height: 'auto', display: 'block', border: `0.5px solid ${encre}20` }} />
+              <img src={item.image_url} alt="" loading="lazy" style={{ width: '100%', height: 'auto', display: 'block' }} />
             </button>
           )}
 
           {poeme && aDesCoutures(poeme) && (
-            <>
-              <button
-                onClick={() => setCoutures(c => !c)}
-                aria-expanded={coutures}
-                aria-controls={idCoutures}
-                style={{
-                  ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent,
-                  opacity: coutures ? 1 : 0.8, background: 'none', border: 'none',
-                  cursor: 'pointer', padding: '10px 0 2px', marginTop: 4,
-                }}
-              >
-                ⟡ {tr('Coutures', 'Seams')}
-              </button>
-              {coutures && <CouturesPubliees item={item} accent={accent} encre={encre} id={idCoutures} />}
-            </>
+            <button type="button" className="geste" onClick={() => setCoutures(c => !c)} aria-expanded={coutures} aria-controls={domId} style={{ marginTop: 6 }}>
+              {tr('Coutures', 'Seams')}
+            </button>
           )}
 
           <RangeeReactions {...props} />
-          {actions && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>{actions}</div>}
+          {actions && <Actions>{actions}</Actions>}
           </div>
         </div>
       )}
@@ -372,7 +313,7 @@ export default function EntreeGalerie(props: Commun) {
 }
 
 /**
- * Une planche du cahier de dessins — « PL. III — MIREILLE ».
+ * Une planche du cahier de dessins — « Pl. III, Mireille ».
  *
  * Les dessins étaient des vignettes de 120 px de haut, centrées dans un
  * cadre blanc pleine largeur : un dessin vertical de trois mains n'en
@@ -388,14 +329,14 @@ export default function EntreeGalerie(props: Commun) {
  * visionneuse — l'ordre du document est celui de l'écran.
  */
 export function PlancheGalerie(props: Commun & { numero: number }) {
-  const { item, ouvert, onBasculer, accent, encre, sansLienAuteur, domId, numero } = props
+  const { item, ouvert, onBasculer, sansLienAuteur, domId, numero } = props
   const d = lireDessinPublie(item.payload)
   const src = item.image_url ?? d?.imageDataUrl ?? null
   const tete = tetePublication(item)
-  const pl = `${tr('PL.', 'PL.')} ${toRomain(numero)}`
-  // La planche ouverte se marque par un filet d'accent : ses détails sont
+  const pl = `Pl. ${toRomain(numero)}`
+  // La planche ouverte se marque par un filet épais : ses détails sont
   // sous la rangée, il faut savoir de laquelle des deux ils parlent.
-  const cadre = ouvert ? `1px solid ${accent}` : `0.5px solid ${encre}25`
+  const cadre: React.CSSProperties = ouvert ? { outline: '5px solid var(--reve-ink)', outlineOffset: -5 } : {}
   return (
     <figure data-planche={numero} style={{ margin: 0, minWidth: 0 }}>
       <button
@@ -406,12 +347,11 @@ export function PlancheGalerie(props: Commun & { numero: number }) {
         style={{ display: 'block', width: '100%', padding: 0, background: 'none', border: 'none', cursor: 'pointer' }}
       >
         {src
-          ? <img src={src} alt="" loading="lazy" style={{ width: '100%', height: 'auto', display: 'block', background: '#fff', border: cadre }} />
-          : <span style={{ display: 'block', aspectRatio: '3 / 4', border: cadre }} />}
+          ? <img src={src} alt="" loading="lazy" style={{ width: '100%', height: 'auto', display: 'block', background: '#f3eee1', ...cadre }} />
+          : <span style={{ display: 'block', aspectRatio: '3 / 4', border: '2px solid', ...cadre }} />}
       </button>
-      <figcaption style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, marginTop: 6 }}>
-        <span style={{ color: accent }}>{pl}</span>
-        <span style={{ opacity: 0.75 }}> — <NomAuteur item={item} encre={encre} sansLien={sansLienAuteur} /></span>
+      <figcaption style={{ ...mono, fontSize: 15, lineHeight: 1.2, marginTop: 6 }}>
+        {pl}, <NomAuteur item={item} sansLien={sansLienAuteur} />
       </figcaption>
     </figure>
   )
@@ -419,33 +359,31 @@ export function PlancheGalerie(props: Commun & { numero: number }) {
 
 /** Ce qu'une planche ouverte dit d'elle, sous sa rangée. */
 function DetailsPlanche(props: Commun & { numero: number }) {
-  const { item, reactions, accent, encre, actions, sansLienAuteur, domId, onAgrandir, numero } = props
+  const { item, reactions, actions, sansLienAuteur, domId, onAgrandir, numero } = props
   const d = lireDessinPublie(item.payload)
   const src = item.image_url ?? d?.imageDataUrl ?? null
   const echos = libelleEchos({ lectures: item.views_count ?? 0, reactions })
   return (
     // `relative`, comme le poème ouvert : la zone d'appui du nom, dans la
     // légende juste au-dessus, descend jusqu'ici et ne doit rien y prendre.
-    <div id={domId} data-details-planche={numero} style={{ position: 'relative', gridColumn: '1 / -1', minWidth: 0, paddingBottom: 12, borderBottom: `0.5px solid ${encre}22`, marginTop: -6 }}>
-      <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent }}>
-        {tr('PL.', 'PL.')} {toRomain(numero)}
-      </div>
+    <div id={domId} data-details-planche={numero} style={{ position: 'relative', gridColumn: '1 / -1', minWidth: 0, padding: '10px 0 16px', borderBlock: '2px solid', marginTop: -4 }}>
+      <div style={{ ...mono, fontSize: 18 }}>Pl. {toRomain(numero)}</div>
       {d?.texteVision && (
-        <p style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 17, lineHeight: 1.5, color: encre, whiteSpace: 'pre-wrap', margin: '4px 0 0' }}>
+        <p style={{ ...phrase, whiteSpace: 'pre-wrap', margin: '4px 0 0' }}>
           {d.texteVision}
         </p>
       )}
-      <Signature item={item} encre={encre} echos={echos} sansLien={sansLienAuteur} />
+      <Signature item={item} echos={echos} sansLien={sansLienAuteur} />
       {src && (
         <button
+          type="button" className="geste"
           onClick={() => onAgrandir(src)}
-          style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent, background: 'none', border: 'none', cursor: 'zoom-in', padding: '10px 0 0' }}
         >
-          ⤢ {tr('Agrandir', 'Enlarge')}
+          {tr('Agrandir', 'Enlarge')}
         </button>
       )}
       <RangeeReactions {...props} />
-      {actions && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>{actions}</div>}
+      {actions && <Actions>{actions}</Actions>}
     </div>
   )
 }

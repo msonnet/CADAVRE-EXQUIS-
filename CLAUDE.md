@@ -141,10 +141,10 @@ défaites. Ce fichier-ci ne garde que l'état, les règles et la carte.
 | partage, affiche, vidéo | « Le partage — une porte, et une affiche qui tient » | `src/utils/partager.ts`, `src/lib/affiche.ts` |
 | dessiné, studio | « Le studio du dessiné », « La lecture du dessin », « Le dessin plié, au doigt » | `JeuDessin.tsx`, `src/lib/trait/`, `RevealDessin.tsx`, `FeuillePliee.tsx` |
 | salon en ligne, convenance | « Le lancement — ce qui relevait du code » | `src/lib/salonEnLigne.ts`, `src/lib/convenance.ts` |
-| couleurs, accueil | « Les couleurs des rubriques », « Les quatre pavés » | `src/reve/`, `src/lib/nuances.ts` |
+| visage du jeu : papiers, lettres, gravures, accueil | « L'affiche, dans tout le jeu » | `src/reve/`, `Interface.tsx`, `src/lib/titre.ts`, `src/lib/affichePoeme.ts`, `scripts/polices.py`, `scripts/gravures.py` |
 | conformité (Apple, DSA, AI Act) | « La conformité — 22 septembre » | `/conditions`, `api/signaler-vers.ts` |
 | téléphone, natif, fichiers | « L'audit du 30 septembre » | `capacitor.config.ts`, `src/lib/emporter.ts` |
-| polices, clavier, accessibilité | « Les polices », « Le clavier », « L'accessibilité » | `src/polices.css`, `src/lib/clavier.ts`, `src/lib/a11y.ts` |
+| polices, clavier, accessibilité | « Les polices » (remplacées le 31 décembre), « Le clavier », « L'accessibilité » | `src/polices.css`, `src/lib/clavier.ts`, `src/lib/a11y.ts` |
 
 **L'économie en bref** (le détail et les calculs sont au journal) : le jeu
 est gratuit et entier ; seuls trois actes coûtent de l'argent réel —
@@ -167,8 +167,12 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
   visage** pour les voix. La musique est en suspens.
 - **Le mot est déjà écrit sur le volet** quand le papier se déplie.
 - **Gravures du domaine public ou CC0 seulement** ; jamais Gallica, aucune
-  caricature d'époque. Les motifs animés vivent **sur l'accueil seulement**,
-  un par ambiance.
+  caricature d'époque. Toute gravure nouvelle est inscrite avec sa licence
+  dans `resources/gravures/SOURCES.md` (une mesure le vérifie).
+- **Le visage est « L'affiche »** (validé le 31 décembre) : un papier, UNE
+  encre ; ni carte à ombre douce, ni coin rond, ni pastille, ni glyphe en
+  guise de bouton. L'importance se dit par la taille ou le négatif. Il
+  refuse « un style IA génératif basique ».
 - **Les voix** : 23 femmes, 22 hommes et la notice ; la Découverte donne le
   premier et le dernier fragment au joueur.
 - Écrire **en français, sobre**, sans point d'exclamation ni emoji. Parler
@@ -202,19 +206,18 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
 
 ## Les chantiers ouverts
 
-**« L'affiche », le nouveau visage du jeu — EN ATTENTE de l'auteur
-(31 décembre).** Il refuse « un style IA génératif basique » : ni cartes à
-ombre douce, ni pastilles, ni papier crème poli. Références, huit maquettes
-et règles : `docs/direction-artistique.md`, « L'affiche », et
-`scripts/temoins/affiches/`. Rien n'est intégré. L'ergonomie du même jour
-(journal, « Le contrôle du 31 décembre ») est en ligne, sur `main`, à la
-demande de l'auteur : c'est un état de travail, pas le nouveau visage.
+**« L'affiche », le nouveau visage du jeu : validé et intégré partout le
+31 décembre** (« La nouvelle d.a me plaît. Refais le jeu dans ce style. »).
+Références et règles : `docs/direction-artistique.md` ; ce qui a été fait :
+journal, « L'affiche, dans tout le jeu ». Il attend maintenant ses retours
+écran par écran. La vitrine (aperçu des liens, captures d'installation) se
+refait avec `scripts/vitrine.mjs`.
 
 **La direction artistique** — [`docs/direction-artistique.md`](docs/direction-artistique.md).
 L'auteur veut un jeu « à la pointe de la modernité », digne d'un studio de
 jeu mobile. Sept chantiers par ordre d'impact, à valider un à un sur images
-témoins. Fait : le décor vivant de l'accueil (quatre motifs gravés), la
-feuille de papier de la fin de partie.
+témoins. « L'affiche » a remplacé le décor vivant, la matière, l'ouverture
+et la vitrine. Restent les attentes (jouets optiques) ; les sons sont exclus.
 
 **Le plan « moderne », validé par l'auteur le 10 novembre** — cinq points,
 dans cet ordre, chacun sur maquette témoin d'abord (`scripts/temoins/`,
@@ -240,8 +243,8 @@ essayé puis retiré par l'auteur le même jour, définitivement. Tout le chemin
 retours de l'auteur) est dans `docs/direction-artistique.md`, « Le plan
 moderne ». **Intégré à la fin de partie le 11 novembre** (`FeuillePliee.tsx`,
 `lib/paquet.ts` ; journal, « La feuille pliée, au doigt ») ; il s'ouvre de
-lui-même au bout de huit secondes si personne n'y touche. Restent le salon
-et le poème du jour, qui gardent l'ancien dépli.
+lui-même au bout de huit secondes si personne n'y touche. Le salon et le
+poème du jour l'ont aussi depuis le 31 décembre.
 
 **Point 2, la vibration** : une page web ne peut plus faire vibrer un
 iPhone (Apple a fermé la dernière astuce avec iOS 26.5) ; elle ne se
@@ -273,25 +276,21 @@ Suspendu. Le cadre technique Lottie est en place (`src/components/Animation.tsx`
 sont connectés sur l'ordinateur de l'auteur, pas dans les sessions cloud.
 
 **Ce qui reste de l'audit du 30 septembre** (non commencé, voulu) :
-- En ligne : l'écran de tour moins soigné que le jeu local.
 - Dessin : trait perlé ou haché ; le dessin ni gardé d'office ni signé par
   ses mains ; la lecture qui échoue à cinq bandes ; la lecture sans voix
   nommée.
 - Le corps du texte (réglage CORPS en natif), la vibration
   (`@capacitor/haptics`), les pages qui ne se tournent pas.
 - Les feuillets tournants ; le lexique anglais fixé ; la fiche anglaise
-  des magasins ; les captures de la vitrine d'installation (un sablier).
+  des magasins.
 
 **Hors du code** :
 - Relire les 46 épigraphes (`src/data/epigraphes.ts`) et les 1 380
   fragments de réserve (`src/data/reserveVoix.ts`).
 - `gallery_reactions` est ouverte à tous en écriture : à durcir par une
   migration (demande un compte pour réagir).
-- La Bodoni Moda n'a pas de trait d'union ASCII ni de demi-cadratin.
 - Au déploiement : vérifier l'aperçu des liens partagés ; le jour du
   domaine définitif, changer `PROD_API` et les images Open Graph.
-- Les Règles peignent parfois « Cadavre écrit » et « L'Encrier » du même
-  crème (minuit, encre, argile) : décision d'identité en attente.
 - **Le questionnaire d'âge d'Apple, et la décision 4+ ou 13+** : un modèle
   qui écrit du texte libre et des inconnus qui écrivent ensemble rendent le
   4+ fragile. C'est ce qui peut faire refuser la soumission.
@@ -305,7 +304,7 @@ sont connectés sur l'ordinateur de l'auteur, pas dans les sessions cloud.
 - Claude API (voix IA), fal.ai (illustrations FLUX)
 - Capacitor (iOS + Android natif)
 - i18n maison : `tr(fr, en)` + `langueActuelle()` (`src/i18n/`)
-- Tests : Vitest (889 tests unitaires) + Playwright (179 tests E2E, FR et EN)
+- Tests : Vitest (873 tests unitaires) + Playwright (176 tests E2E, FR et EN)
 
 ## Branche de développement
 `claude/cadavre-exquis-pwa-SlVtb` (= main)

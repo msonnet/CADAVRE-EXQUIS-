@@ -8,23 +8,9 @@ import { libelleReserve } from '../lib/attribution'
  * savait plus qu'une conserve avait parlé. Un seul dessin pour les deux
  * écrans, pour qu'ils ne dérivent pas.
  */
-export default function EtiquetteReserve({ voixNom, accent }: { voixNom?: string; accent: string }) {
+export default function EtiquetteReserve({ voixNom }: { voixNom?: string }) {
   return (
-    <span style={{
-      fontSize: 11,
-      letterSpacing: '0.01em',
-      border: `1px solid ${accent}55`,
-      color: accent,
-      opacity: 0.55,
-      padding: '1px 5px',
-      borderRadius: 3,
-      marginLeft: 7,
-      fontFamily: "'Raleway', sans-serif",
-      verticalAlign: 'middle',
-      // Nommée, l'étiquette s'allonge : elle passe à la ligne d'un bloc au
-      // lieu de se couper en deux.
-      display: 'inline-block',
-    }}>
+    <span style={{ fontFamily: "'Bodoni Texte', serif", fontStyle: 'italic', fontSize: 14.5, letterSpacing: 0 }}>
       {libelleReserve(voixNom)}
     </span>
   )

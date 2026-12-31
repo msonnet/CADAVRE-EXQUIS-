@@ -14,14 +14,11 @@ export interface EtapeMiniCoach {
  * prendre le protocole du jeu pour un bug.
  */
 export default function MiniCoach({
-  cle, etapes, accent, encre, bg, position = 'top', actif = true,
+  cle, etapes, position = 'top', actif = true,
 }: {
   /** Clé localStorage — le guide ne se montre qu'une fois par appareil. */
   cle: string
   etapes: EtapeMiniCoach[]
-  accent: string
-  encre: string
-  bg: string
   position?: 'top' | 'bottom'
   /** La page peut retarder l'apparition (intro plein écran, chargement…). */
   actif?: boolean
@@ -52,11 +49,8 @@ export default function MiniCoach({
       titre={etapes[etape].titre}
       corps={etapes[etape].corps}
       onCompris={suivant}
-      labelCompris={derniere ? tr('C’est parti →', 'Let’s go →') : undefined}
+      labelCompris={derniere ? tr('Jouer', 'Play') : undefined}
       onPasser={fermer}
-      accent={accent}
-      encre={encre}
-      bg={bg}
       position={position}
     />
   )

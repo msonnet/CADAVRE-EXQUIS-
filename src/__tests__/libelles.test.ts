@@ -26,9 +26,9 @@ function enLangue<T>(l: 'fr' | 'en', f: () => T): T {
  */
 
 describe('libelleMorceaux', () => {
-  it('compte des fragments là où une case est un morceau de phrase', () => {
-    expect(libelleMorceaux('phrase-simple', 5)).toBe('5 fragments')
-    expect(libelleMorceaux('phrase-etoffee', 3)).toBe('3 fragments')
+  it('compte des morceaux là où une case est un morceau de phrase', () => {
+    expect(libelleMorceaux('phrase-simple', 5)).toBe('5 morceaux')
+    expect(libelleMorceaux('phrase-etoffee', 3)).toBe('3 morceaux')
   })
 
   it('compte des vers partout où une case EST un vers', () => {
@@ -41,7 +41,7 @@ describe('libelleMorceaux', () => {
   })
 
   it('accorde le singulier', () => {
-    expect(libelleMorceaux('phrase-simple', 1)).toBe('1 fragment')
+    expect(libelleMorceaux('phrase-simple', 1)).toBe('1 morceau')
     expect(libelleMorceaux('atelier', 1)).toBe('1 vers')
   })
 
@@ -73,8 +73,8 @@ describe('libelleSerie — la dernière poche de chiffres romains', () => {
     // « ✦ Cᵉ nuit de suite ». Les romains restent justes là où ils comptent
     // une revue ou une scène — l'année de l'en-tête, les actes — parce que
     // ceux-là sont bornés.
-    expect(enLangue('fr', () => libelleSerie(2))).toBe('✦ 2ᵉ nuit de suite')
-    expect(enLangue('fr', () => libelleSerie(100))).toBe('✦ 100ᵉ nuit de suite')
+    expect(enLangue('fr', () => libelleSerie(2))).toBe('2ᵉ nuit de suite')
+    expect(enLangue('fr', () => libelleSerie(100))).toBe('100ᵉ nuit de suite')
     for (const n of [2, 7, 40, 100, 365]) {
       expect(enLangue('fr', () => libelleSerie(n)), String(n)).not.toMatch(/[IVXLCDM]{2,}/)
     }
@@ -83,7 +83,7 @@ describe('libelleSerie — la dernière poche de chiffres romains', () => {
   it('parle anglais — elle ne le faisait pas du tout', () => {
     // La phrase était écrite en français dans le code, sans `tr()` : toute
     // l'interface anglaise affichait « nuit de suite ».
-    expect(enLangue('en', () => libelleSerie(2))).toBe('✦ 2 nights running')
+    expect(enLangue('en', () => libelleSerie(2))).toBe('2 nights running')
     for (const n of [2, 7, 100]) {
       expect(enLangue('en', () => libelleSerie(n)), String(n)).not.toMatch(/nuit/)
     }

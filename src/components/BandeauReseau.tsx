@@ -23,7 +23,7 @@ export default function BandeauReseau({ etat }: { etat: 'connected' | 'connectin
     <p className="bandeau-reseau" {...zoneVivante}>
       <span aria-hidden className="bandeau-point" />
       {etat === 'disconnected'
-        ? tr('Hors ligne — on retente la connexion.', 'Offline — trying to reconnect.')
+        ? tr('Hors ligne. On retente la connexion.', 'Offline. Trying to reconnect.')
         : tr('Reconnexion…', 'Reconnecting…')}
     </p>
   )

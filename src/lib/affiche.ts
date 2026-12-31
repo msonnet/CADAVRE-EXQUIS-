@@ -1,487 +1,338 @@
 /**
- * L'affiche de partage — sa grille, et ce qu'elle dit à qui la reçoit.
+ * L'affiche qu'on partage : la même que celle du jeu.
  *
- * ── Ce qui était faux ─────────────────────────────────────────────────────
+ * Un papier de couleur et une encre. Le poème y est composé en grand, chaque
+ * morceau dans sa lettre (`lib/affichePoeme.ts`), le cadavre gravé à droite,
+ * et l'invitation au pied, dans un aplat.
  *
- * Mesuré en générant l'affiche dans Chromium (1080 × 1920) :
+ * ── La zone sûre ──────────────────────────────────────────────────────────
  *
- * - Avec une illustration, le poème était posé dans 520–820 et l'image
- *   SOUS lui dans 880–1860 : un poème de trois vers entrait dans le
- *   passe-partout, un long poème courait sous l'image, et la marque
- *   « CADAVRE EXQUIS » s'imprimait sur l'illustration.
- * - L'invitation était tracée à y = 1888, l'adresse à y = 1882 : deux
- *   lignes l'une sur l'autre, illisibles, et toutes deux sur le filet du
- *   cadre (1880).
- * - Toute la signature vivait entre 1770 et 1882, l'en-tête à 192 et 248.
- *   C'est exactement ce qu'une story recouvre : la barre de progression et
- *   le nom du compte en haut, le champ de réponse en bas — environ 250 px
- *   de chaque côté sur 1920. Le « N° 488 » et l'adresse partaient sous
- *   l'interface d'Instagram.
- * - Un poème d'une ligne, centré dans 360–1560, laissait 600 px de papier
- *   vide sous le vers.
+ * Une story recouvre environ 250 px en haut (la barre de progression, le nom
+ * du compte) et autant en bas (le champ de réponse), sur 1920. Tout ce qui se
+ * lit tient entre les deux ; le papier et l'aplat, eux, vont au bord.
  *
- * ── La grille ─────────────────────────────────────────────────────────────
+ * ── L'image a la priorité ─────────────────────────────────────────────────
  *
- * Tout ce qui se lit tient entre 250 et 1670. Le cadre, lui, reste au bord :
- * c'est un ornement, il peut passer sous l'interface sans rien perdre. Les
- * ordonnées sont fixes pour l'en-tête, l'invitation et la marque ; le
- * contenu se compose dans ce qui reste et se pose au TIERS OPTIQUE — un
- * bloc centré géométriquement paraît tomber.
+ * L'illustration est l'objet payé : elle n'est jamais rognée, jamais un
+ * timbre. On essaie les hauteurs de la plus grande à `IMAGE_MIN`, et l'on
+ * garde la première qui laisse au poème un corps lisible ; au plancher, c'est
+ * le poème qui se coupe sur « […] ».
  *
- * Avec une illustration, l'image vient d'abord, le poème dessous comme la
- * légende d'une planche. La lettrine cède alors sa place à l'image : sous
- * une planche, une capitale de 240 px ferait un second titre, et c'est
- * 200 px d'image en moins.
+ * ── Des bandes ────────────────────────────────────────────────────────────
  *
- * L'IMAGE A LA PRIORITÉ, et c'est la seconde version. La première mesurait
- * le poème d'abord et donnait à l'image le reste, au plancher de 460 px :
- * titre, trois vers et une image 3:4 sortaient en 418 × 557 — 36 % de la
- * surface d'avant la grille (693 × 924, qui descendait, elle, sous la
- * marque). L'illustration, l'objet payé, devenait un timbre au milieu du
- * papier. Désormais l'image vise `IMAGE_CIBLE` ; le poème prend le plus
- * grand corps qui la laisse entière, sinon le plus petit, et se coupe sur
- * « […] » plutôt que de la faire descendre sous `IMAGE_MIN`. Pour lui
- * faire place, la planche remonte de seize pixels vers l'en-tête et le titre
- * y perd son filet : le passe-partout, juste dessous, sépare déjà.
+ * L'affiche se compose en bandes, une par morceau, comme la feuille pliée. La
+ * vidéo n'est rien d'autre : ces bandes, désaccordées, qui se rejoignent.
  *
- * La vidéo suit la même grille : son poème se compose dans la même zone,
- * sa marque et son invitation tombent aux mêmes ordonnées.
- *
- * Une seule importation, `tr` : la géométrie se mesure seule, avec une
- * fonction de mesure du texte fournie par l'appelant (le canevas en vrai,
- * une approximation dans les tests).
+ * La géométrie se mesure seule, avec une fonction de mesure fournie par
+ * l'appelant : le canevas en vrai, une approximation dans les tests.
  */
 
+import { compositionDe, corpsVoulu, enCapitale, lettreDe, type Lettre } from './affichePoeme'
 import { tr } from '../i18n'
 
-export const STORY_W = 1080
-export const STORY_H = 1920
-const MARGE = 96
-export const ZONE_W = STORY_W - MARGE * 2
+export interface Format {
+  w: number
+  h: number
+  /** La ligne de base de l'en-tête, et le bas de son filet : le contenu commence là. */
+  entete: number
+  contenuHaut: number
+  /** Le haut de l'aplat du pied : le contenu finit là. */
+  contenuBas: number
+  invitation: number
+  lien: number
+  /** Le corps sous lequel un vers ne descend pas : au-delà, le poème se coupe. */
+  corpsMin: number
+}
+
+export const MARGE = 64
 
 /** Les bandes que l'interface d'une story recouvre. */
-export const ZONE_SURE = { haut: 250, bas: STORY_H - 250 } as const
+export const ZONE_SURE = { haut: 250, bas: 1920 - 250 } as const
 
-/** Les ordonnées fixes (lignes de base), toutes dans la zone sûre. */
-export const Y = {
-  etoile: 300,
-  numero: 344,
-  contenuHaut: 396,
-  /** Le haut d'une affiche illustrée : titre, ou passe-partout s'il n'y en a pas. */
-  planche: 380,
-  contenuBas: 1428,
-  invitation: 1500,
-  filetMarque: 1546,
-  nomMarque: 1596,
-  plume: 1622,
-  lien: 1660,
-} as const
+export const STORY: Format = { w: 1080, h: 1920, entete: 300, contenuHaut: 330, contenuBas: 1494, invitation: 1578, lien: 1642, corpsMin: 34 }
+/** La feuille A4, au même nombre de points de large. Rien ne la recouvre. */
+export const A4: Format = { w: 1080, h: 1527, entete: 84, contenuHaut: 114, contenuBas: 1390, invitation: 1476, lien: 1476, corpsMin: 20 }
 
-/** Le passe-partout autour d'une image, de chaque côté. */
-export const PASSE = 28
-/**
- * La hauteur que vise une illustration, et celle sous laquelle elle ne
- * descend jamais : à ce plancher le poème se coupe. Une 3:4 à la cible fait
- * 570 × 760 ; au plancher, 465 × 620. Le plancher était à 460 quand le
- * poème passait d'abord, soit 345 px de large sur 1080.
- */
-export const IMAGE_CIBLE = 760
-export const IMAGE_MIN = 620
-/** Part de l'espace libre laissée AU-DESSUS du bloc : le tiers optique. */
-const OPTIQUE = 0.38
+export const IMAGE_MAX = 960
+export const IMAGE_MIN = 640
+/** Au-delà de cette part de la largeur, une image prend toute la feuille. */
+const PART_IMAGE = 0.7
+/** Part de l'espace libre laissée AU-DESSUS d'un bloc seul : le tiers optique. */
+const OPTIQUE = 0.4
 
-export type Mesure = (texte: string, police: string) => number
+/** `serre` : l'approche entre les lettres, en em. */
+export type Mesure = (texte: string, police: string, serre: number) => number
 
-/** Une bande verticale occupée — ce que le test de recouvrement compare. */
-export interface Boite { nom: string; haut: number; bas: number }
+export interface Boite { nom: string; haut: number; bas: number; gauche: number; droite: number }
+export interface Ligne { texte: string; x: number; y: number; taille: number; lettre: Lettre | 'phrase' }
+/** Une bande de l'affiche : un morceau, ou une tranche de l'image. */
+export interface Bande { haut: number; bas: number }
+export interface ImagePosee { x: number; y: number; w: number; h: number; tourner: boolean }
 
-export const policeTitre = (s: number) => `800 italic ${s}px 'Bodoni Moda', Georgia, serif`
-export const policeCorps = (s: number) => `italic ${s}px 'Playfair Display', Georgia, serif`
-export const policeLecture = "italic 36px 'Playfair Display', Georgia, serif"
-const LETTRINE = 240
-const LETTRINE_VISUEL = LETTRINE * 0.72
-// Le blanc sous la lettrine, jusqu'au haut des hampes du premier vers.
-// L'ancienne mise en page comptait 28 px PLUS une interligne entière ; la
-// grille, qui pose le vers à la hauteur de ses hampes, n'en gardait que 28,
-// et le « L » semblait posé sur « la cire ». 60 rend le blanc d'origine.
-const LETTRINE_ECART = 60
+export interface Affiche {
+  format: Format
+  lignes: Ligne[]
+  /** Le titre debout, le long de l'image. */
+  debout: { lignes: string[]; taille: number; x: number; bas: number } | null
+  image: ImagePosee | null
+  /** Où pend le cadavre gravé : le milieu du cou, son échelle, et le pli où il s'arrête. */
+  cadavre: { x: number; y: number; u: number; bas: number } | null
+  bandes: Bande[]
+  boites: Boite[]
+}
 
-export function couper(texte: string, max: number, police: string, mesurer: Mesure): string[] {
+export const SERRE: Record<Ligne['lettre'], number> = { bodoni: -0.045, italique: -0.045, gothique: -0.005, phrase: 0 }
+export function police(lettre: Ligne['lettre'], taille: number): string {
+  if (lettre === 'gothique') return `400 ${taille}px 'League Gothic', sans-serif`
+  if (lettre === 'phrase') return `italic 400 ${taille}px 'Bodoni Texte', Georgia, serif`
+  return `${lettre === 'italique' ? 'italic 800' : '900'} ${taille}px 'Bodoni Moda', Georgia, serif`
+}
+
+const INTERLIGNE: Record<Ligne['lettre'], number> = { bodoni: 0.94, italique: 0.98, gothique: 1.02, phrase: 1.24 }
+// Du haut des capitales accentuées au bas des jambages, en em.
+const HAUT = 0.82, BAS = 0.27
+
+export function couper(texte: string, max: number, mesurer: (t: string) => number, retrait = 0): string[] {
   const lignes: string[] = []
   let courant = ''
-  for (const mot of texte.split(' ')) {
+  for (const mot of texte.trim().split(/\s+/)) {
     const essai = courant ? `${courant} ${mot}` : mot
-    if (mesurer(essai, police) > max && courant) { lignes.push(courant); courant = mot }
+    if (courant && mesurer(essai) > max - (lignes.length ? retrait : 0)) { lignes.push(courant); courant = mot }
     else courant = essai
   }
   if (courant) lignes.push(courant)
   return lignes
 }
 
-// Hauteur visible d'une ligne : du haut des capitales au bas des jambages.
-const hautLigne = (s: number) => s * 0.8
-const basLigne = (s: number) => s * 0.3
+interface Morceau { lignes: string[]; lettre: Ligne['lettre']; taille: number; h: number; retrait: number }
 
-// ─── Titre ──────────────────────────────────────────────────────────────────
-
-export interface TitreAffiche {
-  lignes: string[]
-  taille: number
-  police: string
-  baselines: number[]
-  /** Le filet orné sous le titre — absent au-dessus d'une planche. */
-  filetY: number | null
-  /** Où le contenu peut commencer sous le titre et son filet. */
-  bas: number
+/** Le corps d'un morceau : celui qu'on veut, ou celui que son plus long mot permet. */
+function mesurerMorceau(texte: string, lettre: Ligne['lettre'], voulu: number, largeur: number, retrait: number, mesurer: Mesure): Morceau {
+  const mots = texte.trim().split(/\s+/)
+  const cent = police(lettre, 100)
+  const long = Math.max(1, ...mots.map(m => mesurer(m, cent, SERRE[lettre])))
+  const taille = Math.floor(Math.min(voulu, (largeur * 100) / (long * (1 + retrait))))
+  const p = police(lettre, taille)
+  const lignes = couper(texte, largeur, t => mesurer(t, p, SERRE[lettre]), retrait * taille)
+  return { lignes, lettre, taille, retrait: retrait * taille, h: (lignes.length - 1) * taille * INTERLIGNE[lettre] + (HAUT + BAS) * taille }
 }
 
-/** Le blanc entre le titre et le passe-partout, quand le filet n'y est pas. */
-const ECART_TITRE_PLANCHE = 36
+/** Le blanc d'un morceau, au-dessus et au-dessous. */
+const blanc = (m: Morceau) => Math.max(5, Math.min(26, m.taille * 0.17))
 
-export function composerTitre(
-  titre: string | undefined, mesurer: Mesure, planche = false,
-): TitreAffiche | null {
-  if (!titre?.trim()) return null
-  let taille = 76
-  let lignes = couper(titre, ZONE_W, policeTitre(taille), mesurer)
-  if (lignes.length > 2) {
-    taille = 64
-    lignes = couper(titre, ZONE_W, policeTitre(taille), mesurer).slice(0, 2)
+interface Corps { morceaux: Morceau[]; h: number; plein: boolean }
+
+/**
+ * Le poème dans `zone` : le plus grand corps qui tient. `plancher` est celui
+ * sous lequel on renonce ; `coupe` autorise alors « […] ».
+ */
+function composerVers(
+  vers: string[], zone: number, largeur: number, mesurer: Mesure,
+  { grand, plancher, coupe }: { grand: boolean; plancher: number; coupe: boolean },
+): Corps {
+  const essai = (k: number, v: string[]): Corps => {
+    const morceaux = v.map((t, i) => {
+      const lettre = t === '[…]' ? 'gothique' as const : lettreDe(i)
+      return mesurerMorceau(t, lettre, Math.max(plancher, corpsVoulu(t, lettre, grand, v.length) * k), largeur, grand ? 0 : 0.7, mesurer)
+    })
+    const h = morceaux.reduce((s, m) => s + m.h + 2 * blanc(m), 0)
+    return { morceaux, h, plein: h <= zone }
   }
-  const pas = taille + 12
-  const haut = planche ? Y.planche : Y.contenuHaut
-  const baselines = lignes.map((_, i) => haut + hautLigne(taille) + i * pas)
-  const derniere = baselines[baselines.length - 1]
-  if (planche) {
-    return { lignes, taille, police: policeTitre(taille), baselines, filetY: null, bas: derniere + basLigne(taille) + ECART_TITRE_PLANCHE }
-  }
-  const filetY = derniere + 56
-  return { lignes, taille, police: policeTitre(taille), baselines, filetY, bas: filetY + 15 + 40 }
+  let c = essai(3.6, vers)
+  for (let k = 3.6; !c.plein && k > 0.5; k *= 0.94) c = essai(k, vers)
+  if (c.plein || !coupe) return c
+  for (let n = vers.length - 1; n >= 1 && !c.plein; n--) c = essai(0.5, [...vers.slice(0, n), '[…]'])
+  return c
 }
 
-// ─── Corps du poème ─────────────────────────────────────────────────────────
-
-interface CorpsMesure {
-  lignes: string[]
-  /** Index de la dernière ligne de chaque fragment — où passe le pli. */
-  finsDeFragment: number[]
-  taille: number
-  pas: number
-}
-
-function mesurerCorps(
-  texte: string, taille: number, pas: number, mesurer: Mesure, police: string = policeCorps(taille),
-): CorpsMesure {
-  const lignes: string[] = []
-  const finsDeFragment: number[] = []
-  for (const src of texte.split('\n')) {
-    if (!src.trim()) { lignes.push(''); continue }
-    for (const l of couper(src, ZONE_W, police, mesurer)) lignes.push(l)
-    finsDeFragment.push(lignes.length - 1)
-  }
-  return { lignes, finsDeFragment, taille, pas }
-}
-
-const hauteurCorps = (n: number, taille: number, pas: number) =>
-  n <= 0 ? 0 : (n - 1) * pas + hautLigne(taille) + basLigne(taille)
-
-/** Ne garde que `max` lignes, la dernière devenant « […] ». */
-function tronquer(c: CorpsMesure, max: number): CorpsMesure {
-  if (c.lignes.length <= max) return c
-  const garde = Math.max(1, max - 1)
-  return {
-    ...c,
-    lignes: [...c.lignes.slice(0, garde), '[…]'],
-    finsDeFragment: c.finsDeFragment.filter(i => i < garde - 1),
-  }
+/** Pose les morceaux de haut en bas ; l'espace libre se partage entre les bandes. */
+function poserMorceaux(a: Affiche, c: Corps, haut: number, bas: number, egales: boolean) {
+  const n = c.morceaux.length
+  if (!n) return
+  const libre = Math.max(0, bas - haut - c.h)
+  let y = haut
+  c.morceaux.forEach((m, i) => {
+    const h = egales ? (bas - haut) / n : m.h + 2 * blanc(m) + libre / n
+    const jeu = Math.max(0, h - m.h)
+    // Un seul morceau remonte au tiers optique : centré, il paraît tomber.
+    const y0 = y + jeu * (n === 1 ? OPTIQUE : 0.5)
+    m.lignes.forEach((texte, l) => a.lignes.push({
+      texte, lettre: m.lettre, taille: m.taille,
+      x: MARGE + (l ? m.retrait : 0), y: y0 + (HAUT + l * INTERLIGNE[m.lettre]) * m.taille,
+    }))
+    a.bandes.push({ haut: y, bas: y + h })
+    a.boites.push({ nom: `morceau ${i + 1}`, haut: y0, bas: y0 + m.h, gauche: MARGE, droite: a.format.w - MARGE })
+    y += h
+  })
 }
 
 /**
- * Le filet de pli passe entre deux fragments, jamais après le dernier ni
- * devant une ligne vide — et au milieu du BLANC entre les deux lignes. Il
- * était posé à une demi-interligne sous la ligne de base : c'est-à-dire dans
- * les hampes de la ligne suivante, barrant le « p » de « paupière ».
+ * Une phrase en morceaux courts sous une image : une bande par morceau y
+ * ferait une liste de courses. Elle se compose au fil de la ligne, chaque
+ * morceau gardant sa lettre. Rend faux si rien de grand ne tient.
  */
-function plisEntre(corps: CorpsMesure, lignes: { texte: string; y: number }[]): number[] {
-  const milieu = (basLigne(corps.taille) + corps.pas - hautLigne(corps.taille)) / 2
-  return corps.finsDeFragment
-    .filter(i => i < lignes.length - 1 && lignes[i].texte && lignes[i + 1]?.texte)
-    .map(i => Math.round(lignes[i].y + milieu))
+function composerAuFil(a: Affiche, vers: string[], haut: number, bas: number, mesurer: Mesure, plancher: number): boolean {
+  const largeur = a.format.w - 2 * MARGE
+  const mots = vers.flatMap((v, i) => v.split(/\s+/).map(texte => ({ texte, lettre: lettreDe(i) })))
+  for (let taille = 170; taille >= plancher; taille -= 4) {
+    // L'étroite paraît plus petite à corps égal.
+    const corps = (l: Lettre) => Math.round(taille * (l === 'gothique' ? 1.12 : 1))
+    const espace = taille * 0.24
+    const lignes: { mots: { texte: string; lettre: Lettre; x: number; w: number }[] }[] = [{ mots: [] }]
+    let x = 0, trop = false
+    for (const m of mots) {
+      const w = mesurer(m.texte, police(m.lettre, corps(m.lettre)), SERRE[m.lettre])
+      if (w > largeur) { trop = true; break }
+      if (x && x + w > largeur) { lignes.push({ mots: [] }); x = 0 }
+      lignes[lignes.length - 1].mots.push({ ...m, x, w })
+      x += w + espace
+    }
+    const pas = taille * 1.1
+    const h = (lignes.length - 1) * pas + (HAUT + BAS) * taille
+    if (trop || h + 44 > bas - haut) continue
+    const bande = (bas - haut) / lignes.length
+    lignes.forEach((l, i) => {
+      const y0 = haut + i * bande + (bande - (HAUT + BAS) * taille) / 2
+      for (const m of l.mots) a.lignes.push({ texte: m.texte, lettre: m.lettre, taille: corps(m.lettre), x: MARGE + m.x, y: y0 + HAUT * taille })
+      a.bandes.push({ haut: haut + i * bande, bas: haut + (i + 1) * bande })
+      a.boites.push({ nom: `ligne ${i + 1}`, haut: y0, bas: y0 + (HAUT + BAS) * taille, gauche: MARGE, droite: a.format.w - MARGE })
+    })
+    return true
+  }
+  return false
 }
 
-export interface ImageAffiche {
-  /** Rectangle où l'image est dessinée (déjà tournée si `tourner`). */
-  x: number; y: number; w: number; h: number
-  tourner: boolean
+function vierge(format: Format): Affiche {
+  const W = format.w
+  return {
+    format, lignes: [], debout: null, image: null, cadavre: null, bandes: [],
+    boites: [
+      { nom: 'en-tête', haut: format.entete - 40, bas: format.contenuHaut, gauche: MARGE, droite: W - MARGE },
+      { nom: 'invitation', haut: format.invitation - 44, bas: format.lien === format.invitation ? format.invitation + 18 : format.lien - 36, gauche: MARGE, droite: format.lien === format.invitation ? W * 0.68 : W - MARGE },
+      { nom: 'adresse', haut: format.lien - 35, bas: format.lien + 12, gauche: format.lien === format.invitation ? W * 0.7 : MARGE, droite: W - MARGE },
+    ],
+  }
 }
 
-export interface AffichePoeme {
-  titre: TitreAffiche | null
-  image: ImageAffiche | null
-  lettrine: { char: string; baseline: number; taille: number } | null
-  corps: { lignes: { texte: string; y: number }[]; plis: number[]; taille: number; police: string }
-  boites: Boite[]
+/** Le titre debout le long de l'image : une, deux ou trois lignes, la plus grande lettre. */
+function composerDebout(titre: string, h: number, largeur: number, mesurer: Mesure): { lignes: string[]; taille: number } {
+  const cent = police('bodoni', 100)
+  const l = (t: string) => mesurer(t, cent, SERRE.bodoni)
+  let meilleur = { lignes: [titre], taille: 0 }
+  for (let n = 1; n <= 3; n++) {
+    // La coupe la plus égale en `n` lignes.
+    let lignes = [titre]
+    for (let max = l(titre) / n; ; max *= 1.06) { lignes = couper(titre, max, l); if (lignes.length <= n) break }
+    const taille = Math.floor(Math.min((h * 100) / Math.max(...lignes.map(l)), largeur / (0.92 + (lignes.length - 1) * 0.86)))
+    if (taille > meilleur.taille) meilleur = { lignes, taille }
+  }
+  return meilleur
 }
 
-const TAILLES_SEUL: [number, number][] = [[50, 74], [40, 62], [34, 52]]
-const TAILLES_ILLUSTRE: [number, number][] = [[46, 66], [40, 58], [34, 50]]
-const ECART_IMAGE = 44
+/** L'image, au ras du bord droit, et ce qui se tient à sa gauche. */
+function poserImage(a: Affiche, image: { w: number; h: number }, tourner: boolean, hVoulue: number, titre: string | null, mesurer: Mesure): number {
+  const W = a.format.w, haut = a.format.contenuHaut
+  const w0 = tourner ? image.h : image.w, h0 = tourner ? image.w : image.h
+  const pleine = w0 / h0 >= 1.2
+  const echelle = Math.min((pleine ? W : W * PART_IMAGE) / w0, hVoulue / h0)
+  const w = w0 * echelle, h = h0 * echelle
+  const x = W - w
+  a.image = { x, y: haut, w, h, tourner }
+  a.boites.push({ nom: 'image', haut, bas: haut + h, gauche: x, droite: W })
+  for (let i = 0; i < 3; i++) a.bandes.push({ haut: haut + (h * i) / 3, bas: haut + (h * (i + 1)) / 3 })
+  const colonne = x - MARGE - 26
+  if (titre && colonne > 90) {
+    const d = composerDebout(titre, h - 40, colonne, mesurer)
+    a.debout = { ...d, x: MARGE, bas: haut + h }
+    a.boites.push({ nom: 'titre', haut: haut + 20, bas: haut + h, gauche: MARGE, droite: MARGE + colonne })
+  } else if (!titre && colonne > 150) {
+    a.cadavre = { x: MARGE + colonne / 2, y: haut + 26, u: Math.min(colonne / 215, (h - 26) / 560), bas: haut + h }
+  }
+  return haut + h
+}
+
+const estImage = (i?: { w: number; h: number } | null): i is { w: number; h: number } => !!i && i.w > 0 && i.h > 0
 
 export function composerAffichePoeme(
   e: { titre?: string; texte?: string; image?: { w: number; h: number } | null },
-  mesurer: Mesure,
-): AffichePoeme {
-  const texte = e.texte ?? ''
-  const image = e.image && e.image.w > 0 && e.image.h > 0 ? e.image : null
-  const titre = composerTitre(e.titre, mesurer, !!image)
-  const haut = titre ? titre.bas : image ? Y.planche : Y.contenuHaut
-  const zoneH = Y.contenuBas - haut
+  mesurer: Mesure, format: Format = STORY,
+): Affiche {
+  const vers = (e.texte ?? '').split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => (i === 0 ? enCapitale(l) : l))
+  const titre = e.titre?.trim() || null
+  const largeur = format.w - 2 * MARGE
+  const { contenuHaut: haut, contenuBas: bas } = format
 
-  let corps!: CorpsMesure
-  let lettrine = false
-  let imageDispo = 0
-
-  if (image) {
-    // L'image d'abord. Une image très large bute sur la largeur avant
-    // d'atteindre la cible : sa cible et son plancher sont alors sa hauteur
-    // pleine largeur. Le poème prend le plus grand corps qui laisse l'image
-    // à sa cible ; sinon le plus petit, qui lui laisse le plus ; et s'il ne
-    // tient pas même ainsi au-dessus du plancher, il se coupe.
-    const pleine = image.h * (ZONE_W - 2 * PASSE) / image.w
-    const cible = Math.min(IMAGE_CIBLE, pleine)
-    const plancher = Math.min(IMAGE_MIN, pleine)
-    const reste = (c: CorpsMesure) => zoneH - hauteurCorps(c.lignes.length, c.taille, c.pas) - ECART_IMAGE - 2 * PASSE
-    for (const [t, p] of TAILLES_ILLUSTRE) {
-      corps = mesurerCorps(texte, t, p, mesurer)
-      if (reste(corps) >= cible) break
-    }
-    if (reste(corps) < plancher) {
-      const dispo = zoneH - ECART_IMAGE - 2 * PASSE - plancher - hautLigne(corps.taille) - basLigne(corps.taille)
-      corps = tronquer(corps, Math.floor(dispo / corps.pas) + 1)
-    }
-    imageDispo = reste(corps)
-  } else {
-    const hauteur = (c: CorpsMesure, l: boolean) =>
-      (l ? LETTRINE_VISUEL + LETTRINE_ECART : 0) + hauteurCorps(c.lignes.length, c.taille, c.pas)
-    const avecLettrine = (c: CorpsMesure) => c.lignes.length <= 8 && !!c.lignes[0]
-    for (const [t, p] of TAILLES_SEUL) {
-      corps = mesurerCorps(texte, t, p, mesurer)
-      lettrine = avecLettrine(corps)
-      if (hauteur(corps, lettrine) <= zoneH) break
-    }
-    if (hauteur(corps, lettrine) > zoneH) {
-      lettrine = false
-      const dispo = zoneH - hautLigne(corps.taille) - basLigne(corps.taille)
-      corps = tronquer(corps, Math.floor(dispo / corps.pas) + 1)
+  if (estImage(e.image)) {
+    const max = Math.min(IMAGE_MAX, bas - haut - 200)
+    let a = vierge(format)
+    for (let h = max; ; h -= 40) {
+      const dernier = h - 40 < IMAGE_MIN
+      a = vierge(format)
+      const sous = poserImage(a, e.image, false, h, titre, mesurer)
+      if (compositionDe(vers) === 'grand') {
+        if (composerAuFil(a, vers, sous, bas, mesurer, dernier ? 40 : 104)) return a
+        if (!dernier) continue
+      }
+      const c = composerVers(vers, bas - sous, largeur, mesurer, { grand: false, plancher: dernier ? format.corpsMin : 50, coupe: dernier })
+      if (c.plein || dernier) { poserMorceaux(a, c, sous, bas, false); return a }
     }
   }
 
-  const corpsH = hauteurCorps(corps.lignes.length, corps.taille, corps.pas)
-  const boites: Boite[] = []
+  const a = vierge(format)
+  let y = haut
   if (titre) {
-    boites.push({ nom: 'titre', haut: titre.baselines[0] - hautLigne(titre.taille), bas: titre.baselines[titre.baselines.length - 1] + basLigne(titre.taille) })
-    if (titre.filetY !== null) boites.push({ nom: 'filet du titre', haut: titre.filetY - 15, bas: titre.filetY + 15 })
+    const m = mesurerMorceau(titre, 'bodoni', titre.length > 26 ? 92 : 138, largeur, 0, mesurer)
+    y += 18
+    m.lignes.forEach((texte, l) => a.lignes.push({ texte, lettre: 'bodoni', taille: m.taille, x: MARGE, y: y + (HAUT + l * 0.86) * m.taille }))
+    const h = m.h - (m.lignes.length - 1) * 0.08 * m.taille
+    a.boites.push({ nom: 'titre', haut: y, bas: y + h, gauche: MARGE, droite: format.w - MARGE })
+    y += h + 14
+    a.bandes.push({ haut, bas: y })
   }
-
-  let img: ImageAffiche | null = null
-  let y: number
-  if (image) {
-    const ratio = Math.min((ZONE_W - 2 * PASSE) / image.w, imageDispo / image.h)
-    const w = image.w * ratio, h = image.h * ratio
-    const pile = h + 2 * PASSE + ECART_IMAGE + corpsH
-    const top = haut + (zoneH - pile) * OPTIQUE
-    img = { x: (STORY_W - w) / 2, y: top + PASSE, w, h, tourner: false }
-    boites.push({ nom: 'illustration', haut: top, bas: top + h + 2 * PASSE })
-    y = top + h + 2 * PASSE + ECART_IMAGE
-  } else {
-    const pile = (lettrine ? LETTRINE_VISUEL + LETTRINE_ECART : 0) + corpsH
-    y = haut + (zoneH - pile) * OPTIQUE
-  }
-
-  let lettrineOut: AffichePoeme['lettrine'] = null
-  if (lettrine) {
-    const baseline = y + LETTRINE_VISUEL
-    lettrineOut = { char: corps.lignes[0].charAt(0).toUpperCase(), baseline, taille: LETTRINE }
-    boites.push({ nom: 'lettrine', haut: y, bas: baseline + 6 })
-    y = baseline + LETTRINE_ECART
-  }
-
-  const lignes = corps.lignes.map((t, i) => ({ texte: t, y: y + hautLigne(corps.taille) + i * corps.pas }))
-  if (lignes.length) boites.push({ nom: 'poème', haut: y, bas: y + corpsH })
-  const plis = plisEntre(corps, lignes)
-
-  return {
-    titre, image: img, lettrine: lettrineOut,
-    corps: { lignes, plis, taille: corps.taille, police: policeCorps(corps.taille) },
-    boites: [...boitesFixes(), ...boites],
-  }
-}
-
-// ─── La vidéo ───────────────────────────────────────────────────────────────
-//
-// La vidéo composait son poème dans 360–1560 et posait sa marque dans
-// 1770–1882 : la même faute que l'affiche, sous le même champ de réponse. Un
-// poème illustré en surimpression descendait jusqu'à 1600 et plus, sur la
-// marque. Elle suit désormais la grille de l'affiche.
-
-const LECTURE_PAS = 56
-
-export const policeVideo = (s: number) => `italic ${s}px 'Bodoni Moda', Georgia, serif`
-const TAILLES_VIDEO: [number, number][] = [[50, 74], [40, 62], [33, 50], [28, 42]]
-const TAILLES_SURIMPRESSION: [number, number][] = [[52, 78], [42, 62], [34, 50], [28, 42]]
-
-export interface CorpsVideo {
-  lignes: { texte: string; y: number }[]
-  plis: number[]
-  taille: number
-  pas: number
-}
-
-/** Choisit le plus grand corps qui tient dans `zoneH`, sinon coupe sur « […] ». */
-function ajuster(texte: string, zoneH: number, tailles: [number, number][], mesurer: Mesure): CorpsMesure {
-  let corps!: CorpsMesure
-  for (const [t, p] of tailles) {
-    corps = mesurerCorps(texte, t, p, mesurer, policeVideo(t))
-    if (hauteurCorps(corps.lignes.length, t, p) <= zoneH) return corps
-  }
-  const dispo = zoneH - hautLigne(corps.taille) - basLigne(corps.taille)
-  return tronquer(corps, Math.max(1, Math.floor(dispo / corps.pas) + 1))
-}
-
-function poser(corps: CorpsMesure, y0: number): CorpsVideo {
-  const lignes = corps.lignes.map((t, i) => ({ texte: t, y: y0 + hautLigne(corps.taille) + i * corps.pas }))
-  return { lignes, plis: plisEntre(corps, lignes), taille: corps.taille, pas: corps.pas }
-}
-
-/** Le poème seul, sous le titre éventuel, au tiers optique de la zone. */
-export function composerCorpsVideo(
-  e: { titre?: string; texte?: string }, mesurer: Mesure,
-): { titre: TitreAffiche | null; corps: CorpsVideo; boites: Boite[] } {
-  const titre = composerTitre(e.titre, mesurer)
-  const haut = titre ? titre.bas : Y.contenuHaut
-  const zoneH = Y.contenuBas - haut
-  const c = ajuster(e.texte ?? '', zoneH, TAILLES_VIDEO, mesurer)
-  const h = hauteurCorps(c.lignes.length, c.taille, c.pas)
-  const y0 = haut + (zoneH - h) * OPTIQUE
-  const boites: Boite[] = [...boitesFixes()]
-  if (titre) {
-    boites.push({ nom: 'titre', haut: titre.baselines[0] - hautLigne(titre.taille), bas: titre.baselines[titre.baselines.length - 1] + basLigne(titre.taille) })
-    if (titre.filetY !== null) boites.push({ nom: 'filet du titre', haut: titre.filetY - 15, bas: titre.filetY + 15 })
-  }
-  boites.push({ nom: 'poème', haut: y0, bas: y0 + h })
-  return { titre, corps: poser(c, y0), boites }
-}
-
-export interface SurimpressionVideo {
-  titre: { lignes: string[]; taille: number; baselines: number[] } | null
-  corps: CorpsVideo
-  /** La bande que le texte occupe — le voile local se pose derrière. */
-  haut: number
-  bas: number
-  boites: Boite[]
-}
-
-const TITRE_SURIMPRESSION = 64
-const ECART_TITRE_SURIMPRESSION = 44
-
-/** Titre et poème posés sur une illustration plein cadre. */
-export function composerSurimpression(
-  e: { titre?: string; texte?: string }, mesurer: Mesure,
-): SurimpressionVideo {
-  let titreLignes: string[] = []
-  if (e.titre?.trim()) titreLignes = couper(e.titre, ZONE_W, policeTitre(TITRE_SURIMPRESSION), mesurer).slice(0, 2)
-  const pasTitre = TITRE_SURIMPRESSION + 12
-  const titreH = titreLignes.length
-    ? (titreLignes.length - 1) * pasTitre + hautLigne(TITRE_SURIMPRESSION) + basLigne(TITRE_SURIMPRESSION) + ECART_TITRE_SURIMPRESSION
-    : 0
-  const zoneH = Y.contenuBas - Y.contenuHaut
-  const c = ajuster(e.texte ?? '', zoneH - titreH, TAILLES_SURIMPRESSION, mesurer)
-  const h = titreH + hauteurCorps(c.lignes.length, c.taille, c.pas)
-  const haut = Y.contenuHaut + (zoneH - h) * OPTIQUE
-  const titre = titreLignes.length
-    ? { lignes: titreLignes, taille: TITRE_SURIMPRESSION, baselines: titreLignes.map((_, i) => haut + hautLigne(TITRE_SURIMPRESSION) + i * pasTitre) }
-    : null
-  const boites: Boite[] = [...boitesFixes()]
-  if (titre) boites.push({ nom: 'titre', haut, bas: haut + titreH - ECART_TITRE_SURIMPRESSION })
-  boites.push({ nom: 'poème', haut: haut + titreH, bas: haut + h })
-  return { titre, corps: poser(c, haut + titreH), haut, bas: haut + h, boites }
-}
-
-/**
- * La lecture d'un dessin en surimpression : ancrée par le BAS, sur la zone
- * de contenu. Elle commençait à 1380 et sa quatrième ligne tombait à 1604,
- * sur la marque déplacée.
- */
-export function composerLectureVideo(texte: string, mesurer: Mesure): { libelleY: number; lignes: { texte: string; y: number }[]; boites: Boite[] } | null {
-  const brut = texte.replace(/\n+/g, ' ').trim()
-  if (!brut) return null
-  const lignes = couper(brut, ZONE_W - 60, policeLecture, mesurer).slice(0, 4)
-  const libelleY = Y.contenuBas - basLigne(36) - LECTURE_PAS * lignes.length
-  return {
-    libelleY,
-    lignes: lignes.map((t, i) => ({ texte: t, y: libelleY + LECTURE_PAS * (i + 1) })),
-    boites: [...boitesFixes(), { nom: 'lecture', haut: libelleY - 22, bas: Y.contenuBas }],
-  }
-}
-
-// ─── Dessin ─────────────────────────────────────────────────────────────────
-
-export interface AfficheDessin {
-  image: ImageAffiche | null
-  lecture: { filetY: number; libelleY: number; lignes: { texte: string; y: number }[] } | null
-  boites: Boite[]
+  const grand = compositionDe(vers) === 'grand'
+  // Le cadavre gravé tient la droite d'une phrase en morceaux, comme à l'écran.
+  const grave = grand && vers.length >= 3
+  const c = composerVers(vers, bas - y, grave ? format.w * 0.61 - MARGE : largeur, mesurer, { grand, plancher: format.corpsMin, coupe: true })
+  if (grave) a.cadavre = { x: format.w * 0.78, y: y + 34, u: Math.min(2.42, (bas - y) / 470), bas }
+  // Des bandes égales, si le plus haut morceau y tient.
+  const egales = grand && c.morceaux.every(m => m.h + 2 * blanc(m) <= (bas - y) / c.morceaux.length)
+  poserMorceaux(a, c, y, bas, egales)
+  return a
 }
 
 export function composerAfficheDessin(
-  e: { texte?: string; image?: { w: number; h: number } | null },
-  mesurer: Mesure,
-): AfficheDessin {
-  const zoneH = Y.contenuBas - Y.contenuHaut
-  const brut = (e.texte ?? '').replace(/\n+/g, ' ').trim()
-  const lignesLecture = brut ? couper(brut, ZONE_W - 60, policeLecture, mesurer).slice(0, 4) : []
-  // filet (±15) → libellé à +50 → lignes tous les 56 px
-  const lectureH = lignesLecture.length ? 15 + 50 + LECTURE_PAS * lignesLecture.length + basLigne(36) : 0
-  const ecart = lignesLecture.length ? 70 : 0
-
-  let img: ImageAffiche | null = null
-  let pileImage = 0
-  const image = e.image && e.image.w > 0 && e.image.h > 0 ? e.image : null
-  if (image) {
-    const r = image.w / image.h
+  e: { titre?: string; texte?: string; image?: { w: number; h: number } | null },
+  mesurer: Mesure, format: Format = STORY,
+): Affiche {
+  const { contenuHaut: haut, contenuBas: bas } = format
+  const largeur = format.w - 2 * MARGE
+  const a = vierge(format)
+  const brut = (e.texte ?? '').replace(/\s+/g, ' ').trim()
+  let lecture: Morceau | null = null
+  if (brut) {
+    for (let t = 54; t >= 34; t -= 4) {
+      lecture = mesurerMorceau(`« ${brut} »`, 'phrase', t, largeur, 0, mesurer)
+      if (lecture.h <= 250) break
+    }
+    if (lecture!.h > 250) {
+      const n = Math.floor((250 - (HAUT + BAS) * lecture!.taille) / (INTERLIGNE.phrase * lecture!.taille)) + 1
+      const lignes = lecture!.lignes.slice(0, n)
+      const fonte = police('phrase', lecture!.taille)
+      let fin = lignes[n - 1]
+      do fin = fin.replace(/\s+\S*$/, ''); while (/\s/.test(fin) && mesurer(`${fin} […] »`, fonte, 0) > largeur)
+      lignes[n - 1] = `${fin} […] »`
+      lecture = { ...lecture!, lignes, h: (n - 1) * lecture!.taille * INTERLIGNE.phrase + (HAUT + BAS) * lecture!.taille }
+    }
+  }
+  let sous = haut
+  if (estImage(e.image)) {
+    const zone = bas - haut - (lecture ? lecture.h + 70 : 0)
     // Le rouleau : une bande très horizontale se couche à la verticale.
-    const tourner = r > 1.6
-    const w0 = tourner ? image.h : image.w, h0 = tourner ? image.w : image.h
-    const maxW = tourner || r < 0.9 ? 700 : ZONE_W - 2 * PASSE
-    const maxH = zoneH - lectureH - ecart - 2 * PASSE
-    const ratio = Math.min(maxW / w0, maxH / h0)
-    img = { x: 0, y: 0, w: w0 * ratio, h: h0 * ratio, tourner }
-    pileImage = img.h + 2 * PASSE
+    const tourner = e.image.w / e.image.h > 1.6
+    sous = poserImage(a, e.image, tourner, zone, e.titre?.trim() || tr('Cadavre dessiné', 'Drawn corpse'), mesurer)
   }
-  const pile = pileImage + ecart + lectureH
-  const top = Y.contenuHaut + (zoneH - pile) * OPTIQUE
-  const boites: Boite[] = []
-  if (img) {
-    img.x = (STORY_W - img.w) / 2
-    img.y = top + PASSE
-    boites.push({ nom: 'dessin', haut: top, bas: top + pileImage })
-  }
-  let lecture: AfficheDessin['lecture'] = null
-  if (lignesLecture.length) {
-    const filetY = top + pileImage + ecart + 15
-    const libelleY = filetY + 50
-    lecture = { filetY, libelleY, lignes: lignesLecture.map((t, i) => ({ texte: t, y: libelleY + LECTURE_PAS * (i + 1) })) }
-    boites.push({ nom: 'lecture', haut: filetY - 15, bas: libelleY + LECTURE_PAS * lignesLecture.length + basLigne(36) })
-  }
-  return { image: img, lecture, boites: [...boitesFixes(), ...boites] }
-}
-
-/** L'en-tête, l'invitation et la marque : les mêmes sur toutes les affiches. */
-export function boitesFixes(): Boite[] {
-  return [
-    { nom: 'en-tête', haut: Y.etoile - 26, bas: Y.numero + 6 },
-    { nom: 'invitation', haut: Y.invitation - hautLigne(32), bas: Y.invitation + basLigne(32) },
-    { nom: 'marque', haut: Y.filetMarque, bas: Y.lien + basLigne(24) },
-  ]
+  if (lecture) poserMorceaux(a, { morceaux: [lecture], h: lecture.h, plein: true }, sous, bas, false)
+  return a
 }
 
 // ─── Ce que le partage emporte ──────────────────────────────────────────────

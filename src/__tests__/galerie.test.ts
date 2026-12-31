@@ -131,8 +131,8 @@ describe('des signes de la maison, pas des emoji', () => {
   // maison ne dessine — et le repli système y met n'importe quoi.
   const emoji = /\p{Emoji_Presentation}|[\u{10000}-\u{10FFFF}]/u
 
-  it('les quatre réactions s’impriment en signes typographiques', () => {
-    for (const r of REACTIONS) expect(r.signe, r.cle).not.toMatch(emoji)
+  it('les quatre réactions s’impriment en toutes lettres', () => {
+    for (const r of REACTIONS) expect(r.libelle(), r.cle).toMatch(/^[A-ZÀ-Ü][a-zà-ü]+$/)
   })
 
   it('les clés écrites en base ne changent pas — les réactions passées restent comptées', () => {
@@ -150,7 +150,7 @@ describe('des signes de la maison, pas des emoji', () => {
   it('les vues deviennent des LECTURES, et zéro se tait', () => {
     expect(libelleLectures(0)).toBe('')
     expect(libelleLectures(1)).toBe('1 lecture')
-    expect(libelleEchos({ lectures: 14, reactions: { '🌙': 3, '✦': 0, '🜔': 1 } })).toBe('☾ 3 · ⁂ 1 · 14 lectures')
+    expect(libelleEchos({ lectures: 14, reactions: { '🌙': 3, '✦': 0, '🜔': 1 } })).toBe('14 lectures, onirique 3, troublant 1')
     expect(libelleEchos({ lectures: 0, reactions: {} })).toBe('')
   })
 })
@@ -242,8 +242,8 @@ describe('le courrier de l’auteur', () => {
   })
 
   it('« depuis ton dernier passage » seulement s’il y a eu un passage', () => {
-    expect(phraseCourrier('le vernis', { lectures: 2, reactions: 0 }, true)).toBe('« le vernis » — 2 lectures depuis ton dernier passage.')
-    expect(phraseCourrier('le vernis', { lectures: 2, reactions: 0 }, false)).toBe('« le vernis » — 2 lectures.')
+    expect(phraseCourrier('le vernis', { lectures: 2, reactions: 0 }, true)).toBe('« le vernis » : 2 lectures depuis ton dernier passage.')
+    expect(phraseCourrier('le vernis', { lectures: 2, reactions: 0 }, false)).toBe('« le vernis » : 2 lectures.')
     expect(phraseCourrier('le vernis', { lectures: 2, reactions: 0 }, false, 2)).toContain('2 autres de tes feuillets')
   })
 

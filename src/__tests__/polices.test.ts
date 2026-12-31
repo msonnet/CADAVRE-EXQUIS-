@@ -31,7 +31,7 @@ describe('les polices embarquées', () => {
   })
 
   it('sont bien celles que la maquette emploie', () => {
-    expect(famillesDeclarees()).toEqual(['Bodoni Moda', 'Playfair Display', 'Raleway'])
+    expect(famillesDeclarees()).toEqual(['Bodoni Moda', 'Bodoni Texte', 'League Gothic'])
   })
 
   it('n’a plus un seul fichier orphelin dans /fonts', () => {
@@ -58,7 +58,7 @@ describe('les polices embarquées', () => {
       /^\s*caveat\s*:/im,                  // alias dans la config
     ]
     const sources = [
-      'src/reve/collages.tsx', 'src/lib/typo.ts', 'tailwind.config.js',
+      'src/lib/typo.ts', 'tailwind.config.js',
       'index.html', 'src/index.css', 'src/polices.css',
     ]
     for (const s of sources) {

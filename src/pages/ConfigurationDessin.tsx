@@ -1,16 +1,15 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import SectionAide from '../components/SectionAide'
-import { Decor, useReve } from '../reve'
 import { useSound } from '../hooks/useSound'
 import type { ConfigDessin } from '../types'
-import { EnTete, BarreAction } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, Choix, EnTete, Titre } from '../components/Interface'
+import Mains from '../components/Mains'
+import { phrase } from '../lib/typo'
 import { groupeRadio, optionRadio } from '../lib/a11y'
 import { tr, langueActuelle } from '../i18n'
-import { silhouette } from '../lib/corps'
+import { partieDuCorps } from '../lib/corps'
 import { effacerBandesDessin } from '../db'
 import NomsDesMains from '../components/NomsDesMains'
 import { lireTable, nomsDesMains, nettoyerNom, type Siege } from '../lib/table'
@@ -28,7 +27,6 @@ type SlotType = 'vide' | 'humain'
 
 export default function ConfigurationDessin() {
   const navigate = useNavigate()
-  const seance = useReve()
   const { jouer } = useSound()
   const [config, setConfig] = useState<ConfigDessin>(CONFIG_PAR_DEFAUT)
 
@@ -61,18 +59,15 @@ export default function ConfigurationDessin() {
     })
   }
 
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name ?? ''
-
-  const totalBandes = config.nbBandes
-  const cycleNote = joueurs < totalBandes
-    ? tr(`les ${joueurs} joueurs se partagent ${totalBandes} bandes — certains dessinent deux fois`, `the ${joueurs} players share ${totalBandes} bands — some draw twice`)
-    : joueurs === totalBandes
-      ? tr(`${joueurs} joueur${joueurs > 1 ? 's' : ''} · ${totalBandes} bande${totalBandes > 1 ? 's' : ''}`, `${joueurs} player${joueurs > 1 ? 's' : ''} · ${totalBandes} band${totalBandes > 1 ? 's' : ''}`)
-      : tr(`${joueurs} joueurs se partagent ${totalBandes} bandes`, `${joueurs} players share ${totalBandes} bands`)
+  const encre = 'var(--reve-ink)'
+  const nb = config.nbBandes
+  const parties = Array.from({ length: nb }, (_, i) => partieDuCorps(i, nb, langueActuelle())).filter(Boolean).join(', ')
+  // Moins de mains que de bandes : certains reviennent. Le dire avant.
+  const partage = joueurs === 1
+    ? tr('Tu les dessines toutes.', 'You draw them all.')
+    : joueurs < nb
+      ? tr('Certains dessinent deux fois.', 'Some draw twice.')
+      : joueurs > nb ? tr('Certains regarderont.', 'Some will watch.') : tr('Une bande par main.', 'One band per hand.')
 
   function demarrer() {
     jouer('demarrage')
@@ -93,138 +88,77 @@ export default function ConfigurationDessin() {
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="config-dessin" />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
-        {/* ── HEADER ── */}
-        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
+        <EnTete retour={tr('Sortir', 'Exit')} onRetour={() => navigate('/')}>
+          <span>{tr('Cadavre dessiné', 'Drawn corpse')}</span>
+        </EnTete>
 
-
-        {/* ── TITLE ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          style={{ marginBottom: 20 }}
-        >
-          <h1
-            className="titre-page"style={{ color: encre, marginBottom: 6 }}
-          >
-            {tr('Préparer le', 'Prepare the')} <span style={{ color: accent }}>{tr('rituel', 'ritual')}</span>
-          </h1>
-        </motion.div>
-
-        <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12, marginBottom: 20 }} />
-
-        {/* ── BANDES ── */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} style={{ marginBottom: 18 }}>
-          <SectionAide
-            label={tr('Fragments', 'Fragments')} accent={accent} encre={encre}
-            aide={<>{tr("Le dessin est découpé en bandes horizontales — tête, corps, jambes… Chacun dessine la sienne sans voir les autres, et l'assemblage final est la surprise.", 'The drawing is split into horizontal bands — head, body, legs… Each player draws their own without seeing the others, and the final assembly is the surprise.')}</>}
+        {/* ── LES MAINS ── */}
+        <Titre max={66} style={{ marginBottom: 14 }}>{tr('Combien de\u00a0mains\u202f?', 'How many hands?')}</Titre>
+        <Mains
+          onToucher={cyclerSlot}
+          mains={slots.map((slot, i) => {
+            const nom = nettoyerNom(noms[i] ?? '')
+            if (slot === 'vide') return { etat: 'vide', nom: '+', libelle: tr('Ajouter un dessinateur', 'Add an artist') }
+            return {
+              etat: 'main',
+              nom: joueurs === 1 ? tr('Toi', 'You') : nom || tr('Main', 'Hand'),
+              libelle: `${tr('Retirer ce dessinateur', 'Remove this artist')}${nom ? `, ${nom}` : ''}`,
+            }
+          })}
+        />
+        <p className="sr-only" role="status">{tr(`${joueurs} dessinateur${joueurs > 1 ? 's' : ''}`, `${joueurs} artist${joueurs > 1 ? 's' : ''}`)}</p>
+        {/* Les prénoms : l'écran de passage appelle « Léa » au lieu de
+            « Joueur 2 ». Le même champ qu'au cadavre écrit. */}
+        {joueurs > 1 && (
+          <NomsDesMains
+            sieges={siegesHumains} noms={noms}
+            onNom={(siege, v) => setNoms(prev => prev.map((n, j) => (j === siege ? v : n)))}
           />
-          <div className="choix">
-            {[2, 3, 4, 5].map(n => {
-              const active = config.nbBandes === n
-              return (
-                <button
-                  key={n}
-                  onClick={() => setConfig(c => ({ ...c, nbBandes: n }))}
-                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
-                >
-                  {n}
-                </button>
-              )
-            })}
-          </div>
-          {/* Ce que chaque bande dessinera — le joueur le retrouve sur son
-              écran de passage. */}
-          <p style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.7, marginTop: 8 }}>
-            {silhouette(config.nbBandes, langueActuelle())}
-          </p>
-        </motion.div>
+        )}
 
-        {/* ── AUTOUR DE LA TABLE ── */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.28 }} style={{ marginBottom: 18 }}>
-          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
-            {tr('Autour de la table', 'Around the table')}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 'clamp(4px, 1.6vw, 8px)', marginBottom: 12 }}>
-            {slots.map((slot, i) => (
-              <button
-                key={i}
-                onClick={() => cyclerSlot(i)}
-                aria-label={slot === 'vide' ? tr('Ajouter un dessinateur', 'Add an artist') : tr('Retirer ce dessinateur', 'Remove this artist')}
-                style={{
-                  height: 62, minWidth: 0, padding: 0, borderRadius: 4, cursor: 'pointer',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7,
-                  border: slot === 'vide' ? `1px dashed ${encre}55` : 'none',
-                  background: slot === 'vide' ? 'transparent' : encre,
-                  color: slot === 'vide' ? encre : 'var(--reve-bg)',
-                  transition: 'background 0.18s, color 0.18s',
-                }}
-              >
-                {slot === 'vide'
-                  ? <span aria-hidden style={{ ...mono, fontSize: 18 }}>+</span>
-                  : <>
-                      <span aria-hidden style={{ width: 11, height: 11, background: 'currentColor', borderRadius: 1 }} />
-                      <span aria-hidden style={{ ...mono, fontSize: 13, fontWeight: 700 }}>{tr('Main', 'Hand')}</span>
-                    </>}
-              </button>
-            ))}
-          </div>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.80, fontStyle: 'italic', lineHeight: 1.55 }}>
-            {cycleNote}
-          </div>
-          {joueurs > 1 && (
-            <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.5, marginTop: 7, lineHeight: 1.55 }}>
-              {tr("Passe l'appareil de main en main — chaque dessinateur replie l'écran avant de passer.", 'Pass the device from hand to hand — each artist hides the screen before passing it on.')}
-            </div>
-          )}
-          {/* Les prénoms : l'écran de passage appelle « Léa » au lieu de
-              « Joueur 2 ». Le même champ qu'au cadavre écrit. */}
-          {joueurs > 1 && (
-            <NomsDesMains
-              sieges={siegesHumains} noms={noms}
-              onNom={(siege, v) => setNoms(prev => prev.map((n, j) => (j === siege ? v : n)))}
-              encre={encre} accent={accent}
-            />
-          )}
-        </motion.div>
+        {/* ── LES BANDES ── */}
+        <div style={{ borderTop: '2px solid', marginTop: joueurs > 1 ? 24 : 6 }}>
+          <Titre niveau={2} max={44} style={{ marginBottom: 12 }}>{tr('En combien de bandes\u202f?', 'In how many bands?')}</Titre>
+        </div>
+        <div className="choix" {...groupeRadio(tr('Nombre de bandes', 'Number of bands'))}>
+          {[2, 3, 4, 5].map(n => (
+            <button
+              key={n} type="button" {...optionRadio(nb === n)}
+              onClick={() => setConfig(c => ({ ...c, nbBandes: n }))}
+              className={nb === n ? 'choix-option choix-retenue' : 'choix-option'}
+              style={{ fontSize: 44, lineHeight: 0.9, padding: '6px 4px 10px' }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p style={{ ...phrase, margin: '10px 0 0' }} role="status">
+          {parties.charAt(0).toUpperCase() + parties.slice(1)}. {partage}
+        </p>
 
-        {/* ── VISIBILITÉ ── */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} style={{ marginBottom: 20 }}>
+        {/* ── LE RACCORD ── */}
+        <div style={{ borderTop: '2px solid', margin: '18px 0 20px', paddingTop: 14 }}>
           <SectionAide
-            label={tr('Visibilité', 'Visibility')} accent={accent} encre={encre}
-            aide={<>{tr("Aveugle : chaque bande commence dans l'obscurité totale. Raccord : un mince raccord révèle la lisière du fragment précédent, pour prolonger les traits.", 'Blind: each band begins in total darkness. Joined: a thin strip reveals the edge of the previous fragment, so you can extend its strokes.')}</>}
+            label={tr('Le raccord', 'The join')} accent={encre} encre={encre}
+            aide={<>{tr('Aveugle : chaque bande commence sur une feuille vide. Raccord : la lisière de la bande précédente se montre, pour prolonger les traits.', 'Blind: each band begins on an empty sheet. Joined: the edge of the previous band shows, so you can carry its strokes on.')}</>}
           />
-          <div className="choix mb-2" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
-            {([
-              { id: 'aveugle', label: tr('Aveugle', 'Blind') },
+          <Choix
+            libelle={tr('Visibilité', 'Visibility')}
+            valeur={config.visibilite === 'aveugle' ? 'aveugle' : 'raccord'}
+            options={[
               { id: 'raccord', label: tr('Raccord', 'Joined') },
-            ] as const).map(v => {
-              const active = config.visibilite === v.id
-              return (
-                <button
-                  key={v.id}
-                  {...optionRadio(active)}
-                  onClick={() => setConfig(c => ({ ...c, visibilite: v.id }))}
-                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
-                >
-                  {v.label}
-                </button>
-              )
-            })}
-          </div>
-        </motion.div>
+              { id: 'aveugle', label: tr('Aveugle', 'Blind') },
+            ]}
+            onChoix={v => setConfig(c => ({ ...c, visibilite: v }))}
+          />
+        </div>
 
-        {/* ── CTA ── */}
         <BarreAction>
-          <button onClick={demarrer} className="btn-primaire w-full">
-            {tr('Commencer le dessin', 'Start drawing')}
-          </button>
+          <Action onClick={demarrer} aria-label={tr('Commencer le dessin', 'Start drawing')}>{tr('Commencer', 'Begin')}</Action>
         </BarreAction>
-
       </div>
     </PageTransition>
   )

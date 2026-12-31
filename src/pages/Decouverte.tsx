@@ -1,9 +1,10 @@
-import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import { useSound } from '../hooks/useSound'
-import { Decor, useReve } from '../reve'
+import { gravure } from '../reve'
+import { Action, BarreAction, Titre } from '../components/Interface'
+import { phrase } from '../lib/typo'
 import { activerTutoriel } from '../hooks/useTutoriel'
 import { tr } from '../i18n'
 import { ouvrirPartieIA, nouvellePartieId, deposerRecu } from '../lib/acces'
@@ -13,8 +14,8 @@ const ONBOARDING_KEY = 'cadavre-onboarding-done'
 
 export default function Decouverte() {
   const navigate = useNavigate()
-  const seance = useReve()
   const { jouer } = useSound()
+  const calme = useReducedMotion()
 
   // Le marqueur se pose au CHOIX du joueur, jamais au simple affichage : un
   // appel entrant pendant ces vingt secondes lui coûtait l'introduction — et
@@ -23,11 +24,6 @@ export default function Decouverte() {
   function marquerVue() {
     try { localStorage.setItem(ONBOARDING_KEY, '1') } catch { /* ignore */ }
   }
-
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const ui: React.CSSProperties = { fontFamily: "'Raleway', sans-serif" }
 
   async function commencer() {
     marquerVue()
@@ -57,62 +53,29 @@ export default function Decouverte() {
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="aide" hideSignature />
+      <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <div className="entete">
+          <span>{tr('Bienvenue', 'Welcome')}</span>
+          <button type="button" className="entete-retour" style={{ paddingInline: '12px 0' }} onClick={passer}>{tr("Explorer d'abord", 'Explore first')}</button>
+        </div>
+        <Titre max={92}>{tr('Le cadavre exquis', 'The exquisite corpse')}</Titre>
+        <p style={{ ...phrase, fontSize: 24, lineHeight: 1.22, margin: '18px 0 0' }}>
+          {tr('Écris un morceau sans voir les autres. À la fin, on déplie la feuille, et la phrase est à tout le monde.', 'Write a piece without seeing the others. At the end the sheet is unfolded, and the sentence belongs to everyone.')}
+        </p>
 
-      <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1 justify-center">
+        {/* La main qui tend la plume : la même qu'au passage du téléphone. */}
+        <div aria-hidden style={{ position: 'relative', flex: '1 1 0', minHeight: 200, overflow: 'hidden', margin: '8px calc(-1 * var(--marge)) 0' }}>
+          <motion.img
+            src={gravure('main')} alt="" draggable={false}
+            initial={calme ? false : { y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+            style={{ position: 'absolute', right: '-10%', top: 6, width: 'min(330px, 78vw)', maxWidth: 'none', rotate: '-6deg' }}
+          />
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2 }}
-        >
-          <div style={{ ...ui, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.01em', marginBottom: 14 }}>
-            {tr('Bienvenue', 'Welcome')}
-          </div>
-
-          <h1
-            className="font-fraunces font-black"
-            style={{ fontSize: 'clamp(2.6rem, 11vw, 3.6rem)', lineHeight: 0.95, letterSpacing: '-0.02em', color: encre, marginBottom: 20 }}
-          >
-            {tr('Le cadavre', 'The exquisite')}<br /><span style={{ color: accent }}>{tr('exquis', 'corpse')}</span>
-          </h1>
-
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontSize: 20, lineHeight: 1.55,
-            color: encre, opacity: 0.9, marginBottom: 10,
-          }}>
-            {tr('Écris un fragment sans voir les autres. À la fin, vous découvrez ensemble la phrase que vous avez faite à plusieurs.', 'Write a fragment without seeing the others. At the end, you discover together the sentence you wrote as one.')}
-          </p>
-
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 17, lineHeight: 1.5,
-            color: encre, opacity: 0.55,
-          }}>
-            {tr('Par exemple : « Le chat invisible… »', 'For instance: "The invisible cat…"')}
-          </p>
-        </motion.div>
-
-        <motion.div
-          className="mt-10"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7, duration: 0.6 }}
-        >
-          <button onClick={commencer} className="btn-primaire" style={{ width: '100%' }}>
-            {tr('Écrire le premier mot', 'Write the first word')} →
-          </button>
-          <button
-            onClick={passer}
-            style={{
-              ...ui, display: 'block', margin: '14px auto 0', fontSize: 13,
-              letterSpacing: '0.01em', color: encre, opacity: 0.5,
-              background: 'none', border: 'none', cursor: 'pointer',
-            }}
-          >
-            {tr("Explorer d'abord", 'Explore first')}
-          </button>
-        </motion.div>
-
+        <BarreAction>
+          <Action onClick={commencer} note={tr('le premier mot', 'the first word')}>{tr('Écrire', 'Write')}</Action>
+        </BarreAction>
       </div>
     </PageTransition>
   )

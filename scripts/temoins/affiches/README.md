@@ -10,7 +10,8 @@ Ce qu'on en tire : un papier teinté et une encre noire ; des corps de lettres
 inégaux (Bodoni grasse, League Gothic) ; des filets épais ; aucun coin rond,
 aucune ombre de carte ; de vraies gravures découpées, empilées par bandes.
 
-État : MONTRÉES, PAS ENCORE VALIDÉES. Rien de ceci n'est dans le jeu.
+État : VALIDÉES par l'auteur le 31 décembre 2026, et intégrées dans tout le jeu
+(journal, « L'affiche, dans tout le jeu »). Ces fichiers restent la référence.
 
 Les gravures, Wellcome Collection, toutes en Public Domain Mark :
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import AttenteReseau from '../components/AttenteReseau'
 import { supabase } from '../lib/supabase'
 
 // Handles Supabase email confirmation redirects (PKCE flow).
@@ -31,5 +32,5 @@ export default function AuthCallback() {
     })
   }, [navigate])
 
-  return null
+  return <AttenteReseau />
 }

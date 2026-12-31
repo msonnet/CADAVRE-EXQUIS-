@@ -1,9 +1,4 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
-import PageTransition from '../components/PageTransition'
-import { useReve } from '../reve'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import TexteLegal from '../components/TexteLegal'
 import { tr, langueActuelle } from '../i18n'
 
 /**
@@ -100,9 +95,9 @@ Le jeu se joue à l'aveugle, entre inconnus. Écrivez ce que vous accepteriez de
 
 Dans la galerie, le bouton « Signaler » présent sur chaque publication. Il ne demande aucun compte.
 
-Dans le poème du jour, le signe ⚑ sous chaque vers. Deux joueurs différents doivent le signaler pour qu'il soit retiré automatiquement — à un seul, n'importe qui pourrait faire tomber le poème vers après vers.
+Dans le poème du jour, le mot « Signaler » sous chaque vers. Deux joueurs différents doivent le signaler pour qu'il soit retiré automatiquement — à un seul, n'importe qui pourrait faire tomber le poème vers après vers.
 
-Pour un contenu que vous estimez ILLICITE, un canal ouvert à tous existe, sans compte : l'option « contenu illicite » du même signe, ou directement ${CONTACT}. Cette notification ne retire rien d'elle-même : elle nous parvient immédiatement et appelle une décision humaine.
+Pour un contenu que vous estimez ILLICITE, un canal ouvert à tous existe, sans compte : l'option « contenu illicite » du même bouton, ou directement ${CONTACT}. Cette notification ne retire rien d'elle-même : elle nous parvient immédiatement et appelle une décision humaine.
 
 Tout contenu contraire au paragraphe 5 est retiré au plus tard sous vingt-quatre heures après examen.`,
   },
@@ -206,9 +201,9 @@ The game is played blind, among strangers. Write what you would accept to read.`
 
 In the gallery, the "Report" button on every publication. It requires no account.
 
-In the poem of the day, the ⚑ mark under each line. Two different players must report it for it to be withdrawn automatically — with only one, anyone could bring the poem down line by line.
+In the poem of the day, the word “Report” under each line. Two different players must report it for it to be withdrawn automatically — with only one, anyone could bring the poem down line by line.
 
-For content you believe to be ILLEGAL, a channel open to everyone exists, with no account: the "illegal content" option of the same mark, or directly ${CONTACT}. That notice withdraws nothing by itself: it reaches us immediately and calls for a human decision.
+For content you believe to be ILLEGAL, a channel open to everyone exists, with no account: the "illegal content" option of the same button, or directly ${CONTACT}. That notice withdraws nothing by itself: it reaches us immediately and calls for a human decision.
 
 Any content contrary to paragraph 5 is removed within twenty-four hours of review at the latest.`,
   },
@@ -257,48 +252,12 @@ These terms are governed by French law. In the event of a dispute, an amicable s
 ]
 
 export default function Conditions() {
-  const navigate = useNavigate()
-  const seance = useReve()
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const serif: React.CSSProperties = { fontFamily: "'Playfair Display', serif" }
-  const sections = langueActuelle() === 'en' ? SECTIONS_EN : SECTIONS_FR
-
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
-
-        <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate(-1)} />
-
-        <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
-          {tr('Conditions d’utilisation', 'Terms of use')}
-        </div>
-
-        <h1 style={{ ...serif, fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, fontWeight: 700, marginBottom: 4, lineHeight: 1.2 }}>
-          {tr('Ce qui est permis, et ce qui ne l’est pas.', 'What is allowed, and what is not.')}
-        </h1>
-        <p style={{ ...mono, fontSize: 15, color: `${encre}66`, marginBottom: 28 }}>
-          {tr(MAJ_FR, MAJ_EN)}
-        </p>
-
-        {sections.map(({ titre, texte }) => (
-          <div key={titre} style={{ marginBottom: 24 }}>
-            <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
-              {titre}
-            </div>
-            <div style={{ ...serif, fontSize: 16, color: encre, opacity: 0.85, lineHeight: 1.7, whiteSpace: 'pre-line' }}>
-              {texte}
-            </div>
-          </div>
-        ))}
-
-        <div style={{ marginTop: 8, marginBottom: 32, paddingTop: 20, borderTop: `0.5px solid ${encre}15` }}>
-          <div style={{ ...mono, fontSize: 15, color: `${encre}55` }}>
-            {tr('Cadavre Exquis · conditions d’utilisation · 2026', 'Cadavre Exquis · terms of use · 2026')}
-          </div>
-        </div>
-      </div>
-    </PageTransition>
+    <TexteLegal
+      titre={tr('Conditions d’utilisation', 'Terms of use')}
+      chapeau={tr('Ce qui est permis, et ce qui ne l’est pas.', 'What is allowed, and what is not.')}
+      date={tr(MAJ_FR, MAJ_EN)}
+      sections={langueActuelle() === 'en' ? SECTIONS_EN : SECTIONS_FR}
+    />
   )
 }

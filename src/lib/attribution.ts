@@ -239,7 +239,7 @@ export function libelleMorceaux(structureId: string, n: number): string {
   if (UNE_CASE_EST_UN_VERS.has(structureId)) {
     return `${n} ${n === 1 ? tr('vers', 'line') : tr('vers', 'lines')}`
   }
-  return `${n} ${n === 1 ? tr('fragment', 'fragment') : tr('fragments', 'fragments')}`
+  return `${n} ${n === 1 ? tr('morceau', 'piece') : tr('morceaux', 'pieces')}`
 }
 
 /** Combien de mains se sont posées sur la feuille — de vraies personnes. */
@@ -284,8 +284,8 @@ export function contientDeLIA(cases: { auteur?: string }[]): boolean {
  */
 export function mentionIA(): string {
   return tr(
-    '✦ Des fragments de ce poème ont été écrits par une intelligence artificielle (Claude, Anthropic).',
-    '✦ Fragments of this poem were written by an artificial intelligence (Claude, Anthropic).',
+    'Des morceaux de ce poème ont été écrits par une intelligence artificielle (Claude, Anthropic).',
+    'Pieces of this poem were written by an artificial intelligence (Claude, Anthropic).',
   )
 }
 
@@ -310,5 +310,27 @@ export function mentionIA(): string {
  * « ᵉ » y est donc toujours la bonne terminaison.
  */
 export function libelleSerie(n: number): string {
-  return tr(`✦ ${n}ᵉ nuit de suite`, `✦ ${n} nights running`)
+  return tr(`${n}ᵉ nuit de suite`, `${n} nights running`)
+}
+
+/**
+ * « Cousu par toi, le greffier et la bouchère. » — tous ceux qui ont tenu la
+ * feuille, dans l'ordre où ils l'ont eue, une fois chacun. Qui a écrit quoi
+ * reste aux coutures. Un fragment de réserve n'est pas signé de la voix : on
+ * nomme la réserve.
+ */
+export function cousuPar(cases: Case[]): string {
+  const minuscule = (n: string) => n.replace(/^(Le |La |L['’]|The |Player |Joueur )/, m => m.toLocaleLowerCase())
+  const noms: string[] = []
+  const poser = (n: string) => { if (n && !noms.includes(n)) noms.push(n) }
+  for (const c of cases) {
+    const { texte, voix } = attributionEnMorceaux(c)
+    if (c.auteur !== 'ia') { poser(minuscule(texte)); continue }
+    if (c.fallback) poser(tr(`la r${libelleReserve(c.voixNom).slice(1)}`, `the ${minuscule(libelleReserve(c.voixNom))}`.replace('the the ', 'the ')))
+    else if (voix.length) voix.forEach(v => poser(minuscule(nomAffiche(v))))
+    else poser(tr('une voix', 'a voice'))
+  }
+  if (!noms.length) return ''
+  const liste = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(', ')} ${tr('et', 'and')} ${noms[noms.length - 1]}`
+  return tr(`Cousu par ${liste}.`, `Sewn by ${liste}.`)
 }

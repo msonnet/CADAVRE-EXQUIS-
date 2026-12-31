@@ -82,7 +82,7 @@ async function allerALaFin(page: Page) {
 }
 
 async function demanderUneIllustration(page: Page) {
-  await page.getByRole('button', { name: /^IMAGE$/i }).click().catch(() => {})
+  await page.getByRole('button', { name: 'Illustrer', exact: true }).click()
   await page.waitForTimeout(300)
   await page.getByRole('button', { name: /Encre de Chine|India ink/i }).click({ timeout: 8000 })
 }
@@ -135,6 +135,6 @@ test('un échec laisse une erreur et de quoi relancer', async ({ page }) => {
 
   // Et il relance pour de bon : le style est perdu par l'échec, la relance
   // doit le retrouver dans la référence.
-  await page.getByRole('button', { name: /RELANCER|RETRY/i }).click()
+  await page.getByRole('button', { name: /^Relancer/ }).click()
   await expect.poll(async () => (await etat(page)).enCours, { timeout: 3_000 }).toBe(true)
 })

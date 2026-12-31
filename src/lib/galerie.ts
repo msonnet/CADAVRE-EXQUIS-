@@ -187,25 +187,19 @@ export function aDesCoutures(p: PoemePublie): boolean {
 // ── Les réactions ────────────────────────────────────────────────────────
 
 /**
- * Quatre réactions, en SIGNES de la maison et non en emoji.
+ * Quatre réactions, en MOTS.
  *
  * `cle` est la valeur écrite en base et ne change pas : les réactions déjà
- * posées sous « 🌙 » restent comptées. Seul ce qu'on IMPRIME change. Sur
- * iOS, « 🌙 » et « 👁 » sortaient en pictogrammes Apple jaunes et beiges,
- * seuls points de couleur d'une page qui n'en a que deux, sous un jeu qui
- * s'interdit l'emoji.
- *
- * ☾ ✦ ❀ ⁂ n'ont aucune présentation emoji (Unicode ne leur en donne pas,
- * la mesure le vérifie) : ils prennent l'encre de l'ambiance. Le quatrième
- * était l'alchimique « 🜔 », qu'aucune des trois familles de la maison ne
- * dessine : capturé, le repli système le rendait « ⊖ », un signe moins.
- * L'astérisme « ⁂ » dit le trouble sans dire « moins ».
+ * posées sous « 🌙 » restent comptées. Seul ce qu'on IMPRIME a changé, deux
+ * fois : l'emoji d'abord, qui sortait en pictogrammes Apple ; puis les signes
+ * ☾ ✦ ❀ ⁂, qu'il fallait apprendre à lire et qu'aucune des trois familles de
+ * l'affiche ne dessine. Le mot suffit.
  */
 export const REACTIONS = [
-  { cle: '🌙', signe: '☾', libelle: () => tr('Onirique', 'Dreamlike') },
-  { cle: '✦', signe: '✦', libelle: () => tr('Sublime', 'Sublime') },
-  { cle: '❀', signe: '❀', libelle: () => tr('Délicat', 'Delicate') },
-  { cle: '🜔', signe: '⁂', libelle: () => tr('Troublant', 'Unsettling') },
+  { cle: '🌙', libelle: () => tr('Onirique', 'Dreamlike') },
+  { cle: '✦', libelle: () => tr('Sublime', 'Sublime') },
+  { cle: '❀', libelle: () => tr('Délicat', 'Delicate') },
+  { cle: '🜔', libelle: () => tr('Troublant', 'Unsettling') },
 ] as const
 
 export type CleReaction = typeof REACTIONS[number]['cle']
@@ -241,17 +235,18 @@ export function libelleLectures(n: number): string {
 }
 
 /**
- * « ☾ 3 · ✦ 1 · 14 LECTURES » — ce qu'un poème a reçu, en petites
- * capitales. Les réactions à zéro se taisent : quatre « 0 » alignés sous un
- * poème neuf font un tableau de score, pas une revue.
+ * « 14 lectures, onirique 3, sublime 1 » — ce qu'un poème a reçu. Les
+ * réactions à zéro se taisent : quatre « 0 » alignés sous un poème neuf font
+ * un tableau de score, pas une revue.
  */
 export function libelleEchos(e: Echos): string {
   const parts = REACTIONS
     .filter(r => (e.reactions[r.cle] ?? 0) > 0)
-    .map(r => `${r.signe} ${e.reactions[r.cle]}`)
+    .map(r => `${r.libelle().toLowerCase()} ${e.reactions[r.cle]}`)
   const l = libelleLectures(e.lectures)
-  if (l) parts.push(l)
-  return parts.join(' · ')
+  if (l) parts.unshift(l)
+  const ligne = parts.join(', ')
+  return ligne.charAt(0).toUpperCase() + ligne.slice(1)
 }
 
 // ── La semaine des lecteurs ──────────────────────────────────────────────
@@ -346,8 +341,8 @@ export function phraseNouvelles(n: Pick<Nouvelles, 'lectures' | 'reactions'>): s
 export function phraseCourrier(tete: string, n: Pick<Nouvelles, 'lectures' | 'reactions'>, depuis: boolean, autres = 0): string {
   const quoi = phraseNouvelles(n)
   const base = depuis
-    ? tr(`« ${extraitCourt(tete)} » — ${quoi} depuis ton dernier passage`, `“${extraitCourt(tete)}” — ${quoi} since your last visit`)
-    : tr(`« ${extraitCourt(tete)} » — ${quoi}`, `“${extraitCourt(tete)}” — ${quoi}`)
+    ? tr(`« ${extraitCourt(tete)} » : ${quoi} depuis ton dernier passage`, `“${extraitCourt(tete)}”: ${quoi} since your last visit`)
+    : tr(`« ${extraitCourt(tete)} » : ${quoi}`, `“${extraitCourt(tete)}”: ${quoi}`)
   if (autres <= 0) return `${base}.`
   return autres === 1
     ? tr(`${base}, et un autre de tes feuillets a eu des lecteurs.`, `${base}, and another of your pages had readers.`)

@@ -1,12 +1,14 @@
-import { Bande } from '../components/Papier'
-import { EnTete } from '../components/Interface'
-import React, { useState, useEffect, useRef } from 'react'
+import { Bande, Feuillet } from '../components/Papier'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import CouvertureDuPli from '../components/CouvertureDuPli'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { cadavreDuPoeme, useReve } from '../reve'
+import { corpsDuTitre } from '../lib/titre'
+import { papierDeLAffiche } from '../lib/papier'
 import { useSound } from '../hooks/useSound'
-import { mono, rubrique } from '../lib/typo'
+import { mono, phrase, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { garderSiAbsent } from '../db'
 import { poemeDuJour, idJour } from '../lib/versRecueil'
@@ -16,7 +18,6 @@ import { zoneVivante } from '../lib/a11y'
 import { vibrer } from '../utils/haptics'
 import FeuilletPlie from '../components/FeuilletPlie'
 import PoemeDevoile from '../components/PoemeDevoile'
-import { styleVers } from '../lib/composition'
 import { usePartage } from '../hooks/usePartage'
 import { mentionIA } from '../lib/attribution'
 import { nomDeVoix } from '../data/voiceIds'
@@ -68,13 +69,13 @@ function libelleRefus(m: MotifRefus | RefusVers): string {
   switch (m) {
     case 'vide': return tr('Il faut écrire quelque chose.', 'Write something first.')
     case 'inconvenant': return tr('Ce vers ne peut pas entrer dans le poème de tout le monde. Choisis d’autres mots.', 'This line can’t go into everyone’s poem. Choose other words.')
-    case 'trop-de-mots': return tr(`Un vers, pas une strophe — ${MOTS_MAX} mots au plus.`, `One line, not a stanza — ${MOTS_MAX} words at most.`)
+    case 'trop-de-mots': return tr(`Un vers, pas une strophe : ${MOTS_MAX} mots au plus.`, `One line, not a stanza: ${MOTS_MAX} words at most.`)
     case 'trop-long': return tr('Un vers, pas une strophe.', 'One line, not a stanza.')
     case 'plusieurs-lignes': return tr('Un seul vers.', 'A single line.')
     case 'deja-ecrit': return tr('Tu as déjà donné ta main aujourd’hui.', 'You have already given your hand today.')
     case 'scelle': return tr('Le poème du jour vient de se refermer.', 'Today’s poem has just closed.')
-    case 'auth': return tr('Impossible d’ouvrir une identité — réessaie.', 'Could not open an identity — try again.')
-    default: return tr('Le registre ne répond pas — réessaie dans un instant.', 'The register is not answering — try again shortly.')
+    case 'auth': return tr('Impossible d’ouvrir une identité. Réessaie.', 'Could not open an identity. Try again.')
+    default: return tr('Le registre ne répond pas. Réessaie dans un instant.', 'The register is not answering. Try again shortly.')
   }
 }
 
@@ -86,9 +87,9 @@ function libelleRefus(m: MotifRefus | RefusVers): string {
 function quandAnnonce(d: Date): string {
   const demain = new Date(); demain.setDate(demain.getDate() + 1)
   const h = libelleHeure(d, langueActuelle())
-  if (d.toDateString() === demain.toDateString()) return tr(`Demain à ${h}`, `Tomorrow at ${h}`)
+  if (d.toDateString() === demain.toDateString()) return tr(`demain à ${h}`, `tomorrow at ${h}`)
   const date = d.toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'short' })
-  return tr(`LE ${date} À ${h}`, `ON ${date} AT ${h}`)
+  return tr(`le ${date} à ${h}`, `on ${date} at ${h}`)
 }
 
 /** « 22 sept. » — le jour UTC d'une chaîne, dans la langue du joueur. */
@@ -102,9 +103,7 @@ export default function PoemeDuJour() {
   const [params] = useSearchParams()
   const seance = useReve()
   const { jouer } = useSound()
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
+  const encre = seance?.ambiance.ink ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
 
   const langue = langueActuelle()
@@ -144,6 +143,8 @@ export default function PoemeDuJour() {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [toutVoir, setToutVoir] = useState(false)
+  /** Posé d'avance : on l'a déjà déplié, la feuille arrive ouverte. */
+  const [pose, setPose] = useState(() => !!garde.poeme && dejaDeplie(garde.poeme.jour))
 
   /*
     LE DÉPLI DU POÈME SCELLÉ.
@@ -176,9 +177,6 @@ export default function PoemeDuJour() {
    * geste est le poème lui-même : on le touche.
    */
   const [coutures, setCoutures] = useState(true)
-  /** Le mouvement réduit coupe la pose des noms comme il coupe le dépli. */
-  const reduit = typeof window !== 'undefined' &&
-    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const [revele, setRevele] = useState(() => !!garde.poeme && dejaDeplie(garde.poeme.jour))
   /**
    * Le poème affiché, et si le joueur y a déjà touché. Quand le réseau
@@ -253,7 +251,7 @@ export default function PoemeDuJour() {
     // Déjà déplié : le feuillet s'ouvre à plat, sans redemander le geste ni
     // rejouer la séquence. Sinon il arrive plié.
     const ouvert = !!h && dejaDeplie(h.jour)
-    setDeplie(ouvert); setRevele(ouvert)
+    setDeplie(ouvert); setRevele(ouvert); setPose(ouvert)
   }
 
   async function ouvrirJour(c: ChaineScellee) {
@@ -350,7 +348,7 @@ export default function PoemeDuJour() {
     }
   }
 
-  const partage = usePartage({ libelleCopie: tr('✓ Poème copié', '✓ Poem copied') })
+  const partage = usePartage({ libelleCopie: tr('Poème copié', 'Poem copied') })
 
   /**
    * Partager le poème du jour.
@@ -372,7 +370,7 @@ export default function PoemeDuJour() {
       type: 'poeme',
       titre: tr(`Le poème du ${hier.jour}`, `The poem of ${hier.jour}`),
       texte: lignes.join('\n') + mention,
-      accent, bg, ink: encre,
+      bg, ink: encre,
       seed: hier.jour,
     })
   }
@@ -381,41 +379,90 @@ export default function PoemeDuJour() {
   /** L'heure locale où la chaîne d'aujourd'hui se ferme : « 2 h », « 5 PM ». */
   const heureFermeture = etat ? libelleHeure(fermeture(etat.jour), langue) : ''
 
+  // La révélation s'ouvre sur TON vers et ses deux voisins : les inconnus entre
+  // lesquels le sort t'a mise. Ouvrir un long poème au premier vers cacherait
+  // la seule chose qu'on vient chercher.
+  const monIndice = hier?.monRang != null ? hier.monRang - 1 : null
+  const fenetre = !hier ? [] : toutVoir || monIndice === null
+    ? hier.vers
+    : hier.vers.slice(Math.max(0, monIndice - 1), Math.min(hier.vers.length, monIndice + 2))
+  const partiel = !!hier && fenetre.length < hier.vers.length
+  const autresJours = jours.filter(j => j.jour !== hier?.jour)
+
+  /** Sous chaque vers, son rang et la main qui l'a écrit. */
+  function couture(i: number) {
+    const v = fenetre[i]
+    if (!v || !hier) return null
+    const signature = v.aMoi
+      ? tr('toi', 'you')
+      : v.voix
+        // La forme d'`attribution` pour une voix : recousu en feuillet, le nom
+        // y redevient un lien.
+        ? (v.voixNom ? `${tr('voix', 'voice')} · ${nomDeVoix(v.voixNom, langue)}` : tr('voix', 'voice'))
+        : (v.pseudo || tr('une main', 'a hand'))
+    const nom = v.aMoi
+      ? tr('Toi', 'You')
+      : v.voix ? (v.voixNom ? nomDeVoix(v.voixNom, langue) : tr('Une voix', 'A voice')) : v.pseudo ?? tr('Anonyme', 'Anonymous')
+    return (
+      <div data-couture style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', margin: '4px 0 12px' }}>
+        <span style={{ ...mono, fontSize: 17, lineHeight: 1.15, ...(v.aMoi ? { background: encre, color: bg, padding: '1px 8px 3px' } : {}) }}>
+          {v.rang} · {nom}{v.retire && ` · ${tr('vers retiré', 'line withdrawn')}`}
+        </span>
+        {/* Garder le vers d'une autre main : ce sont eux qui font les meilleurs
+            assemblages. Le lien vers le poème n'est posé que s'il est au recueil. */}
+        <BoutonRecolte
+          texte={v.texte}
+          poemeId={hier.monRang !== null ? idJour(langue, hier.jour) : undefined}
+          poemeTitre={tr('Poème du jour', 'Poem of the day')}
+          datePoeme={Date.parse(`${hier.jour}T12:00:00Z`)}
+          signature={signature}
+          auteur={v.voix ? 'ia' : 'humain'}
+        />
+        {/* On ne signale ni le sien (ce serait récrire le poème des autres après
+            coup), ni celui d'une voix, qui n'a pas de main à protéger. */}
+        {!v.aMoi && !v.voix && !v.retire && (
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); void signaler(v.id) }}
+            disabled={signales.has(v.id)}
+            aria-label={signales.has(v.id) ? tr('Vers signalé', 'Line reported') : tr('Signaler ce vers', 'Report this line')}
+            style={{ ...mono, fontSize: 15, lineHeight: 1, padding: '5px 0 7px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textDecoration: signales.has(v.id) ? undefined : 'underline', textUnderlineOffset: 4 }}
+          >
+            {signales.has(v.id) ? tr('Signalé', 'Reported') : tr('Signaler', 'Report')}
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
-    <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="aide" />
-
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
+          {etat && <span>{dateAlmanach(etat.jour)}</span>}
+        </EnTete>
+        <Titre max={68} part={0.96}>{tr('Le poème du jour', 'The poem of the day')}</Titre>
 
-        {/* ── EN-TÊTE ── */}
-        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
-        <h1 className="titre-page" style={{ color: encre }}>
-          {tr('Le poème', 'The poem')}<br /><span style={{ color: accent }}>{tr('du jour', 'of the day')}</span>
-        </h1>
+        {/* ── LA RÈGLE ── écrite avant toute réponse du réseau. */}
+        {!aEcrit && (
+          <p style={{ ...phrase, fontSize: 19, lineHeight: 1.3, margin: '14px 0 16px' }}>
+            {tr(
+              'Une seule feuille pour tout le monde. Tu y ajoutes un vers, et du précédent tu ne vois que le dernier mot.',
+              'One sheet for everyone. You add a line to it, and of the one before you see only the last word.',
+            )}
+          </p>
+        )}
 
-        {/* ── LA RÈGLE, EN UNE LIGNE ── écrite avant toute réponse du réseau. */}
-        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.8, lineHeight: 1.5, marginTop: 10, marginBottom: 20 }}>
-          {tr(
-            'Un seul poème aujourd’hui, écrit par toutes les mains qui passent. Tu en écris un vers, et tu ne vois du précédent que son dernier mot.',
-            'One poem today, written by every hand that passes. You write one line of it, and of the line before you see only its last word.',
-          )}
-        </div>
-
-        {/* Seule la case du vers attend le registre — l'étoile tient sa
-            place, elle ne prend plus la page entière. */}
+        {/* Seule la case du vers attend le registre. */}
         {chargement && !etat && (
-          <div style={{ minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <motion.span
-              style={{ fontSize: 22, color: accent }}
-              animate={reduit ? undefined : { opacity: [0.3, 1, 0.3] }}
-              transition={{ repeat: Infinity, duration: 1.5 }}
-            >✦</motion.span>
-          </div>
+          <p role="status" style={{ ...phrase, fontSize: 24, minHeight: 120, margin: 0 }}>
+            {tr('On cherche la feuille du jour', 'Looking for today’s sheet')}<span className="points-attente" aria-hidden />
+          </p>
         )}
 
         {!chargement && !etat && (
-          <div style={{ minHeight: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 8px' }} {...zoneVivante}>
-            <p style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, color: encre, opacity: 0.7, lineHeight: 1.5 }}>
+          <div style={{ minHeight: 120 }} {...zoneVivante}>
+            <p style={{ ...phrase, fontSize: 24, lineHeight: 1.2, margin: 0 }}>
               {reseau === 'hors-ligne'
                 ? <>
                     {tr('Pas de réseau.', 'No network.')}<br />
@@ -425,523 +472,216 @@ export default function PoemeDuJour() {
                   </>
                 : <>
                     {tr('Le registre ne répond pas.', 'The register is not answering.')}<br />
-                    {tr('Le poème du jour t’attend quand même — reviens dans un instant.', 'Today’s poem is waiting all the same — come back shortly.')}
+                    {tr('Reviens dans un instant.', 'Come back shortly.')}
                   </>}
             </p>
-            {/* Le réseau pendu ne prévient pas de son retour : un geste
-                pour relire, plutôt qu'une page à recharger. */}
+            {/* Le réseau pendu ne prévient pas de son retour. */}
             {reseau === 'muet' && (
-              <button
-                onClick={() => { jouer('clic'); window.dispatchEvent(new Event('online')) }}
-                style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: accent, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', minHeight: 44 }}
-              >
+              <button type="button" className="geste" onClick={() => { jouer('clic'); window.dispatchEvent(new Event('online')) }}>
                 {tr('Réessayer', 'Try again')}
               </button>
             )}
           </div>
         )}
 
-            {/* ── L'ÉCHO — le seul endroit où l'on regarde ── */}
-            {etat && !aEcrit && !etat.scelle && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-              >
-                {/* La feuille du jour : l'écho en tête, et le vers qu'on y
-                    ajoute dessous. C'était un champ gris posé à part. */}
-                <Bande>
-                  <div style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)' }}>
-                    {etat.mains === 0
-                      ? tr('L’amorce du jour', 'Today’s seed')
-                      : tr('L’écho', 'The echo')}
-                  </div>
-                  <div
-                    className="font-fraunces font-black leading-tight"
-                    style={{ fontSize: 'clamp(2rem, 9.4vw, 3rem)', color: accent, marginBottom: 14, overflowWrap: 'anywhere' }}
-                  >
-                    {etat.echo}
-                  </div>
-                  <input
-                    ref={champ}
-                    {...CLAVIER_VERS}
-                    value={texte}
-                    onChange={e => { setTexte(e.target.value); if (erreur) setErreur(null) }}
-                    onKeyDown={e => { if (e.key === 'Enter') envoyer() }}
-                    placeholder={tr('Écris ton vers…', 'Write your line…')}
-                    className="champ-carnet champ-bande w-full"
-                    aria-label={tr('Ton vers', 'Your line')}
-                  />
-                </Bande>
-                <p style={{ ...mono, fontSize: 14, color: 'var(--reve-ink-soft)', lineHeight: 1.5, marginTop: 14 }}>
-                  {etat.mains === 0
-                    ? tr('Personne n’a encore écrit · tu ouvres le poème',
-                         'No one has written yet · you open the poem')
-                    : tr(`${etat.mains} ${etat.mains > 1 ? 'mains sont passées' : 'main est passée'} · tu seras la ${ordinal(etat.rang)}`,
-                         `${etat.mains} ${etat.mains > 1 ? 'hands have passed' : 'hand has passed'} · you will be the ${ordinal(etat.rang)}`)}
-                  <br />
-                  {tr(`Personne ne lira ton vers avant ${heureFermeture}.`, `No one will read your line before ${heureFermeture}.`)}
-                </p>
+        {/* ── LA FEUILLE DU JOUR ── l'écho en tête, et le vers qu'on y ajoute. */}
+        {etat && !aEcrit && !etat.scelle && (
+          <section>
+            <Feuillet plis={Math.min(etat.mains, 4)} style={{ margin: '0 -4px' }}>
+              <Bande>
+                <div style={{ ...mono, fontSize: 19 }}>
+                  {etat.mains === 0 ? tr('L’amorce du jour', 'Today’s seed') : tr('L’écho', 'The echo')}
+                </div>
+                <div className="titre-page" style={{ fontSize: corpsDuTitre(etat.echo, 62, { part: 0.86 }), margin: '4px 0 12px -0.045em', overflowWrap: 'anywhere' }}>
+                  {etat.echo}
+                </div>
+                <input
+                  ref={champ}
+                  {...CLAVIER_VERS}
+                  value={texte}
+                  onChange={e => { setTexte(e.target.value); if (erreur) setErreur(null) }}
+                  onKeyDown={e => { if (e.key === 'Enter') envoyer() }}
+                  placeholder={tr('Écris ton vers', 'Write your line')}
+                  className="champ-carnet champ-bande w-full"
+                  aria-label={tr('Ton vers', 'Your line')}
+                />
+                {erreur && <p {...zoneVivante} style={{ ...phrase, fontSize: 19, lineHeight: 1.25, margin: '10px 0 0' }}>{erreur}</p>}
+              </Bande>
+            </Feuillet>
+            <p style={{ ...mono, fontSize: 17, lineHeight: 1.25, margin: '14px 0 18px' }}>
+              {etat.mains === 0
+                ? tr('Personne n’a encore écrit. Tu ouvres le poème.', 'No one has written yet. You open the poem.')
+                : tr(`${etat.mains} ${etat.mains > 1 ? 'mains sont passées' : 'main est passée'}. Tu seras la ${ordinal(etat.rang)}.`,
+                     `${etat.mains} ${etat.mains > 1 ? 'hands have passed' : 'hand has passed'}. You will be the ${ordinal(etat.rang)}.`)}
+              <br />
+              {tr(`Personne ne lira ton vers avant ${heureFermeture}.`, `No one will read your line before ${heureFermeture}.`)}
+            </p>
+            <BarreAction style={{ marginBottom: 0 }}>
+              <Action onClick={envoyer} disabled={envoi || !texte.trim()} note={envoi ? tr('on la pose', 'placing it') : tr('ma main', 'my hand')}>
+                {tr('Donner', 'Give')}
+              </Action>
+            </BarreAction>
+          </section>
+        )}
 
-                <AnimatePresence>
-                  {erreur && (
-                    <motion.div
-                      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                      style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: accent, marginTop: 8 }}
-                      {...zoneVivante}
-                    >
-                      {erreur}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <button
-                  onClick={envoyer}
-                  disabled={envoi || !texte.trim()}
-                  className="btn-primaire btn-attente w-full"
-                  style={{ marginTop: 16 }}
-                >
-                  {envoi ? tr('On pose ta main…', 'Placing your hand…') : tr('Donner ma main', 'Give my hand')}
-                </button>
-              </motion.div>
+        {/* ── TU AS ÉCRIT ── le rendez-vous est pris. */}
+        {etat && aEcrit && etat.monVers && (
+          <section>
+            <h2 style={{ ...rubrique, margin: '18px 0 4px' }}>{tr('Ton vers', 'Your line')}</h2>
+            <p style={{ ...phrase, fontSize: 32, lineHeight: 1.1, margin: 0 }}>{etat.monVers.texte}</p>
+            {/*
+              L'HEURE LOCALE, et non « minuit » : le poème se ferme à minuit
+              UTC, soit 2 h à Lamastre l'été et 17 h en Californie.
+            */}
+            <p style={{ ...phrase, fontSize: 19, lineHeight: 1.3, margin: '16px 0 8px' }}>
+              {tr(
+                `Tu es la ${ordinal(etat.monVers.rang)} main du poème. Il se referme à ${heureFermeture}, et tu sauras alors entre qui le sort t’a mise.`,
+                `You are the ${ordinal(etat.monVers.rang)} hand of the poem. It closes at ${heureFermeture}, and you will learn then between whom chance placed you.`,
+              )}
+            </p>
+            {/* L'annonce ne se propose que si l'appareil sait notifier. */}
+            {(annonce === 'proposable' || annonce === 'demande') && (
+              <button type="button" className="geste" onClick={demanderAnnonce} disabled={annonce === 'demande'}>
+                {tr('M’écrire quand il sera achevé', 'Tell me when it is finished')}
+              </button>
             )}
+            {annonce === 'armee' && (
+              <p {...zoneVivante} style={{ ...mono, fontSize: 19, margin: '10px 0' }}>
+                {tr('On t’écrira', 'We will write to you')} {quandAnnonce(heureAnnonce(etat.jour, new Date()))}
+              </p>
+            )}
+            {annonce === 'refusee' && (
+              <p {...zoneVivante} style={{ ...mono, fontSize: 17, lineHeight: 1.25, margin: '10px 0' }}>
+                {tr('Notifications refusées. Les réglages du téléphone les rouvrent.', 'Notifications declined. Your phone settings can reopen them.')}
+              </p>
+            )}
+            <BarreAction style={{ marginTop: 16, marginBottom: 0 }}>
+              <Action onClick={() => { jouer('clic'); navigate('/config') }} note={tr('un cadavre écrit', 'a written cadavre')}>
+                {tr('En attendant', 'Meanwhile')}
+              </Action>
+            </BarreAction>
+          </section>
+        )}
 
-            {/* ── TU AS ÉCRIT — le rendez-vous est pris ── */}
-            {etat && aEcrit && etat.monVers && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
-                  {tr('Ton vers', 'Your line')}
+        {/* ── LE POÈME ACHEVÉ ── */}
+        {hier && (
+          <section key={hier.jour} ref={haut} style={{ marginTop: 30, scrollMarginTop: 16 }}>
+            <hr className="border-0 m-0" style={{ borderTop: `4px solid ${encre}`, marginBottom: 12 }} />
+            {/* Il reçoit le focus au dépli : le bouton disparaît sous le doigt. */}
+            <h2 ref={titrePoeme} tabIndex={-1} className="titre-page" style={{ fontSize: corpsDuTitre(tr('Le poème achevé', 'The finished poem'), 56), margin: '0 0 14px', outline: 'none' }}>
+              {hier.jour === dernier ? tr('Le poème achevé', 'The finished poem') : tr('Dans l’almanach', 'From the almanac')}
+            </h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 34 }}>
+              <span style={{ ...mono, fontSize: 17 }}>
+                {dateAlmanach(hier.jour)} · {hier.vers.length} {hier.vers.length > 1 ? tr('vers', 'lines') : tr('vers', 'line')}
+                {' · '}
+                {hier.vers.filter(v => !v.voix).length} {tr('mains', 'hands')}
+              </span>
+              {dernier && hier.jour !== dernier && (
+                <button type="button" className="geste" onClick={() => { const c = jours.find(j => j.jour === dernier); if (c) void ouvrirJour(c) }}>
+                  {tr('Le dernier', 'The latest')}
+                </button>
+              )}
+            </div>
+            <p style={{ ...phrase, fontSize: 24, lineHeight: 1.15, margin: '0 0 14px' }}>{hier.amorce}</p>
+
+            <div style={{ margin: '0 calc(-1 * var(--marge))' }}>
+              {!deplie ? (
+                <FeuilletPlie
+                  vers={fenetre.length}
+                  titre={tr('Déplier', 'Unfold')}
+                  libelle={tr('Déplier le poème', 'Unfold the poem')}
+                  onOuvrir={() => { vue.current.touche = true; jouer('clic'); vibrer('devoilement'); focaliserPoeme.current = true; setDeplie(true) }}
+                />
+              ) : (
+                /*
+                  Une fois déplié, le poème reste touchable : on retire les
+                  noms pour LIRE. Ce n'est pas un bouton, et c'est voulu : il en
+                  contient. La commande accessible est « Coutures », dessous.
+                */
+                <div onClick={revele ? () => { jouer('clic'); setCoutures(c => !c) } : undefined} style={{ cursor: revele ? 'pointer' : undefined }}>
+                  <PoemeDevoile
+                    key={toutVoir ? 'entier' : 'fenetre'}
+                    lignes={fenetre.map(v => v.texte)}
+                    actif
+                    pose={pose}
+                    lance
+                    onPliPose={() => vibrer('tick')}
+                    onFini={() => { setRevele(true); marquerDeplie(hier.jour) }}
+                    // Les noms viennent après le dernier vers : c'est la promesse
+                    // du jeu, et ils se démontent quand on veut lire le poème nu.
+                    apres={revele && coutures ? couture : undefined}
+                    cadavre={cadavreDuPoeme(idJour(langue, hier.jour))}
+                    couverture={<CouvertureDuPli titre={tr('Déplier', 'Unfold')} />}
+                    papier={papierDeLAffiche(bg, encre)}
+                    style={{ color: encre }}
+                  />
                 </div>
-                <div style={{
-                  borderLeft: `2px solid ${accent}`, paddingLeft: 14,
-                  fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                  fontSize: 'clamp(1.4rem, 6vw, 1.9rem)', color: encre, lineHeight: 1.4,
-                  marginBottom: 12,
-                }}>
-                  {etat.monVers.texte}
-                </div>
-                {/*
-                  L'HEURE LOCALE, et non « minuit ».
+              )}
+            </div>
 
-                  Le poème se ferme à minuit UTC : 2 h à Lamastre l'été, 1 h
-                  l'hiver, 17 h en Californie. « À minuit » était faux pour
-                  à peu près tout le monde.
-                */}
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75, lineHeight: 1.5 }}>
-                  {tr(
-                    `Tu es la ${ordinal(etat.monVers.rang)} main du poème. Il se referme à ${heureFermeture}, et tu sauras alors entre qui le sort t’a mise.`,
-                    `You are the ${ordinal(etat.monVers.rang)} hand of the poem. It closes at ${heureFermeture}, and you will learn then between whom chance placed you.`,
-                  )}
-                </div>
-
-                {/*
-                  LA SUITE — l'écran n'est plus une impasse.
-
-                  Deux lignes en petites capitales, pas des boutons pleins :
-                  la page a déjà dit l'essentiel. La première ne se montre
-                  que si l'appareil sait notifier et qu'on ne l'a pas
-                  refusé ; la seconde toujours, parce qu'attendre la nuit
-                  n'oblige pas à attendre sans rien faire.
-                */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', marginTop: 14 }}>
-                  {(annonce === 'proposable' || annonce === 'demande') && (
-                    <button
-                      onClick={demanderAnnonce}
-                      disabled={annonce === 'demande'}
-                      style={{
-                        ...mono, fontSize: 14, letterSpacing: '0.01em', textAlign: 'left',
-                        color: accent, opacity: annonce === 'demande' ? 0.5 : 0.9,
-                        background: 'none', border: 'none', cursor: annonce === 'demande' ? 'default' : 'pointer',
-                        padding: '12px 0', minHeight: 44,
-                      }}
-                    >
-                      ✧ {tr('M’écrire quand il sera achevé', 'Tell me when it is finished')}
-                    </button>
-                  )}
-                  {annonce === 'armee' && (
-                    <div style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: accent, opacity: 0.85, padding: '12px 0' }} {...zoneVivante}>
-                      ✦ {tr('On t’écrira', 'We will write to you')} {quandAnnonce(heureAnnonce(etat.jour, new Date()))}
-                    </div>
-                  )}
-                  {annonce === 'refusee' && (
-                    <div style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6, padding: '12px 0', lineHeight: 1.6 }} {...zoneVivante}>
-                      {tr('Notifications refusées · les réglages du téléphone les rouvrent', 'Notifications declined · your phone settings can reopen them')}
-                    </div>
-                  )}
-                  <button
-                    onClick={() => { jouer('clic'); navigate('/config') }}
-                    style={{
-                      ...mono, fontSize: 14, letterSpacing: '0.01em', textAlign: 'left',
-                      color: encre, opacity: 0.7,
-                      background: 'none', border: 'none', cursor: 'pointer',
-                      padding: '12px 0', minHeight: 44,
-                    }}
-                  >
-                    {tr('En attendant — un cadavre écrit', 'In the meantime — a written cadavre')} →
+            {revele && (
+              <>
+                <div className="gestes" style={{ marginTop: 10 }}>
+                  <button type="button" className="geste" aria-pressed={coutures} onClick={() => { jouer('clic'); setCoutures(c => !c) }}>
+                    {tr('Coutures', 'Seams')}
+                  </button>
+                  <button type="button" className="geste" onClick={partagerLePoeme} disabled={partage.enCours}>
+                    {partage.libelle(tr('Partager', 'Share'))}
                   </button>
                 </div>
-              </motion.div>
+                {partiel && (
+                  <button
+                    type="button" className="btn-second"
+                    onClick={() => {
+                      jouer('clic')
+                      vue.current.touche = true
+                      // La feuille s'ouvre davantage : on vient de le demander,
+                      // le dépli est la réponse au geste.
+                      setPose(false); setRevele(false); setToutVoir(true)
+                    }}
+                  >
+                    {tr(`Lire le poème entier, ${hier.vers.length} vers`, `Read the whole poem, ${hier.vers.length} lines`)}
+                  </button>
+                )}
+              </>
             )}
+          </section>
+        )}
 
-            <div style={{ flex: 1, minHeight: 24 }} />
-
-            {/* ── LE POÈME D'HIER, SCELLÉ ── */}
-            {hier && (
-              <motion.div
-                key={hier.jour}
-                ref={haut}
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
-                style={{ marginTop: 20, scrollMarginTop: 16 }}
-              >
-                <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.14, marginBottom: 14 }} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 4 }}>
-                  {/* Un vrai titre, au style inchangé : le rotor « Titres »
-                      le trouve, et il reçoit le focus au dépli. */}
-                  <h2 ref={titrePoeme} tabIndex={-1} style={{ ...rubrique, color: encre, outline: 'none' }}>
-                    {hier.jour === dernier
-                      ? tr('Le poème achevé', 'The finished poem')
-                      : tr('Dans l’almanach', 'From the almanac')}
-                  </h2>
-                  {dernier && hier.jour !== dernier && (
+        {/* ── L'ALMANACH ── un jour manqué reste ici, plié. */}
+        {autresJours.length > 0 && (
+          <nav aria-label={tr('Almanach des poèmes du jour', 'Almanac of daily poems')} style={{ margin: '34px 0 12px' }}>
+            <div className="double-filet sommaire">
+              <h2 className="sommaire-titre">{tr('L’almanach', 'The almanac')}</h2>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {autresJours.map((j, i) => (
+                  <li key={j.id} style={{ borderTop: i ? `1px solid ${encre}` : undefined }}>
                     <button
-                      onClick={() => { const c = jours.find(j => j.jour === dernier); if (c) void ouvrirJour(c) }}
-                      style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0' }}
+                      type="button"
+                      onClick={() => void ouvrirJour(j)}
+                      disabled={!!ouverture}
+                      style={{ width: '100%', display: 'flex', alignItems: 'baseline', gap: 14, textAlign: 'left', background: 'none', border: 'none', padding: '9px 0 11px', minHeight: 44, color: 'inherit', cursor: ouverture ? 'wait' : 'pointer' }}
                     >
-                      ← {tr('Le dernier', 'The latest')}
+                      <span style={{ ...mono, fontSize: 17, flexShrink: 0, minWidth: '4.6em' }}>{dateAlmanach(j.jour)}</span>
+                      <span style={{ ...phrase, fontSize: 21, lineHeight: 1.15 }}>
+                        {j.amorce}{ouverture === j.jour && <span className="points-attente" aria-hidden />}
+                      </span>
                     </button>
-                  )}
-                </div>
-                <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.5, letterSpacing: '0.01em', marginBottom: 14 }}>
-                  {dateAlmanach(hier.jour)} · {hier.vers.length} {hier.vers.length > 1 ? tr('vers', 'lines') : tr('vers', 'line')}
-                  {' · '}
-                  {hier.vers.filter(v => !v.voix).length} {tr('mains', 'hands')}
-                </div>
-
-                <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 15, color: accent, opacity: 0.8, marginBottom: 10 }}>
-                  {hier.amorce}
-                </div>
-
-                {/*
-                  La révélation s'ouvre sur TON vers et ses deux voisins — les
-                  inconnus entre lesquels le sort t'a mise. Sur un poème long,
-                  ouvrir au premier vers reviendrait à cacher la seule chose
-                  qu'on vient chercher.
-                */}
-                {(() => {
-                  const i = hier.monRang !== null ? hier.monRang - 1 : 0
-                  const fenetre = toutVoir || hier.monRang === null
-                    ? hier.vers
-                    : hier.vers.slice(Math.max(0, i - 1), Math.min(hier.vers.length, i + 2))
-                  const partiel = !toutVoir && hier.monRang !== null && fenetre.length < hier.vers.length
-
-                  /*
-                    LE FEUILLET FERMÉ — tant qu'on n'a pas touché.
-
-                    Il porte l'amorce et les comptes, jamais un vers : le
-                    poème se découvre en se dépliant, l'annoncer sur la
-                    couverture viderait le geste.
-                  */
-                  if (!deplie) {
-                    return (
-                      <FeuilletPlie
-                        vers={fenetre.length}
-                        accent={accent}
-                        encre={encre}
-                        libelle={tr('Déplier le poème', 'Unfold the poem')}
-                        onOuvrir={() => { vue.current.touche = true; jouer('clic'); vibrer('devoilement'); focaliserPoeme.current = true; setDeplie(true) }}
-                      >
-                        <div style={{
-                          ...mono, fontSize: 13, color: encre, opacity: 0.5,
-                          letterSpacing: '0.01em', textAlign: 'center',
-                          padding: '22px 0 20px',
-                        }}>
-                          {tr('Toucher pour déplier', 'Touch to unfold')}
-                        </div>
-                      </FeuilletPlie>
-                    )
-                  }
-
-                  /*
-                    LE DÉPLI — la même séquence que la fin d'une partie.
-
-                    On ne réécrit pas une seconde animation de papier : celle
-                    de `PoemeDevoile` est mesurée (toute longueur en 10,7 s),
-                    interruptible d'un appui, et elle honore déjà
-                    `prefers-reduced-motion`. Réutiliser, c'est aussi garantir
-                    que le poème du jour se dévoile EXACTEMENT comme un poème
-                    de fin de partie — c'est le même objet.
-
-                    Le style des vers est celui des coutures, au pixel près :
-                    quand le dévoilement cède la place aux attributions, le
-                    texte ne bouge pas d'une ligne.
-                  */
-                  if (!revele) {
-                    return (
-                      <div style={{ borderLeft: `1px solid ${accent}40`, paddingLeft: 12, marginLeft: 3 }}>
-                        <PoemeDevoile
-                          lignes={fenetre.map(v => v.texte)}
-                          accent={accent}
-                          actif
-                          style={{
-                            fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                            fontSize: 18, color: encre, opacity: 0.9, lineHeight: 1.5,
-                            marginBottom: 28,
-                          }}
-                          onFini={() => {
-                            setRevele(true)
-                            marquerDeplie(hier.jour)
-                          }}
-                        />
-                      </div>
-                    )
-                  }
-
-                  return (
-                    <>
-                      {/*
-                        LE POÈME RESTE TOUCHABLE une fois déplié.
-
-                        Ce conteneur n'est PAS un bouton, et c'est délibéré :
-                        les ⚑ en sont, et un bouton dans un bouton n'est pas
-                        du HTML valide — le clavier n'y arrive jamais. C'est
-                        donc un simple gestionnaire de clic, une commodité au
-                        pointeur ; la commande accessible est « ⟡ COUTURES »
-                        juste en dessous, qui fait exactement la même chose
-                        et que le clavier atteint.
-                      */}
-                      <div
-                        onClick={() => { jouer('clic'); setCoutures(c => !c) }}
-                        style={{
-                          borderLeft: `1px solid ${accent}40`, paddingLeft: 12, marginLeft: 3,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {fenetre.map((v, idx) => (
-                          <div key={v.rang} style={{ marginBottom: 10 }}>
-                            {/*
-                              La MÊME taille pour tous, y compris le tien.
-
-                              Il était à 19 contre 18 : d'un pixel, mais ce
-                              pixel arrive juste après le dépli, qui vient
-                              d'écrire la ligne à 18. Le vers sautait donc au
-                              moment précis où l'on cesse de le regarder
-                              s'écrire. Ton vers se marque par la COULEUR,
-                              qui se fond sans rien déplacer.
-                            */}
-                            <div style={{
-                              // Le retrait des débords, comme pendant le
-                              // dépli (`VersEncre`) : sans lui, la suite d'un
-                              // vers long sauterait au bord à l'instant où
-                              // le dépli cède la place aux coutures.
-                              ...styleVers(),
-                              fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                              fontSize: 18,
-                              color: v.aMoi ? accent : encre,
-                              opacity: v.aMoi ? 1 : 0.9,
-                              lineHeight: 1.5,
-                              transition: 'color 0.6s ease',
-                            }}>
-                              {v.texte}
-                            </div>
-                            {/*
-                              Les noms viennent APRÈS l'encre, et c'est la
-                              promesse du jeu tenue à la lettre : « leurs noms
-                              ne te seront rendus qu'au dernier vers ». Ils se
-                              posent l'un après l'autre, dans l'ordre des
-                              rangs, une fois la feuille ouverte.
-                            */}
-                            {/*
-                              Les coutures se DÉMONTENT, elles ne se replient
-                              pas à hauteur nulle.
-
-                              Premier jet : `height: 0` et `overflow: hidden`.
-                              Le texte restait dans le document — clippé,
-                              pas absent — donc encore lu par un lecteur
-                              d'écran, encore trouvé par la recherche de la
-                              page, et le drapeau encore pressable. Masquer
-                              n'est pas retirer, et ici c'est retirer qu'on
-                              veut : on a demandé à lire le poème nu.
-                            */}
-                            <AnimatePresence initial={false}>
-                            {coutures && (
-                            <motion.div
-                              key="coutures"
-                              initial={reduit ? false : { opacity: 0, y: -2 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={reduit ? undefined : { opacity: 0, transition: { duration: 0.2 } }}
-                              transition={{ delay: 0.12 + idx * 0.07, duration: 0.45, ease: 'easeOut' }}
-                              style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 2 }}
-                            >
-                              <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, letterSpacing: '0.01em' }}>
-                                {v.rang} · {v.aMoi
-                                  ? tr('Toi', 'You')
-                                  : v.voix
-                                    ? (v.voixNom ? nomDeVoix(v.voixNom, langueActuelle()) : tr('Une voix', 'A voice'))
-                                    : v.pseudo ?? tr('Anonyme', 'Anonymous')}
-                                {v.retire && ` · ${tr('VERS RETIRÉ', 'LINE WITHDRAWN')}`}
-                              </span>
-                              {/*
-                                Garder le vers d'une autre main. Le carnet ne
-                                récoltait que ses propres coutures, alors que ce
-                                sont les vers des autres qui font les meilleurs
-                                assemblages — et qu'un visiteur qui n'a rien
-                                écrit n'emporte pas le poème au recueil. Le lien
-                                vers le poème n'est posé que s'il y est entré.
-                              */}
-                              <BoutonRecolte
-                                compact
-                                texte={v.texte}
-                                accent={accent}
-                                encre={encre}
-                                poemeId={hier.monRang !== null ? idJour(langueActuelle(), hier.jour) : undefined}
-                                poemeTitre={tr('Poème du jour', 'Poem of the day')}
-                                datePoeme={Date.parse(`${hier.jour}T12:00:00Z`)}
-                                signature={v.aMoi
-                                  ? tr('toi', 'you')
-                                  : v.voix
-                                    // La forme d'`attribution` pour une voix : « voix · Le
-                                    // géologue ». Recousu en feuillet, le nom y redevient un lien.
-                                    ? (v.voixNom ? `${tr('voix', 'voice')} · ${nomDeVoix(v.voixNom, langueActuelle())}` : tr('voix', 'voice'))
-                                    : (v.pseudo || tr('une main', 'a hand'))}
-                                auteur={v.voix ? 'ia' : 'humain'}
-                              />
-                              {/*
-                                Le drapeau ne s'offre que sur le vers d'une
-                                autre main : on ne signale pas le sien — ce
-                                serait un moyen de récrire le poème des
-                                autres après coup — ni celui d'une voix, qui
-                                n'a pas de main à protéger.
-                              */}
-                              {!v.aMoi && !v.voix && !v.retire && (
-                                <button
-                                  onClick={() => signaler(v.id)}
-                                  disabled={signales.has(v.id)}
-                                  aria-label={tr('Signaler ce vers', 'Report this line')}
-                                  title={tr('Signaler ce vers', 'Report this line')}
-                                  style={{
-                                    ...mono, fontSize: 13, letterSpacing: '0.01em',
-                                    background: 'none', border: 'none', padding: 0,
-                                    color: signales.has(v.id) ? accent : encre,
-                                    opacity: signales.has(v.id) ? 0.8 : 0.35,
-                                    cursor: signales.has(v.id) ? 'default' : 'pointer',
-                                  }}
-                                >
-                                  {signales.has(v.id) ? tr('⚑ Signalé', '⚑ Reported') : '⚑'}
-                                </button>
-                              )}
-                            </motion.div>
-                            )}
-                            </AnimatePresence>
-                          </div>
-                        ))}
-                      </div>
-                      {/*
-                        Deux gestes sous le poème, et pas un de plus. Les
-                        coutures sont la récompense annoncée — « leurs noms
-                        ne te seront rendus qu'au dernier vers » — donc elles
-                        s'affichent d'abord ; on les retire pour LIRE, ce qui
-                        est l'autre usage d'un poème.
-                      */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        gap: 12, marginTop: 4, borderTop: `0.5px solid ${encre}12`, paddingTop: 2,
-                      }}>
-                        <button
-                          onClick={() => { jouer('clic'); setCoutures(c => !c) }}
-                          aria-pressed={coutures}
-                          style={{
-                            ...mono, fontSize: 14, letterSpacing: '0.01em',
-                            color: coutures ? accent : encre, opacity: coutures ? 0.9 : 0.6,
-                            background: 'none', border: 'none', cursor: 'pointer',
-                            padding: '12px 0', minHeight: 44,
-                          }}
-                        >
-                          ⟡ {tr('Coutures', 'Seams')}
-                        </button>
-                        <button
-                          onClick={partagerLePoeme}
-                          disabled={partage.enCours}
-                          style={{
-                            ...mono, fontSize: 14, letterSpacing: '0.01em',
-                            color: partage.actif ? accent : encre, opacity: partage.actif ? 0.9 : 0.6,
-                            background: 'none', border: 'none',
-                            cursor: partage.enCours ? 'default' : 'pointer',
-                            padding: '12px 0', minHeight: 44,
-                          }}
-                        >
-                          {partage.libelle(tr('Partager', 'Share'))}
-                        </button>
-                      </div>
-
-                      {partiel && (
-                        <button
-                          onClick={() => {
-                            jouer('clic')
-                            vue.current.touche = true
-                            setToutVoir(true)
-                            /*
-                              La feuille s'ouvre DAVANTAGE, elle ne saute
-                              pas à plat. Rejouer ici ne contredit pas la
-                              règle « on ne subit pas deux fois » : le
-                              joueur vient de demander à voir plus, la
-                              séquence est la réponse à son geste.
-                            */
-                            setRevele(false)
-                          }}
-                          style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0' }}
-                        >
-                          {tr(`Lire le poème entier — ${hier.vers.length} vers`, `Read the whole poem — ${hier.vers.length} lines`)} →
-                        </button>
-                      )}
-                    </>
-                  )
-                })()}
-              </motion.div>
-            )}
-
-            {/* ── L'ALMANACH ──
-                Les journées d'avant. Un jour manqué ne fait plus disparaître
-                un poème : il reste ici, plié, jusqu'à ce qu'on l'ouvre. */}
-            {jours.filter(j => j.jour !== hier?.jour).length > 0 && (
-              <nav aria-label={tr('Almanach des poèmes du jour', 'Almanac of daily poems')} style={{ marginTop: 28 }}>
-                <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.14, marginBottom: 14 }} />
-                <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
-                  {tr('L’almanach', 'The almanac')}
-                </div>
-                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                  {jours.filter(j => j.jour !== hier?.jour).map(j => (
-                    <li key={j.id} style={{ borderBottom: `0.5px solid ${encre}10` }}>
-                      <button
-                        onClick={() => void ouvrirJour(j)}
-                        disabled={!!ouverture}
-                        style={{
-                          width: '100%', display: 'flex', alignItems: 'baseline', gap: 14, textAlign: 'left',
-                          background: 'none', border: 'none', cursor: ouverture ? 'wait' : 'pointer',
-                          padding: '12px 0', minHeight: 44, color: encre,
-                        }}
-                      >
-                        <span style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', opacity: 0.6, flexShrink: 0, minWidth: '7.5em' }}>
-                          {dateAlmanach(j.jour)}
-                        </span>
-                        <span style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 16, opacity: ouverture === j.jour ? 0.45 : 0.85 }}>
-                          {j.amorce}
-                        </span>
-                      </button>
-                      {/* Ni gardé sur l'appareil, ni reçu : on le dit là où
-                          l'on a touché, pas en haut d'une page qu'on a
-                          quittée des yeux. */}
-                      {echecJour === j.jour && (
-                        <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent, opacity: 0.8, paddingBottom: 10 }} {...zoneVivante}>
-                          {horsLigne()
-                            ? tr('Pas de réseau · ce jour n’est pas gardé ici', 'No network · this day is not kept here')
-                            : tr('Le registre ne répond pas', 'The register is not answering')}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
+                    {/* Ni gardé ici, ni reçu : on le dit là où l'on a touché. */}
+                    {echecJour === j.jour && (
+                      <p {...zoneVivante} style={{ ...mono, fontSize: 17, margin: '0 0 10px' }}>
+                        {horsLigne()
+                          ? tr('Pas de réseau, et ce jour n’est pas gardé ici.', 'No network, and this day is not kept here.')
+                          : tr('Le registre ne répond pas.', 'The register is not answering.')}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </nav>
+        )}
       </div>
     </PageTransition>
   )

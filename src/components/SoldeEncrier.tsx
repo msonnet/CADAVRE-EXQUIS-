@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { mono } from '../lib/typo'
-import { libelleSolde, caseDEssai, resteTotal, type Reserve } from '../lib/solde'
+import { libelleSolde, caseDEssai, type Reserve } from '../lib/solde'
 import { lireAcces, identiteOuverte, ESSAI_OFFERT, ENCRIER_HEBDO, type ActePayant } from '../lib/acces'
 
 /**
@@ -32,13 +32,12 @@ import { lireAcces, identiteOuverte, ESSAI_OFFERT, ENCRIER_HEBDO, type ActePayan
 export interface SoldeEncrierProps {
   acte: ActePayant
   encre: string
-  accent: string
   /** Un compteur qu'on incrémente pour faire relire le solde après un acte. */
   relire?: number
   style?: React.CSSProperties
 }
 
-export default function SoldeEncrier({ acte, encre, accent, relire = 0, style }: SoldeEncrierProps) {
+export default function SoldeEncrier({ acte, encre, relire = 0, style }: SoldeEncrierProps) {
   const [reserve, setReserve] = useState<Reserve | null>(null)
 
   useEffect(() => {
@@ -67,13 +66,10 @@ export default function SoldeEncrier({ acte, encre, accent, relire = 0, style }:
 
   if (reserve === null) return null
 
-  const epuise = resteTotal(reserve) <= 0
   return (
     <div
       style={{
-        ...mono, fontSize: 13, letterSpacing: '0.01em', textAlign: 'center',
-        color: epuise ? accent : encre,
-        opacity: epuise ? 1 : 0.7,
+        ...mono, fontSize: 15, lineHeight: 1.2, color: encre,
         ...style,
       }}
     >

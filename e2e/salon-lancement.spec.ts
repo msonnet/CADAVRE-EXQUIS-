@@ -65,10 +65,10 @@ test('l’hôte retire une main : d’abord inscrite parmi les exclus, puis sa c
   await franchir(page)
   await expect(page.getByText('Nadja')).toBeVisible()
   // Le salon est privé : c'est l'option choisie.
-  await expect(page.getByRole('button', { name: /^PRIVÉ$/i })).toHaveCSS('color', /.+/)
+  await expect(page.getByRole('radio', { name: 'Privé' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByText(/Accessible uniquement par code/)).toBeVisible()
 
-  // L'hôte ne peut pas se retirer lui-même : un seul ✕, celui de Nadja.
+  // L'hôte ne peut pas se retirer lui-même : un seul bouton, celui de Nadja.
   await expect(page.getByRole('button', { name: /^Retirer / })).toHaveCount(1)
   await page.getByRole('button', { name: 'Retirer Nadja' }).click()
   await page.getByRole('button', { name: /Retirer Nadja de la table/ }).click()
@@ -123,7 +123,7 @@ test('une main revient par son code dans une partie commencée', async ({ page }
   await expect(page).toHaveURL(new RegExp(`/jeu-online/${CODE}$`), { timeout: 5000 })
 })
 
-test('« ✦ IA » règle la partie, présente son reçu et remplit la case', async ({ page }) => {
+test('« Demander à une voix » règle la partie, présente son reçu et remplit la case', async ({ page }) => {
   const ecritures: Ecriture[] = []
   await identite(page)
   await supabase(page, {
@@ -140,8 +140,8 @@ test('« ✦ IA » règle la partie, présente son reçu et remplit la case', as
 
   await page.goto(`/jeu-online/${CODE}`)
   await franchir(page)
-  await page.getByText(/TOUCHER POUR COMMENCER/i).click()
-  await page.getByRole('button', { name: '✦ IA' }).click()
+  await page.getByRole('button', { name: /^Écrire/ }).click()
+  await page.getByRole('button', { name: 'Demander à une voix' }).click()
   await expect(page.getByRole('textbox')).toHaveValue('la lampe sourde')
 
   const acces = appels.find(a => a.url.includes('/api/acces'))!
@@ -152,7 +152,7 @@ test('« ✦ IA » règle la partie, présente son reçu et remplit la case', as
   expect(claude.entetes.authorization).toBe('Bearer jeton-test')
 
   // Un second appel ne règle pas une seconde partie : le même reçu.
-  await page.getByRole('button', { name: '✦ IA' }).click()
+  await page.getByRole('button', { name: 'Demander à une voix' }).click()
   await expect.poll(() => appels.filter(a => a.url.includes('/api/claude')).length).toBe(2)
   const recus = appels.filter(a => a.url.includes('/api/acces')).map(a => (a.corps as { partieId: string }).partieId)
   expect(new Set(recus).size).toBe(1)

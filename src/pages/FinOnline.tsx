@@ -1,8 +1,14 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { cadavreDuPoeme, useReve } from '../reve'
+import AttenteReseau from '../components/AttenteReseau'
+import CouvertureDuPli from '../components/CouvertureDuPli'
+import DessinEnPied from '../components/DessinEnPied'
+import ImagePleinEcran from '../components/ImagePleinEcran'
+import SoldeEncrier from '../components/SoldeEncrier'
+import { papierDeLAffiche } from '../lib/papier'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
 import { supabase } from '../lib/supabase'
@@ -13,7 +19,6 @@ import { lireLeDessin } from '../api/lectureDessin'
 import MurAbonnement from '../components/MurAbonnement'
 import type { Refus } from '../lib/acces'
 import { partagerStory, partagerVideoStory } from '../utils/partager'
-import { fetchAvecTimeout } from '../utils/fetchAvecTimeout'
 import RevealAssemblageTexte from '../components/RevealAssemblageTexte'
 import PoemeDevoile from '../components/PoemeDevoile'
 import RevealDessin from '../components/RevealDessin'
@@ -23,14 +28,12 @@ import { publierPoeme, publierDessin, PublicationRefusee } from '../lib/publier'
 import { poemeDuSalon, idSalon, idDessinSalon } from '../lib/versRecueil'
 import type { DessinCadavre, LienPublication, Poeme } from '../types'
 import BoutonRecolte from '../components/BoutonRecolte'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
-import { attribution, libelleMains, nomAffiche } from '../lib/attribution'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import { mono, phrase, rubrique } from '../lib/typo'
+import { attribution, cousuPar, libelleMains, nomAffiche } from '../lib/attribution'
 import { lignesDuFeuillet } from '../lib/plis'
-import { corpsDuPoeme, TAILLE_CORPS, RETRAIT_DEBORD } from '../lib/composition'
-import { api } from '../lib/apiBase'
 import { tr, langueActuelle } from '../i18n'
-import { partieNue } from '../lib/corps'
+import { partieDuCorps } from '../lib/corps'
 
 // Lu à l'appel, comme dans PoemeDevoile : le réglage peut changer en cours de route.
 const mouvementReduit = () =>
@@ -106,11 +109,8 @@ export default function FinOnline() {
   const { code } = useParams<{ code: string }>()
   const navigate = useNavigate()
   const seance = useReve()
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
+  const encre = seance?.ambiance.ink ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
 
   const { user, profile, loading: authLoading } = useAuth()
   const { jouer } = useSound()
@@ -133,6 +133,7 @@ export default function FinOnline() {
   // couture que s'il l'avait été depuis le recueil.
   const [feuilletSalon, setFeuilletSalon] = useState<Poeme | null>(null)
   const [pleinEcranIllus, setPleinEcranIllus] = useState(false)
+  const [panneauImage, setPanneauImage] = useState(false)
 
   // Dessin mode
   const [imageAssemblee, setImageAssemblee] = useState<string>('')
@@ -387,7 +388,7 @@ export default function FinOnline() {
         url, style, promptUtilise: texteAssemble, dateGeneration: Date.now(),
       }).catch(() => {})
     }
-    else { setErreurIllus(tr('Génération indisponible — réessaie dans un instant', 'Generation unavailable — try again in a moment')); setStyleChoisi(null) }
+    else { setErreurIllus(tr('Génération indisponible. Réessaie dans un instant', 'Generation unavailable. Try again in a moment')); setStyleChoisi(null) }
     setGeneratingIllus(false)
   }
 
@@ -399,7 +400,7 @@ export default function FinOnline() {
       type: 'poeme' as const, titre: '',
       texte: textePartage,
       imageDataUrl: illustrationUrl || undefined,
-      accent, bg, ink: encre, date: Date.now(), seed: code ?? texteAssemble,
+      bg, ink: encre, date: Date.now(), seed: code ?? texteAssemble,
     }
     try { const ok = await partagerVideoStory(opts); if (ok !== 'annule' && !ok) await partagerStory(opts) }
     catch (e) { console.error('partage échoué', e) }
@@ -412,7 +413,7 @@ export default function FinOnline() {
     const opts = {
       type: 'dessin' as const, titre: '', texte: texteVision,
       imageDataUrl: imageAssemblee,
-      accent, bg, ink: encre, date: Date.now(), seed: code ?? 'dessin',
+      bg, ink: encre, date: Date.now(), seed: code ?? 'dessin',
     }
     try { const ok = await partagerVideoStory(opts, 'cadavre-dessiné'); if (ok !== 'annule' && !ok) await partagerStory(opts, 'cadavre-dessiné') }
     catch (e) { console.error('partage échoué', e) }
@@ -422,6 +423,16 @@ export default function FinOnline() {
   // Un identifiant par salon, comme le poème (`idSalon`) : sauvegarder deux
   // fois, ou publier après avoir sauvegardé, réécrit LE MÊME feuillet au lieu
   // d'en créer un second. Le titre donné depuis au recueil est gardé.
+  // Qui a tenu chaque bande, et où elle commence.
+  function planche() {
+    const tri = [...contributions].sort((a, b) => a.case_index - b.case_index)
+    return tri.map((c, i) => ({
+      y: i ? couturesDessin[i - 1] ?? i / tri.length : 0,
+      partie: partieDuCorps(i, tri.length, langueActuelle()) ?? `${tr('bande', 'band')} ${i + 1}`,
+      nom: players.find(p => p.player_id === c.player_id)?.pseudo,
+    }))
+  }
+
   async function sauvegarderDessinLocal(lien: LienPublication | null = lienDessin) {
     if (!imageAssemblee || !code) return
     const id = idDessinSalon(code)
@@ -431,6 +442,7 @@ export default function FinOnline() {
       id, titre: avant?.titre ?? null, nbBandes: contributions.length,
       imageDataUrl: imageAssemblee, texteVision: texteVision || undefined,
       dateCreation: avant?.dateCreation ?? Date.now(), dateModification: Date.now(),
+      bandes: planche(),
       ...(publication ? { publication } : {}),
     }
     await sauvegarderDessin(dessin)
@@ -446,13 +458,7 @@ export default function FinOnline() {
     else setErreurVision(true)
   }
 
-  if (authLoading || !room) {
-    return (
-      <PageTransition className="page-carnet flex items-center justify-center min-h-dvh">
-        <span style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8 }}>{tr('Chargement…', 'Loading…')}</span>
-      </PageTransition>
-    )
-  }
+  if (authLoading || !room) return <AttenteReseau />
 
   // Un pli par main (`lib/plis.ts`) : chaque personne de la table a sa bande,
   // et chaque ligne sait de quelle contribution elle vient — c'est sous
@@ -480,14 +486,12 @@ export default function FinOnline() {
         initial={mouvementReduit() ? false : { opacity: 0, y: -2 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.08 + Math.min(j, 12) * 0.06, duration: 0.4, ease: 'easeOut' }}
-        style={{ paddingLeft: RETRAIT_DEBORD, marginTop: -2, marginBottom: 8 }}
+        style={{ margin: '4px 0 10px' }}
       >
-        <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', lineHeight: 1.4, fontStyle: 'normal', color: encre }}>
-          <span style={{ opacity: 0.5 }}>{j + 1} · </span>
-          <span style={{ color: accent }}>{p?.pseudo ?? '?'}</span>
-          {c.voice_name && (
-            <span style={{ opacity: 0.6 }}> · {tr('avec', 'with')} {nomAffiche(c.voice_name)}</span>
-          )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap' }}>
+          <span style={{ ...mono, fontSize: 17, lineHeight: 1.15 }}>
+            {p?.pseudo ?? '?'}{c.voice_name && `, ${tr('avec', 'with')} ${nomAffiche(c.voice_name)}`}
+          </span>
           {/*
             Le salon est la table où l'on écrit avec de vraies autres mains, et
             le carnet n'y récoltait rien. Le bouton n'est posé qu'une fois le
@@ -495,10 +499,7 @@ export default function FinOnline() {
           */}
           {feuilletSalon && cas && cas.texte === c.texte && (
             <BoutonRecolte
-              compact
               texte={c.texte}
-              accent={accent}
-              encre={encre}
               poemeId={feuilletSalon.id}
               poemeTitre={feuilletSalon.titre}
               datePoeme={feuilletSalon.dateCreation}
@@ -511,46 +512,41 @@ export default function FinOnline() {
     )
   }
 
+  const dessin = room.mode === 'dessin'
+  const hote = room.host_id === user?.id
+  const cadavre = cadavreDuPoeme(idSalon(code ?? ''))
+  const bandes = planche()
+  // Le poème attend que le rideau soit SORTI, le dessin qu'il soit assemblé.
+  const pret = dessin ? revealReady && !loadingDessin : poemeFini
+  const publier = (
+    <button
+      type="button" className="geste" disabled={publishingGallery || publishedGallery}
+      onClick={dessin ? publierDansGalerieDessin : publierDansGalerieEcrit}
+    >
+      {publishedGallery ? tr('Publié', 'Published') : publishingGallery ? tr('Envoi…', 'Sending…') : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('Publier', 'Publish')}
+    </button>
+  )
+
   return (
     <>
       {/* ── SÉQUENCE D'ASSEMBLAGE ── */}
       <AnimatePresence onExitComplete={() => setRideauLeve(true)}>
         {!revealReady && room.mode !== 'dessin' && (
           <RevealAssemblageTexte
-            fragments={contributionsTriees.map(c => ({
-              texte: c.texte,
-              auteur: players.find(p => p.player_id === c.player_id)?.pseudo ?? null,
-            }))}
-            voixCount={Math.max(players.length, 2)}
+            cadavre={cadavre}
             libelle={libelleMains(players.length)}
-            accent={accent}
-            encre={encre}
-            bg={bg}
             jouerClimax={() => jouer('revelation')}
             onTermine={() => setRevealReady(true)}
           />
         )}
-        {!revealReady && room.mode === 'dessin' && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.9, ease: 'easeInOut' } }}
-            style={{ position: 'fixed', inset: 0, zIndex: 100, background: bg, overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, textAlign: 'center', padding: '0 28px' }}
-          >
-            {Array.from({ length: Math.max(players.length, 2) }).map((_, i) => (
-              <motion.div key={i}
-                initial={{ x: i % 2 === 0 ? '-110%' : '110%' }} animate={{ x: 0 }}
-                transition={{ delay: i * 0.28, duration: 0.55, ease: [0.25, 0.46, 0.45, 0.94] }}
-                style={{ position: 'absolute', left: 0, right: 0, height: `${100 / Math.max(players.length, 2)}%`, top: `${(i * 100) / Math.max(players.length, 2)}%`, background: accent, opacity: 0.12, pointerEvents: 'none' }} />
-            ))}
-            <motion.div style={{ position: 'relative', zIndex: 1 }} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }}>
-              <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em', marginBottom: 20, opacity: 0.8 }}>{libelleMains(players.length)}</div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(1.5rem, 7vw, 2.2rem)', color: encre, lineHeight: 1.3 }}>
-                {tr('Le cadavre', 'The cadavre')}<br />{tr('se reconstitue', 'is taking shape')}
-                <motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}>…</motion.span>
-              </div>
-            </motion.div>
-            <motion.div style={{ position: 'relative', zIndex: 1, fontSize: 18, color: accent }} animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>✦</motion.div>
-          </motion.div>
+        {!revealReady && dessin && (
+          <RevealAssemblageTexte
+            cadavre={cadavre}
+            titre={tr('Le cadavre se reconstitue', 'The cadavre is taking shape')}
+            tenue={1050}
+            libelle={libelleMains(players.length)}
+            onTermine={() => setRevealReady(true)}
+          />
         )}
         {/* ── Révélation plein écran du dessin — la même animation que la vidéo partagée ── */}
         {room.mode === 'dessin' && revealReady && imageAssemblee && !loadingDessin && !revealDessinJoue && (
@@ -560,13 +556,8 @@ export default function FinOnline() {
             lectureAttendue={lectureEnCours}
             coutures={couturesDessin}
             nbBandes={contributions.length}
-            mains={[...contributions].sort((a, b) => a.case_index - b.case_index).map((c, i, tout) => {
-              const partie = (partieNue(i, tout.length, langueActuelle()) ?? `${tr('bande', 'band')} ${i + 1}`).toUpperCase()
-              const pseudo = players.find(p => p.player_id === c.player_id)?.pseudo
-              return pseudo ? `${partie} — ${pseudo}` : partie
-            })}
+            mains={bandes.map(b => (b.nom ? `${b.nom}, ${b.partie}` : b.partie))}
             pied={`${tr('Cadavre dessiné', 'Drawn cadavre')} · ${libelleMains(new Set(contributions.map(c => c.player_id)).size || players.length)} · ${new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' })}`}
-            accent={accent}
             encre={encre}
             bg={bg}
             onPliPose={() => vibrer('tick')}
@@ -575,237 +566,134 @@ export default function FinOnline() {
         )}
       </AnimatePresence>
 
-      <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom relative">
-        <Decor variant="fin" />
+      <ImagePleinEcran
+        visible={pleinEcranDessin} url={imageAssemblee}
+        alt={tr('Dessin en plein écran', 'Drawing in full screen')} onFermer={() => setPleinEcranDessin(false)}
+      />
+      <ImagePleinEcran
+        visible={pleinEcranIllus} url={illustrationUrl}
+        alt={tr('Illustration en plein écran', 'Illustration in full screen')} onFermer={() => setPleinEcranIllus(false)}
+      />
 
-        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/online')}>
-          <span style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700 }}>{code}</span>
+      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+        <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete retour={tr('En ligne', 'Online')} onRetour={() => navigate('/online')}>
+          <span>{code}</span>
         </EnTete>
 
-        {/* Un vrai titre, au style inchangé : il reçoit le focus quand le
-            rideau est sorti, et le lecteur d'écran sait que le poème est là. */}
-        <h1 ref={titreRef} tabIndex={-1} style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em', marginTop: 24, marginBottom: 12, outline: 'none' }}>{tr('Révélation', 'The reveal')}</h1>
+        {/* Le titre reçoit le focus quand le rideau est sorti ; à l'écrit, il
+            est imprimé au dos de la feuille. */}
+        <h1 ref={titreRef} tabIndex={-1} className="sr-only">{dessin ? tr('Le cadavre dessiné', 'The cadavre, drawn') : tr('Le cadavre est exquis', 'The corpse is exquisite')}</h1>
 
-        {/* À l'écrit, la page attend que le rideau soit SORTI : pendant sa
-            demi-seconde de sortie, son titre traversait le poème. */}
-        {revealReady && (room.mode === 'dessin' || rideauLeve) && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-
-            {/* ── Mode dessin : dessin assemblé ── */}
-            {room.mode === 'dessin' && (
-              <div style={{ marginBottom: 28 }}>
-                {loadingDessin && (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '32px 0' }}>
-                    <div style={{ width: 32, height: 32, border: `2px solid ${accent}30`, borderTop: `2px solid ${accent}`, borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                    <span style={{ ...mono, fontSize: 15, color: accent }}>{tr('Assemblage du dessin…', 'Assembling the drawing…')}</span>
-                  </div>
-                )}
-
-                {imageAssemblee && !loadingDessin && (
-                  <div style={{ marginBottom: 20 }}>
-                    <button onClick={() => setPleinEcranDessin(true)} aria-label={tr('Agrandir en plein écran', 'Enlarge to full screen')}
-                      style={{ display: 'block', width: '100%', padding: 0, border: `0.5px solid ${encre}20`, background: 'none', cursor: 'zoom-in', borderRadius: 3 }}>
-                      <motion.img
-                        src={imageAssemblee} alt={tr('Cadavre exquis dessiné', 'Drawn exquisite corpse')}
-                        initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.5 }} animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }} transition={{ duration: 2, ease: [0.3, 0, 0.2, 1] }}
-                        style={{ display: 'block', width: '100%', maxHeight: '50vh', objectFit: 'contain' }}
-                      />
-                    </button>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-                      <button onClick={() => setPleinEcranDessin(true)}
-                        style={{ ...mono, fontSize: 15, color: `${encre}50`, background: 'none', border: 'none', cursor: 'pointer' }}>
-                        ↗ {tr('Agrandir', 'Enlarge')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Lecture surréaliste */}
-                {imageAssemblee && !loadingDessin && (
-                  <div style={{ marginBottom: 20 }}>
-                    <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12, marginBottom: 16 }} />
-                    {texteVision ? (
-                      <>
-                        <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>{tr('Lecture surréaliste', 'Surrealist reading')}</div>
-                        <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.7, color: encre, whiteSpace: 'pre-line', marginBottom: 16 }}>{texteVision}</div>
-                      </>
-                    ) : erreurVision ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-                        <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.8 }}>{tr("La lecture surréaliste n'a pas pu avoir lieu.", 'The surrealist reading could not take place.')}</p>
-                        <button onClick={reessayerVision} style={{ alignSelf: 'flex-start', ...mono, fontSize: 15, background: 'transparent', color: accent, border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '7px 14px', cursor: 'pointer' }}>↺ {tr('Réessayer', 'Retry')}</button>
-                      </div>
-                    ) : lectureEnCours ? (
-                      <div style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6, marginBottom: 16 }}>
-                        {tr('La lecture se fait', 'The reading is under way')}
-                      </div>
-                    ) : null}
-
-                    {/* Actions dessin */}
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button onClick={() => { sauvegarderDessinLocal().catch(() => {}) }} disabled={sauvegardeDessin_}
-                        style={{ flex: 1, ...mono, fontSize: 17, background: sauvegardeDessin_ ? `${accent}20` : accent, color: sauvegardeDessin_ ? accent : btnText, border: `0.5px solid ${accent}`, borderRadius: 3, padding: '10px 8px', cursor: sauvegardeDessin_ ? 'default' : 'pointer' }}>
-                        {sauvegardeDessin_ ? tr('✓ Sauvegardé', '✓ Saved') : tr('↓ Ma galerie', '↓ My collection')}
-                      </button>
-                      <button onClick={publierDansGalerieDessin} disabled={publishingGallery || publishedGallery}
-                        style={{ flex: 1, ...mono, fontSize: 17, background: publishedGallery ? `${accent}20` : 'transparent', color: publishedGallery ? accent : `${encre}70`, border: `0.5px solid ${publishedGallery ? accent : encre}25`, borderRadius: 3, padding: '10px 8px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
-                        {publishedGallery ? tr('✓ Publié', '✓ Published') : publishingGallery ? '…' : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('✦ Galerie commune', '✦ Shared gallery')}
-                      </button>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                      <button onClick={partagerDessin} disabled={partageEnCours}
-                        style={{ ...mono, fontSize: 15, background: 'transparent', color: partageEnCours ? accent : `${encre}70`, border: `0.5px solid ${partageEnCours ? accent : `${encre}25`}`, borderRadius: 3, padding: '10px 12px', cursor: partageEnCours ? 'default' : 'pointer' }}>
-                        {partageEnCours ? tr('✦ Composition…', '✦ Composing…') : tr('↗ Partager', '↗ Share')}
-                      </button>
-                      <button onClick={() => setPleinEcranDessin(true)}
-                        style={{ ...mono, fontSize: 15, background: 'transparent', color: `${encre}70`, border: `0.5px solid ${encre}25`, borderRadius: 3, padding: '10px 12px', cursor: 'pointer' }}>
-                        ⛶ {tr('Plein écran', 'Full screen')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Coutures dessin */}
-                <div style={{ marginBottom: 20 }}>
-                  <button onClick={() => setShowCoutures(!showCoutures)}
-                    style={{ ...mono, fontSize: 15, color: showCoutures ? accent : encre, opacity: showCoutures ? 1 : 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-                    {showCoutures ? '▲' : '▼'} {tr('Les coutures', 'The seams')}
-                  </button>
-                  {showCoutures && (
-                    <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.15 }} />
-                      {contributions.sort((a, b) => a.case_index - b.case_index).map(c => {
-                        const p = players.find(pl => pl.player_id === c.player_id)
-                        let preview: React.ReactNode = null
-                        try { const d = JSON.parse(c.texte) as BandeData; preview = <img src={d.imageDataUrl} alt={p?.pseudo ?? ''} style={{ width: 48, height: 32, objectFit: 'cover', borderRadius: 3 }} /> }
-                        catch { if (c.texte.startsWith('data:')) preview = <img src={c.texte} alt={p?.pseudo ?? ''} style={{ width: 48, height: 32, objectFit: 'cover', borderRadius: 3 }} /> }
-                        return (
-                          <div key={c.case_index} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div style={{ width: 28, height: 28, borderRadius: 3, overflow: 'hidden', flexShrink: 0, border: `1px solid ${accent}30` }}>
-                              {p?.avatar_url ? <img src={p.avatar_url} alt={p.pseudo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                : <div style={{ width: '100%', height: '100%', background: `${accent}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 17, color: accent, fontWeight: 900 }}>{p?.pseudo[0]?.toUpperCase() ?? '?'}</span></div>}
-                            </div>
-                            <span style={{ ...mono, fontSize: 15, color: accent }}>{p?.pseudo ?? '?'}</span>
-                            {preview}
-                          </div>
-                        )
-                      })}
-                    </div>
+        {/* ── LE DESSIN ── */}
+        {dessin && revealReady && (
+          <>
+            {loadingDessin ? (
+              <p role="status" style={{ ...phrase, fontSize: 24, margin: '22px 0 0' }}>{tr('Assemblage du dessin', 'Assembling the drawing')}<span className="points-attente" aria-hidden /></p>
+            ) : imageAssemblee && (
+              <>
+                <Titre niveau={2} max={62}>{tr('Le cadavre dessiné', 'The cadavre, drawn')}</Titre>
+                <DessinEnPied url={imageAssemblee} alt={tr('Cadavre exquis dessiné', 'Drawn exquisite corpse')} bandes={bandes} onAgrandir={() => setPleinEcranDessin(true)} />
+                <section style={{ padding: '14px 0 22px' }}>
+                  <h2 style={{ ...rubrique, margin: '0 0 6px' }}>{tr('Lecture surréaliste', 'Surrealist reading')}</h2>
+                  {texteVision ? (
+                    <p style={{ ...phrase, fontSize: 21, lineHeight: 1.35, margin: 0, whiteSpace: 'pre-line' }}>{texteVision}</p>
+                  ) : lectureEnCours ? (
+                    <p role="status" style={{ ...phrase, margin: 0 }}>{tr('La lecture se fait', 'The reading is under way')}<span className="points-attente" aria-hidden /></p>
+                  ) : erreurVision ? (
+                    <>
+                      <p style={{ ...phrase, margin: 0 }}>{tr("La lecture surréaliste n'a pas pu avoir lieu.", 'The surrealist reading could not take place.')}</p>
+                      <button type="button" className="geste" onClick={reessayerVision}>{tr('Réessayer', 'Retry')}</button>
+                    </>
+                  ) : (
+                    <p style={{ ...phrase, margin: 0 }}>{tr('Le dessin se passe de lecture.', 'The drawing goes without a reading.')}</p>
                   )}
-                </div>
-              </div>
+                </section>
+              </>
+            )}
+          </>
+        )}
+
+        {/* ── LE POÈME ── la même affiche qu'à la fin d'une partie locale. À
+            l'écrit, la page attend que le rideau soit SORTI. */}
+        {!dessin && revealReady && (
+          <article id="feuillet-salon" aria-label={tr('Le poème', 'The poem')} style={{ position: 'relative', margin: '0 calc(-1 * var(--marge))', opacity: rideauLeve ? 1 : 0, transition: 'opacity 0.2s' }}>
+            <PoemeDevoile
+              lignes={lignes}
+              actif={rideauLeve}
+              onFini={onPoemeFini}
+              onPliPose={() => vibrer('tick')}
+              apres={couture}
+              cadavre={cadavre}
+              couverture={<CouvertureDuPli titre={tr('Le cadavre est exquis', 'The corpse is exquisite')} />}
+              papier={papierDeLAffiche(bg, encre)}
+              pied={feuilletSalon ? <p style={{ ...phrase, fontSize: 19, lineHeight: 1.3, margin: '10px 0 0' }}>{cousuPar(feuilletSalon.cases)}</p> : undefined}
+              style={{ color: encre }}
+            />
+          </article>
+        )}
+
+        {pret && (
+          <motion.div className="flex flex-col flex-1" initial={mouvementReduit() ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+            {illustrationUrl && (
+              <button type="button" onClick={() => setPleinEcranIllus(true)} aria-label={tr("Voir l'illustration en plein écran", 'View the illustration full screen')}
+                style={{ display: 'block', width: 'calc(100% + 2 * var(--marge))', margin: '22px calc(-1 * var(--marge)) 0', background: 'none', border: 'none', padding: 0, cursor: 'zoom-in' }}>
+                <img src={illustrationUrl} alt={tr('Illustration du poème', 'Poem illustration')} style={{ display: 'block', width: '100%', opacity: generatingIllus ? 0.3 : 1 }} />
+              </button>
+            )}
+            {generatingIllus && (
+              <p role="status" style={{ ...phrase, fontSize: 24, margin: '22px 0 0' }}>
+                {STYLES.find(s => s.id === styleChoisi)?.label}, {tr('en cours', 'in progress')}<span className="points-attente" aria-hidden />
+              </p>
             )}
 
-            {/* ── Mode écrit : le feuillet s'ouvre, l'encre vient dessus ── */}
-            {room.mode !== 'dessin' && (
-              <article id="feuillet-salon" aria-label={tr('Le poème', 'The poem')} style={{ marginBottom: 28 }}>
-                <PoemeDevoile
-                  lignes={lignes}
-                  accent={accent}
-                  actif
-                  lettrine
-                  tailleLettrine="3.6rem"
-                  onLettrine={() => jouer('lettrine')}
-                  onFini={onPoemeFini}
-                  apres={couture}
-                  style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', color: encre, fontSize: TAILLE_CORPS[corpsDuPoeme(lignes, room.structure_id)], lineHeight: 1.6 }}
-                />
-              </article>
-            )}
-
-            {/* Coutures — écrit. Elles se posent dans le poème, sous chaque
-                vers ; ce bouton n'est plus que leur interrupteur. Il attend,
-                comme tout ce qui suit, que le poème ait parlé. */}
-            {room.mode !== 'dessin' && poemeFini && (
-              <div style={{ marginBottom: 20 }}>
-                <button onClick={() => setShowCoutures(!showCoutures)}
-                  aria-expanded={showCoutures}
-                  aria-controls="feuillet-salon"
-                  style={{ ...mono, fontSize: 15, color: showCoutures ? accent : encre, opacity: showCoutures ? 1 : 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0, minHeight: 44 }}>
-                  ⟡ {tr('Les coutures', 'The seams')}
-                </button>
-              </div>
-            )}
-
-            {/* Illustration — écrit */}
-            {room.mode !== 'dessin' && poemeFini && (
-              <div style={{ marginBottom: 20 }}>
-                <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>{tr('Illustration', 'Illustration')}</div>
-
-                {illustrationUrl && (
-                  <div style={{ marginBottom: 12 }}>
-                    <button onClick={() => setPleinEcranIllus(true)} style={{ display: 'block', width: '100%', padding: 0, border: 'none', background: 'none', cursor: 'zoom-in' }}>
-                      <img src={illustrationUrl} alt="illustration" style={{ width: '100%', borderRadius: 3, border: `0.5px solid ${accent}30`, display: 'block' }} />
-                    </button>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                      <button onClick={() => setPleinEcranIllus(true)}
-                        style={{ ...mono, fontSize: 15, color: `${encre}60`, background: 'none', border: `0.5px solid ${encre}20`, borderRadius: 3, padding: '6px 10px', cursor: 'pointer' }}>
-                        ⛶ {tr('Plein écran', 'Full screen')}
-                      </button>
-                      <button onClick={partagerEcrit} disabled={partageEnCours}
-                        style={{ ...mono, fontSize: 15, color: partageEnCours ? accent : `${encre}60`, background: 'none', border: `0.5px solid ${partageEnCours ? accent : `${encre}20`}`, borderRadius: 3, padding: '6px 10px', cursor: partageEnCours ? 'default' : 'pointer' }}>
-                        {partageEnCours ? tr('✦ Composition…', '✦ Composing…') : tr('↗ Partager', '↗ Share')}
-                      </button>
-                      <button onClick={publierDansGalerieEcrit} disabled={publishingGallery || publishedGallery}
-                        style={{ ...mono, fontSize: 15, color: publishedGallery ? accent : `${encre}60`, background: publishedGallery ? `${accent}15` : 'none', border: `0.5px solid ${publishedGallery ? accent : encre}20`, borderRadius: 3, padding: '6px 10px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
-                        {publishedGallery ? tr('✓ Publié', '✓ Published') : publishingGallery ? '…' : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('✦ Galerie', '✦ Gallery')}
-                      </button>
-                    </div>
-                  </div>
+            <div className="gestes" style={{ marginTop: 'auto', paddingTop: 18 }}>
+              <button type="button" className="geste" onClick={dessin ? partagerDessin : partagerEcrit} disabled={partageEnCours}>
+                {partageEnCours ? tr('Composition…', 'Composing…') : tr('Partager', 'Share')}
+              </button>
+              {dessin
+                ? <button type="button" className="geste" onClick={() => setPleinEcranDessin(true)}>{tr('Agrandir', 'Enlarge')}</button>
+                : (
+                  <>
+                    <button type="button" className="geste" onClick={() => { setShowCoutures(!showCoutures); setPanneauImage(false) }} aria-expanded={showCoutures} aria-controls="feuillet-salon">{tr('Coutures', 'Seams')}</button>
+                    <button type="button" className="geste" onClick={() => { setPanneauImage(v => !v); setShowCoutures(false) }} aria-expanded={panneauImage} aria-controls="panneau-image">{tr('Illustrer', 'Illustrate')}</button>
+                  </>
                 )}
+              {publier}
+            </div>
 
-                {!illustrationUrl && !generatingIllus && (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                    <button onClick={partagerEcrit} disabled={partageEnCours}
-                      style={{ ...mono, fontSize: 15, color: accent, background: 'transparent', border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '7px 14px', cursor: partageEnCours ? 'default' : 'pointer' }}>
-                      {partageEnCours ? tr('✦ Composition…', '✦ Composing…') : tr('↗ Partager le poème', '↗ Share the poem')}
-                    </button>
-                    <button onClick={publierDansGalerieEcrit} disabled={publishingGallery || publishedGallery}
-                      style={{ ...mono, fontSize: 15, color: publishedGallery ? accent : encre, background: publishedGallery ? `${accent}15` : 'transparent', border: `0.5px solid ${publishedGallery ? accent : encre}30`, borderRadius: 3, padding: '7px 14px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
-                      {publishedGallery ? tr('✓ Publié', '✓ Published') : publishingGallery ? '…' : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('✦ Galerie commune', '✦ Shared gallery')}
-                    </button>
-                  </div>
-                )}
-
-                {generatingIllus && (
-                  <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                    <motion.span style={{ fontSize: 24, color: accent }} animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2 }}>✦</motion.span>
-                    <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, marginTop: 8 }}>{styleChoisi} {tr('En cours…', 'In progress…')}</p>
-                  </div>
-                )}
-
-                {erreurIllus && <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginBottom: 8 }}>{erreurIllus}</p>}
-
+            {panneauImage && !dessin && (
+              <div id="panneau-image" style={{ margin: '6px 0 22px' }}>
+                <SoldeEncrier acte="image_pro" encre={encre} style={{ marginBottom: 6 }} />
+                {erreurIllus && <p role="alert" style={{ ...phrase, margin: '6px 0 0' }}>{erreurIllus}</p>}
                 {!generatingIllus && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <div className="choix-grille" style={{ marginTop: 14 }}>
                     {STYLES.map(s => (
-                      <button key={s.id} onClick={() => genererIllus(s.id)}
-                        style={{ ...mono, fontSize: 15, padding: '6px 12px', background: styleChoisi === s.id && illustrationUrl ? `${accent}20` : 'transparent', color: styleChoisi === s.id && illustrationUrl ? accent : encre, border: `0.5px solid ${styleChoisi === s.id && illustrationUrl ? accent : `${encre}25`}`, borderRadius: 3, cursor: 'pointer' }}>
-                        {s.label}
-                      </button>
+                      <button key={s.id} type="button" aria-pressed={styleChoisi === s.id && !!illustrationUrl} onClick={() => genererIllus(s.id)}>{s.label}</button>
                     ))}
                   </div>
                 )}
               </div>
             )}
 
-            {/* Rejouer ensemble (hôte seulement) */}
-            {room.host_id === user?.id && (room.mode === 'dessin' || poemeFini) && (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}>
-                <button onClick={rejouerEnsemble}
-                  style={{ width: '100%', background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.01em', padding: '0.85em 1.8em', borderRadius: 3, border: `1px solid ${encre}40`, cursor: 'pointer', marginTop: 8 }}>
-                  ↻ {tr('Rejouer ensemble', 'Play again together')}
-                </button>
-              </motion.div>
+            {dessin && imageAssemblee && (
+              <button type="button" className="btn-second" onClick={() => { sauvegarderDessinLocal().catch(() => {}) }} disabled={sauvegardeDessin_}>
+                {sauvegardeDessin_ ? tr('Gardé au recueil', 'Kept in the collection') : tr('Garder au recueil', 'Keep in the collection')}
+              </button>
             )}
-
-            {(room.mode === 'dessin' || poemeFini) && (
-            <button onClick={() => navigate('/online')}
-              style={{ width: '100%', background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.01em', padding: '0.85em 1.8em', borderRadius: 3, border: `1px solid ${encre}40`, cursor: 'pointer', marginTop: 8 }}>
-              {tr('Nouvelle partie', 'New game')}
-            </button>
+            {hote && (
+              <button type="button" className="btn-second" onClick={() => navigate('/online')}>{tr('Changer de table', 'Change the table')}</button>
             )}
           </motion.div>
         )}
+        {pret && (
+            <BarreAction monte>
+              <Action onClick={hote ? rejouerEnsemble : () => navigate('/online')} note={hote ? tr('à la même table', 'at the same table') : tr('à une autre table', 'at another table')}>
+                {tr('Rejouer', 'Replay')}
+              </Action>
+            </BarreAction>
+        )}
+        </div>
       </PageTransition>
 
       <MurAbonnement
@@ -819,40 +707,8 @@ export default function FinOnline() {
           if (refus?.acte === 'image_pro' && styleChoisi) genererIllus(styleChoisi)
           else reessayerVision()
         }}
-        accent={accent} encre={encre} bg={bg}
       />
 
-      {/* ── PLEIN ÉCRAN DESSIN ── */}
-      <AnimatePresence>
-        {pleinEcranDessin && imageAssemblee && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}
-            onClick={() => setPleinEcranDessin(false)} role="dialog" aria-modal="true" aria-label={tr('Dessin en plein écran', 'Drawing in full screen')}
-            style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(15,8,5,0.94)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <img src={imageAssemblee} alt={tr('Cadavre exquis — plein écran', 'Exquisite corpse — full screen')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} onClick={e => e.stopPropagation()} />
-            <button onClick={() => setPleinEcranDessin(false)} aria-label={tr('Fermer', 'Close')}
-              style={{ position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))', background: 'none', border: '0.5px solid rgba(232,212,184,0.4)', borderRadius: 3, color: '#e8d4b8', ...mono, fontSize: 15, padding: '8px 12px', cursor: 'pointer' }}>
-              ✕ {tr('Fermer', 'Close')}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── PLEIN ÉCRAN ILLUSTRATION ── */}
-      <AnimatePresence>
-        {pleinEcranIllus && illustrationUrl && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}
-            onClick={() => setPleinEcranIllus(false)} role="dialog" aria-modal="true" aria-label={tr('Illustration en plein écran', 'Illustration in full screen')}
-            style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(15,8,5,0.94)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <img src={illustrationUrl} alt={tr('Illustration — plein écran', 'Illustration — full screen')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} onClick={e => e.stopPropagation()} />
-            <button onClick={() => setPleinEcranIllus(false)} aria-label={tr('Fermer', 'Close')}
-              style={{ position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))', background: 'none', border: '0.5px solid rgba(232,212,184,0.4)', borderRadius: 3, color: '#e8d4b8', ...mono, fontSize: 15, padding: '8px 12px', cursor: 'pointer' }}>
-              ✕ {tr('Fermer', 'Close')}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </>
   )
 }

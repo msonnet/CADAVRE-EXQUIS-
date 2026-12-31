@@ -90,7 +90,7 @@ async function motsEcrits(page: Page) {
   })
 }
 
-const sceller = (page: Page) => page.getByRole('button', { name: /Sceller au recueil/i })
+const sceller = (page: Page) => page.getByRole('button', { name: /^Garder/ })
 
 test('le poème parle avant les actions, et le rideau sort avant la page', async ({ page }) => {
   test.setTimeout(90_000)
@@ -113,23 +113,30 @@ test('le poème parle avant les actions, et le rideau sort avant la page', async
     }
     const tick = () => {
       const rideau = document.querySelector('[aria-label="Passer la révélation"]')
-      const titre = document.querySelector('h1')
+      // Le titre de la couverture : c'est lui que la page montre d'abord.
+      const titre = document.querySelector('#feuillet-fin .titre-page')
       if (rideau && titre && op(rideau) > 0.05 && op(titre) > 0.05) w.__croise++
       requestAnimationFrame(tick)
     }
     requestAnimationFrame(tick)
   })
 
-  // Sous le rideau, puis pendant l'encre : aucune action.
-  const debut = Date.now()
-  let vuPendant = false
-  while (Date.now() - debut < 25_000) {
-    const { total, ecrits } = await motsEcrits(page)
-    if (total > 0 && ecrits === total) break
-    if (await sceller(page).count()) vuPendant = true
-    await page.waitForTimeout(150)
-  }
-  expect(vuPendant, 'aucune action ne paraît avant le dernier mot').toBe(false)
+  // Sous le rideau, puis pendant le dépli : aucune action. Relevé à chaque
+  // image, avec l'état des volets de CETTE image.
+  await page.evaluate(() => {
+    const w = window as unknown as { __trop: number }
+    w.__trop = 0
+    const tick = () => {
+      const garder = [...document.querySelectorAll('button')].some(b => /^Garder/.test(b.textContent ?? ''))
+      const volets = [...document.querySelectorAll<HTMLElement>('#feuillet-fin [data-volet-papier]')]
+      const poses = volets.length > 0 && volets.every(v => { const cs = getComputedStyle(v); return parseFloat(cs.opacity) > 0.95 && cs.transform === 'none' })
+      if (garder && !poses) w.__trop++
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await expect.poll(async () => { const { total, ecrits } = await motsEcrits(page); return total > 0 && ecrits === total }, { timeout: 25_000 }).toBe(true)
+  expect(await page.evaluate(() => (window as unknown as { __trop: number }).__trop), 'aucune action ne paraît avant le dernier mot').toBe(0)
   // Puis elles montent.
   await expect(sceller(page)).toBeVisible({ timeout: 2000 })
   expect(await page.evaluate(() => (window as unknown as { __croise: number }).__croise),
@@ -251,11 +258,11 @@ test('les coutures se posent sous chaque vers, sans recopier le poème', async (
   await expect(carte).toContainText(/voix 1 · Le greffier/i)
 })
 
-test('composition : lettrine droite, débords en retrait, surface tirée de l’encre', async ({ page }) => {
+test('composition : une capitale au premier mot, débords en retrait, l’affiche sur le papier de la page', async ({ page }) => {
   test.setTimeout(90_000)
   await preparer(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await semer(page)
+  await semer(page, { vers: VERS.map(v => v.startsWith('elle pousse') ? 'elle pousse la lampe et le drap se froisse encore une fois sous les pas du veilleur' : v) })
 
   await page.goto('/fin')
   await page.waitForLoadState('domcontentloaded')
@@ -265,7 +272,6 @@ test('composition : lettrine droite, débords en retrait, surface tirée de l’
 
   const mesure = await page.evaluate(() => {
     const carte = document.querySelector<HTMLElement>('#feuillet-fin')!
-    const lettrine = [...carte.querySelectorAll<HTMLElement>('span')].find(s => s.textContent === 'J' && getComputedStyle(s).fontFamily.includes('Bodoni'))
     // Un vers qui déborde : la première ligne et la suivante.
     const vers = [...carte.querySelectorAll<HTMLElement>('span[aria-hidden="true"]')]
       .find(s => s.textContent?.includes('elle pousse la lampe'))!
@@ -273,16 +279,24 @@ test('composition : lettrine droite, débords en retrait, surface tirée de l’
     const lignes = [...new Set(mots.map(r => Math.round(r.top)))]
     const gauche = (top: number) => Math.min(...mots.filter(r => Math.round(r.top) === top).map(r => r.left))
     return {
-      lettrineStyle: lettrine ? getComputedStyle(lettrine).fontStyle : null,
       lignes: lignes.length,
       retrait: lignes.length > 1 ? gauche(lignes[1]) - gauche(lignes[0]) : 0,
-      fond: getComputedStyle(carte).backgroundColor,
+      premier: carte.querySelector<HTMLElement>('[data-volet-papier="0"] span[aria-hidden="true"]')?.textContent ?? '',
+      volet: getComputedStyle(carte.querySelector<HTMLElement>('[data-volet-papier="0"]')!).backgroundColor,
+      page: (() => {
+        const d = document.body.appendChild(document.createElement('i'))
+        d.style.backgroundColor = 'var(--reve-bg)'
+        const c = getComputedStyle(d).backgroundColor
+        d.remove()
+        return c
+      })(),
     }
   })
-  expect(mesure.lettrineStyle).toBe('normal')
+  expect(mesure.premier).toMatch(/^Je marche/)
   expect(mesure.lignes, 'le vers déborde à 390 points').toBeGreaterThan(1)
   expect(mesure.retrait, 'la suite du vers rentre sous son début').toBeGreaterThan(15)
-  expect(mesure.fond).not.toBe('rgba(240, 228, 204, 0.25)')
+  // Dépliée, la feuille EST la page : pas de carte claire posée dessus.
+  expect([mesure.page, 'rgba(0, 0, 0, 0)']).toContain(mesure.volet)
 })
 
 test('le poème posé de lui-même, un appui ne remonte plus le feuillet', async ({ page }) => {
@@ -415,7 +429,7 @@ test('le poème se copie une seule fois, et se lit encore d’un tenant', async 
 test.describe('au doigt', () => {
   test.use({ hasTouch: true })
 
-  // Abréger sous la carte, là où « SCELLER AU RECUEIL » va monter. Le bouton
+  // Abréger sous la carte, là où « Garder » va monter. Le bouton
   // naît à l'appui ; si la page le montait avant le relâcher, le clic que le
   // navigateur synthétise après `touchend` le presserait — le joueur se
   // retrouverait au recueil pour avoir voulu lire plus vite.

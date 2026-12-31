@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { enCapitale } from '../lib/affichePoeme'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bandesParMain, SE_PLIE_PAR_MAIN } from '../lib/plis'
@@ -51,9 +52,10 @@ describe('les bandes du feuillet', () => {
   })
 })
 
-describe('la lettrine', () => {
-  it('est une capitale — un « l » bas-de-casse se lisait comme un trait', () => {
-    const src = readFileSync(join(__dirname, '../components/PoemeDevoile.tsx'), 'utf8')
-    expect(src).toMatch(/charAt\(0\)\.toLocaleUpperCase\(\)/)
+describe('le premier mot', () => {
+  it('prend une capitale, sans toucher au reste ni aux guillemets', () => {
+    expect(enCapitale('le vernis')).toBe('Le vernis')
+    expect(enCapitale('  « élan »')).toBe('« Élan »')
+    expect(enCapitale('…')).toBe('…')
   })
 })

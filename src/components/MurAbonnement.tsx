@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { mono } from '../lib/typo'
+import { useEffect, useState } from 'react'
+import PleinePage from './PleinePage'
+import { Action, BarreAction, Titre } from './Interface'
+import { mono, phrase, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 import {
   achatsDisponibles, lireOffres, souscrire, restaurer,
@@ -52,13 +53,10 @@ export interface MurAbonnementProps {
   onFermer: () => void
   /** Appelé quand l'abonnement vient d'être ouvert : l'appelant relit son état. */
   onEncrierRempli: () => void
-  accent: string
-  encre: string
-  bg: string
 }
 
 export default function MurAbonnement({
-  visible, acte, motif, plafond, onFermer, onEncrierRempli, accent, encre, bg,
+  visible, acte, motif, plafond, onFermer, onEncrierRempli,
 }: MurAbonnementProps) {
   const [offres, setOffres] = useState<Offre[]>([])
   const [flacons, setFlacons] = useState<OffreFlacon[]>([])
@@ -85,8 +83,8 @@ export default function MurAbonnement({
 
   const corps = motif === 'plafond_jour'
     ? tr(
-        `Tu as tiré ${plafond ?? 2} grands formats aujourd’hui — c’est le maximum quotidien. Ils reviennent demain, et tout le reste du jeu t’attend d’ici là.`,
-        `You’ve drawn ${plafond ?? 2} large formats today — that’s the daily maximum. They come back tomorrow, and the rest of the game is waiting until then.`,
+        `Tu as tiré ${plafond ?? 2} grands formats aujourd’hui, le maximum quotidien. Ils reviennent demain, et tout le reste du jeu t’attend d’ici là.`,
+        `You’ve drawn ${plafond ?? 2} large formats today, the daily maximum. They come back tomorrow, and the rest of the game is waiting until then.`,
       )
     : motif === 'visite'
       ? tr(
@@ -165,198 +163,118 @@ export default function MurAbonnement({
     setMessage(tr('Aucun abonnement à restaurer.', 'No subscription to restore.'))
   }
 
-  const bouton = (fond: string, couleur: string) => ({
-    width: '100%', background: fond, color: couleur,
-    ...mono, fontSize: 15, letterSpacing: '0.01em',
-    padding: '1em', border: fond === 'transparent' ? `0.5px solid ${encre}40` : 'none',
-    borderRadius: 3, cursor: 'pointer', minHeight: 44,
-  })
+  const attente = tr('En cours…', 'In progress…')
+  const lien = { color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }
+  const ferme = motif === 'plafond_jour'
+  const achats = achatsDisponibles()
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onClick={onFermer}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 400,
-            background: 'rgba(0,0,0,0.72)', display: 'flex', alignItems: 'flex-end',
-          }}
-        >
-          <motion.div
-            role="dialog" aria-modal="true" aria-label={titre}
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-            onClick={e => e.stopPropagation()}
-            style={{
-              width: '100%', background: bg, borderTop: `1.5px solid ${accent}55`,
-              padding: '24px 20px calc(24px + var(--sa-bottom))',
-              display: 'flex', flexDirection: 'column', gap: 14,
-              maxHeight: '92dvh', overflowY: 'auto',
-            }}
-          >
-            <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>
-              {tr('L’Encrier', 'The Inkwell')}
-            </div>
+    <PleinePage visible={visible} titre={titre} fermer={tr('Plus tard', 'Later')} onFermer={onFermer} droite={<span>{tr('L’Encrier', 'The Inkwell')}</span>}>
+      <Titre niveau={2}>{titre}</Titre>
+      <p style={{ ...phrase, fontSize: 20, margin: '16px 0 0' }}>{corps}</p>
 
-            <div
-              className="font-fraunces font-black"
-              style={{ fontSize: 'clamp(1.4rem, 6vw, 1.8rem)', color: encre, lineHeight: 1.15 }}
-            >
-              {titre}
-            </div>
+      {!ferme && (
+        <ul style={{ ...mono, fontSize: 21, lineHeight: 1.1, listStyle: 'none', padding: 0, margin: '22px 0 0', borderTop: '2px solid' }}>
+          {[
+            tr('Voix de l’IA illimitées', 'Unlimited AI voices'),
+            tr('Lectures de dessins illimitées', 'Unlimited drawing readings'),
+            tr('2 illustrations grand format par jour', '2 large-format illustrations a day'),
+          ].map(l => <li key={l} className="ligne-liste" style={{ padding: '9px 0 11px' }}>{l}</li>)}
+        </ul>
+      )}
 
-            <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, lineHeight: 1.5 }}>
-              {corps}
-            </p>
-
-            {motif !== 'plafond_jour' && (
-              <ul style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, lineHeight: 1.9, listStyle: 'none', padding: 0, margin: 0 }}>
-                <li>{tr('· Voix de l’IA illimitées', '· Unlimited AI voices')}</li>
-                <li>{tr('· Lectures de dessins illimitées', '· Unlimited drawing readings')}</li>
-                <li>{tr('· 2 illustrations grand format par jour', '· 2 large-format illustrations a day')}</li>
-              </ul>
-            )}
-
-            {motif !== 'plafond_jour' && (
-              achatsDisponibles() ? (
-                offres.length ? offres.map(o => (
-                  <button
-                    key={o.id}
-                    onClick={() => acheter(o)}
-                    disabled={enCours !== null}
-                    style={{ ...bouton(accent, bg), opacity: enCours !== null ? 0.5 : 1 }}
-                  >
-                    {enCours === o.id
-                      ? tr('En cours…', 'In progress…')
-                      : o.periode === 'an'
-                        ? `${o.prix} · ${tr('par an', 'per year')}`
-                        : `${o.prix} · ${tr('par mois', 'per month')}`}
-                  </button>
-                )) : (
-                  <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6 }}>
-                    {tr('Chargement des offres…', 'Loading offers…')}
-                  </p>
-                )
-              ) : (
-                <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6, lineHeight: 1.6 }}>
-                  {/*
-                    Le repli du web nommait le seul abonnement. Depuis que le
-                    flacon existe, taire l'un des deux revient à annoncer
-                    dans les Règles une chose dont on ne dit jamais où elle
-                    se trouve.
-                  */}
-                  {flaconPossible
-                    ? tr(
-                        'Les flacons et l’abonnement s’ouvrent depuis l’application iPhone ou Android.',
-                        'Flasks and the subscription open from the iPhone or Android app.',
-                      )
-                    : tr(
-                        'L’abonnement s’ouvre depuis l’application iPhone ou Android.',
-                        'The subscription opens from the iPhone or Android app.',
-                      )}
-                </p>
+      {!ferme && !achats && (
+        <p style={{ ...phrase, margin: '20px 0 0' }}>
+          {/* Le repli du web nomme les deux portes : taire l'une reviendrait
+              à annoncer dans les Règles une chose introuvable. */}
+          {flaconPossible
+            ? tr(
+                'Les flacons et l’abonnement s’ouvrent depuis l’application iPhone ou Android.',
+                'Flasks and the subscription open from the iPhone or Android app.',
               )
-            )}
+            : tr(
+                'L’abonnement s’ouvre depuis l’application iPhone ou Android.',
+                'The subscription opens from the iPhone or Android app.',
+              )}
+        </p>
+      )}
+      {!ferme && achats && !offres.length && (
+        <p style={{ ...phrase, margin: '20px 0 0' }}>{tr('Chargement des offres…', 'Loading offers…')}</p>
+      )}
 
-            {/*
-              La seconde porte. Elle vient APRÈS l'abonnement et non avant :
-              l'abonnement est la meilleure affaire pour qui reviendra, et
-              c'est la première chose qu'on propose. Le flacon est là pour
-              celui qui a déjà décidé que non.
-
-              Pas de « ou » entre les deux, pas de comparatif, pas de
-              « meilleure valeur » : deux propositions posées l'une sous
-              l'autre, et le joueur sait compter.
-            */}
-            {flaconPossible && achatsDisponibles() && flacons.length > 0 && (
-              <>
-                <div style={{
-                  ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre,
-                  opacity: 0.5, textAlign: 'center', marginTop: 4,
-                }}>
-                  {tr('Ou remplir l’encrier', 'Or fill the inkwell')}
-                </div>
-                {flacons.map(f => (
-                  <button
-                    key={f.id}
-                    onClick={() => remplir(f)}
-                    disabled={enCours !== null}
-                    style={{ ...bouton('transparent', encre), opacity: enCours !== null ? 0.5 : 1 }}
-                  >
-                    {enCours === f.id
-                      ? tr('En cours…', 'In progress…')
-                      : `${f.images} ${tr('illustrations', 'illustrations')} · ${f.prix}`}
-                  </button>
-                ))}
-                <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, lineHeight: 1.6, textAlign: 'center' }}>
-                  {tr(
-                    'Achat unique, sans reconduction. L’encre ne s’évapore pas.',
-                    'One-time purchase, no renewal. The ink does not evaporate.',
-                  )}
-                </p>
-              </>
-            )}
-
-            {message && (
-              <p style={{ ...mono, fontSize: 14, color: accent, lineHeight: 1.5 }}>{message}</p>
-            )}
-
-            {motif !== 'plafond_jour' && achatsDisponibles() && (
-              <button onClick={rendreSonDu} disabled={enCours !== null} style={bouton('transparent', encre)}>
-                {enCours === 'restaurer'
-                  ? tr('En cours…', 'In progress…')
-                  : tr('Restaurer mes achats', 'Restore purchases')}
-              </button>
-            )}
-
-            <button
-              onClick={onFermer}
-              style={{
-                ...mono, fontSize: 15, color: encre, opacity: 0.6,
-                background: 'none', border: 'none', cursor: 'pointer',
-                padding: '10px 0', minHeight: 44,
-              }}
-            >
-              {tr('Plus tard', 'Later')}
+      {!ferme && achats && offres.length > 0 && (
+        <div style={{ marginTop: 24, display: 'grid', gap: 6 }}>
+          {offres.map(o => (
+            <button key={o.id} type="button" className="btn-primaire w-full" onClick={() => acheter(o)} disabled={enCours !== null}
+              style={{ justifyContent: 'space-between', minHeight: 66 }}>
+              <span style={{ ...rubrique, fontSize: 30 }}>{enCours === o.id ? attente : o.prix}</span>
+              <span>{o.periode === 'an' ? tr('par an', 'per year') : tr('par mois', 'per month')}</span>
             </button>
+          ))}
+        </div>
+      )}
 
-            <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, lineHeight: 1.6, textAlign: 'center' }}>
+      {/*
+        La seconde porte vient APRÈS l'abonnement : il est la meilleure
+        affaire pour qui reviendra. Pas de comparatif, pas de « meilleure
+        valeur » : deux propositions, et le joueur sait compter.
+      */}
+      {flaconPossible && achats && flacons.length > 0 && (
+        <>
+          <h3 style={{ ...rubrique, margin: '28px 0 8px' }}>{tr('Ou un flacon', 'Or a flask')}</h3>
+          {flacons.map(f => (
+            <button key={f.id} type="button" className="btn-second" onClick={() => remplir(f)} disabled={enCours !== null}>
+              <span>{enCours === f.id ? attente : `${f.images} illustrations`}</span>
+              <span>{f.prix}</span>
+            </button>
+          ))}
+          <p style={{ ...phrase, margin: '6px 0 0' }}>
+            {tr('Achat unique, sans reconduction. L’encre ne s’évapore pas.', 'One-time purchase, no renewal. The ink does not evaporate.')}
+          </p>
+        </>
+      )}
+
+      {message && <p role="status" style={{ ...phrase, fontSize: 20, margin: '18px 0 0' }}>{message}</p>}
+
+      {!ferme && achats && (
+        <button type="button" className="btn-second" onClick={rendreSonDu} disabled={enCours !== null} style={{ marginTop: 22 }}>
+          {enCours === 'restaurer' ? attente : tr('Restaurer mes achats', 'Restore purchases')}
+        </button>
+      )}
+
+      <div style={{ ...phrase, fontStyle: 'normal', fontSize: 15.5, lineHeight: 1.4, margin: '22px 0 26px', display: 'grid', gap: 10 }}>
+        <p style={{ margin: 0 }}>
+          {tr(
+            'Le jeu reste entier sans abonnement : écrire à plusieurs, dessiner, publier en galerie ne demandent rien.',
+            'The game stays whole without a subscription: writing together, drawing and publishing to the gallery ask for nothing.',
+          )}
+        </p>
+        {!ferme && (
+          <>
+            <p style={{ margin: 0 }}>
               {tr(
-                'Le jeu reste entier sans abonnement : écrire à plusieurs, dessiner, publier en galerie ne demandent rien.',
-                'The game stays whole without a subscription: writing together, drawing and publishing to the gallery ask for nothing.',
+                'Abonnement reconductible. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte.',
+                'Auto-renewing subscription. It renews unless cancelled at least 24 h before the end of the current period, from your account settings.',
               )}
             </p>
+            {/*
+              Trois liens et non deux. L'EULA d'Apple est une licence
+              LOGICIELLE — celle que la guideline 3.1.2 attend auprès d'un
+              abonnement. Elle ne dit rien du contenu, et c'est la 1.2 qui
+              exige l'autre texte : les deux sont nécessaires.
+            */}
+            <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '12px 18px' }}>
+              <a href="/conditions" style={lien}>{tr('Conditions d’utilisation', 'Terms of use')}</a>
+              <a href={EULA} target="_blank" rel="noreferrer" style={lien}>{tr('Licence', 'Licence')}</a>
+              <a href="/privacy" style={lien}>{tr('Confidentialité', 'Privacy')}</a>
+            </p>
+          </>
+        )}
+      </div>
 
-            {motif !== 'plafond_jour' && (
-              <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.4, lineHeight: 1.7, textAlign: 'center' }}>
-                {tr(
-                  'Abonnement reconductible. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte. ',
-                  'Auto-renewing subscription. It renews unless cancelled at least 24 h before the end of the current period, from your account settings. ',
-                )}
-                {/*
-                  Trois liens et non deux. L'EULA d'Apple est une licence
-                  LOGICIELLE — c'est elle que la guideline 3.1.2 attend
-                  auprès d'un abonnement. Elle ne dit rien du contenu, et
-                  c'est la 1.2 qui exige l'autre texte. Les deux sont
-                  nécessaires et ne se remplacent pas.
-                */}
-                <a href="/conditions" style={{ color: accent, textDecoration: 'underline' }}>
-                  {tr('Conditions d’utilisation', 'Terms of use')}
-                </a>
-                {' · '}
-                <a href={EULA} target="_blank" rel="noreferrer" style={{ color: accent, textDecoration: 'underline' }}>
-                  {tr('Licence', 'Licence')}
-                </a>
-                {' · '}
-                <a href="/privacy" style={{ color: accent, textDecoration: 'underline' }}>
-                  {tr('Confidentialité', 'Privacy')}
-                </a>
-              </p>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      <BarreAction>
+        <Action onClick={onFermer}>{tr('Plus tard', 'Later')}</Action>
+      </BarreAction>
+    </PleinePage>
   )
 }

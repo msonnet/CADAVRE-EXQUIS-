@@ -4,6 +4,7 @@ import { tr } from '../../i18n'
 import { OUTILS, type OutilId } from '../../lib/trait/outils'
 import { dessinerTrait, verser, type PointTrait } from '../../lib/trait/rendu'
 import type { ReglageOutil } from '../../hooks/useStudio'
+import { rubrique } from '../../lib/typo'
 import { nomOutil } from './Trousse'
 
 /**
@@ -54,22 +55,19 @@ export default function ReglagesOutil({ id, reglage, fond, papierClair, onChange
       <motion.div onClick={onFermer} exit={{ pointerEvents: 'none' }} style={{ position: 'fixed', inset: 0, zIndex: 40 }} aria-hidden />
       <motion.div
         role="dialog" aria-label={tr(`Réglages — ${nomOutil(id)}`, `Settings — ${nomOutil(id)}`)}
-        initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, pointerEvents: 'none' }}
+        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10, pointerEvents: 'none' }}
         transition={{ duration: 0.18 }}
         style={{
-          position: 'absolute', left: 12, right: 12, bottom: 'calc(100% + 12px)', zIndex: 41, margin: '0 auto', maxWidth: 320,
-          background: '#fdfbf7', borderRadius: 22, padding: '14px 18px 16px',
-          boxShadow: '0 16px 40px rgba(40,28,16,0.22), 0 2px 8px rgba(40,28,16,0.1)',
-          fontFamily: "'Raleway', sans-serif", color: '#2a241d',
+          position: 'absolute', left: 'calc(-1 * var(--marge))', right: 'calc(-1 * var(--marge))', bottom: '100%', zIndex: 41,
+          background: 'var(--reve-bg)', color: 'var(--reve-ink)', borderTop: '5px solid var(--reve-ink)', padding: '4px var(--marge) 16px',
+          fontFamily: "'League Gothic', sans-serif",
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.01em' }}>{nomOutil(id)}</span>
-          <button type="button" onClick={onFermer} style={{ border: 'none', background: 'none', fontSize: 12, fontWeight: 700, letterSpacing: '0.01em', color: '#6d6558', cursor: 'pointer', padding: '6px 2px' }}>
-            {tr('OK', 'Done')}
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ ...rubrique, fontSize: 26 }}>{nomOutil(id)}</span>
+          <button type="button" className="geste" onClick={onFermer}>{tr('OK', 'Done')}</button>
         </div>
-        <canvas ref={apercu} aria-hidden style={{ width: 280, maxWidth: '100%', height: 92, display: 'block', margin: '0 auto 10px', borderRadius: 10, boxShadow: 'inset 0 0 0 1px rgba(40,28,16,0.08)' }} />
+        <canvas ref={apercu} aria-hidden style={{ width: 280, maxWidth: '100%', height: 92, display: 'block', margin: '0 0 10px', border: '2px solid var(--reve-ink)' }} />
         <Curseur
           libelle={tr('Épaisseur', 'Width')} valeur={`${reglage.taille.toFixed(reglage.taille < 10 ? 1 : 0)} px`}
           min={o.taille.min} max={o.taille.max} pas={0.25} v={reglage.taille}
@@ -90,13 +88,13 @@ export default function ReglagesOutil({ id, reglage, fond, papierClair, onChange
 function Curseur({ libelle, valeur, min, max, pas, v, onChange }: { libelle: string; valeur: string; min: number; max: number; pas: number; v: number; onChange: (v: number) => void }) {
   return (
     <label style={{ display: 'block', marginTop: 8 }}>
-      <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, letterSpacing: '0.01em', color: '#6d6558' }}>
-        <span>{libelle}</span><span style={{ letterSpacing: '0.01em', fontVariantNumeric: 'tabular-nums' }}>{valeur}</span>
+      <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 17 }}>
+        <span>{libelle}</span><span>{valeur}</span>
       </span>
       <input
         type="range" min={min} max={max} step={pas} value={v}
         onChange={e => onChange(Number(e.target.value))}
-        style={{ width: '100%', height: 32, accentColor: '#2a241d', cursor: 'pointer' }}
+        className="curseur"
       />
     </label>
   )

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import TutorielCoach from '../components/TutorielCoach'
 import { useTutoriel, TUTORIEL_TOTAL, T_JEU_1, T_JEU_IA, T_JEU_2 } from '../hooks/useTutoriel'
@@ -17,17 +17,22 @@ import type { ConfigPartie, Case, Poeme, Visibilite } from '../types'
 import { useAmbiance } from '../hooks/useAmbiance'
 import { useSound } from '../hooks/useSound'
 import { useClavierOuvert } from '../hooks/useClavierOuvert'
-import { Decor, useReve } from '../reve'
-import { mono } from '../lib/typo'
+import AppelDeMain from '../components/AppelDeMain'
+import QuestionBande from '../components/QuestionBande'
+import { useReve, useCahier, estDeNuit, gravure } from '../reve'
+import { mono, phrase } from '../lib/typo'
+import { consigneAffichee, corpsDuChamp } from '../lib/consigneAffichee'
+import { corpsDuTitre } from '../lib/titre'
 import { CLAVIER_FRAGMENT } from '../lib/clavier'
 import { tr, langueActuelle } from '../i18n'
 import { buildSequence, type Participant } from '../lib/sequence'
-import { nomDeMain, corpsDuNom } from '../lib/table'
+import { nomDeMain } from '../lib/table'
 import { puiserReserve } from '../lib/reserveVoix'
-import { libelleReserve, libelleMorceaux } from '../lib/attribution'
+import { libelleReserve } from '../lib/attribution'
 import { zoneVivante } from '../lib/a11y'
-import { resteDuPli, COURBE_DEPLI } from '../lib/pli'
-import { Feuillet, Bande, EchoDuPli, FaceFermee } from '../components/Papier'
+import { resteDuPli } from '../lib/pli'
+import { Feuillet, Bande, EchoDuPli, TeteDuFeuillet, JambesDuFeuillet } from '../components/Papier'
+import { Action, BarreAction, EnTete } from '../components/Interface'
 import Rabat from '../components/Rabat'
 
 // ─── Types internes ──────────────────────────────────────────────────────────
@@ -59,7 +64,7 @@ const DUREE_HYPNOTIQUE = 30
 const RIDEAU_SOLO = 1100
 
 /**
- * Le délai (s) avant que « C'EST À MOI → » ne paraisse sur l'écran de
+ * Le délai (s) avant que « C'est moi » ne paraisse sur l'écran de
  * passage, et avant qu'il ne puisse se presser. Il était pressable dès le
  * montage, à opacité nulle : un joueur qui tapait pour abréger un rabat que
  * l'horloge venait de finir touchait le bouton invisible, et la main qui
@@ -67,14 +72,6 @@ const RIDEAU_SOLO = 1100
  * pas encore ne doit rien faire.
  */
 const APPARITION_PASSAGE = 0.7
-
-function toRomain(n: number): string {
-  const map: [number, string][] = [
-    [1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
-    [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I'],
-  ]
-  return map.reduce((r, [v, s]) => { while (n >= v) { r += s; n -= v } return r }, '')
-}
 
 // ~36 % des vers libres s'ouvrent autrement que par un article — conjonctions,
 // infinitif, gérondif — pour briser la succession « le… la… un… ».
@@ -92,66 +89,6 @@ function ouvertureAleatoire(consigneBase: string): string {
   if (r < 0.30) return "un vers de 3 à 6 mots — commence par un verbe à l'infinitif (brûler, attendre, traverser, descendre) suivi d'une image physique et inattendue"
   if (r < 0.36) return 'un vers de 3 à 6 mots — commence par un gérondif (en tombant, en glissant, en brûlant) suivi d\'une image physique et inattendue'
   return consigneBase
-}
-
-// Exemples concrets pour chaque type — montrés toujours, en taille lisible.
-const TYPE_EXAMPLE_FR: Partial<Record<string, string>> = {
-  'nom':             "« la pluie » · « un silence » · « l'abîme »",
-  'verbe':           "« brûle » · « disparaît » · « se tait »",
-  'adjectif':        "« immobile » · « nocturne » · « étrange »",
-  'adverbe':         "« doucement » · « en silence » · « à jamais »",
-  'groupe-nominal':  "« le cadavre » · « une ombre » · « la pluie »",
-  'groupe-nominal-riche': "« l'ombre portée » · « un souffle perdu » · « la nuit sans fond »",
-  'groupe-verbal':   "« traverse la nuit » · « brûle en silence » · « efface les traces »",
-  'proposition':     "« Où vont les ombres ? » · « Que reste-t-il encore ? »",
-}
-const TYPE_EXAMPLE_EN: Partial<Record<string, string>> = {
-  'nom':             '"the rain" · "a silence" · "the abyss"',
-  'verbe':           '"burns" · "vanishes" · "falls silent"',
-  'adjectif':        '"motionless" · "nocturnal" · "strange"',
-  'adverbe':         '"softly" · "in silence" · "forever"',
-  'groupe-nominal':  '"the corpse" · "a shadow" · "the rain"',
-  'groupe-nominal-riche': '"the cast shadow" · "a lost breath" · "a bottomless night"',
-  'groupe-verbal':   '"crosses the night" · "burns in silence" · "erases the traces"',
-  'proposition':     '"Where do shadows go?" · "What remains of us?"',
-}
-const TYPE_EXAMPLE: Partial<Record<string, string>> =
-  langueActuelle() === 'en' ? TYPE_EXAMPLE_EN : TYPE_EXAMPLE_FR
-
-/**
- * Certaines consignes embarquent leurs exemples (« adjectif seul — ex :
- * 'exquis', 'nocturne' ») : utile pour l'IA, mais à l'écran cela doublonne
- * avec la ligne TYPE_EXAMPLE. On sépare : le titre reste court, et les
- * exemples inline (plus précis, propres à la case) remplacent les génériques.
- */
-function separerConsigne(consigne: string): { titre: string; exemples: string | null } {
-  const m = consigne.match(/^(.*?)\s*—\s*ex\s*:\s*(.+)$/i)
-  if (!m) return { titre: consigne, exemples: null }
-  const fr = langueActuelle() === 'fr'
-  const exemples = m[2]
-    .split(/\s*,\s*/)
-    .map(e => {
-      const nu = e.trim().replace(/^['"«]+|['"»]+$/g, '')
-      return fr ? `« ${nu} »` : `"${nu}"`
-    })
-    .join(' · ')
-  return { titre: m[1], exemples }
-}
-
-function renderConsigneTitre(consigne: string, accent: string): React.ReactNode {
-  const idx = consigne.indexOf(' ')
-  if (idx === -1) {
-    const cap = consigne.charAt(0).toUpperCase() + consigne.slice(1)
-    return <span style={{ color: accent }}>{cap}</span>
-  }
-  const article = consigne.slice(0, idx + 1)
-  const keyword = consigne.slice(idx + 1)
-  return (
-    <>
-      {article.charAt(0).toUpperCase() + article.slice(1)}
-      <span style={{ color: accent }}>{keyword}</span>
-    </>
-  )
 }
 
 function lireBrouillon(): BrouillonActuel | null {
@@ -261,55 +198,6 @@ function getContexteVisible(cases: Case[], visibilite: Visibilite): string | nul
   return resteDuPli(cases[cases.length - 1].texte, visibilite)
 }
 
-/**
- * La consigne, en rubrique.
- *
- * Elle était le héros de l'écran — « Article · nom » en Bodoni de 2,4 rem —
- * au-dessus d'un écho de 17 px : l'étiquette grammaticale écrasait la seule
- * trace des autres mains. Elle descend en petites capitales, sur la bande,
- * comme la fonction qu'on inscrivait en marge du papier plié ; ses exemples
- * restent en italique lisible, pour qui joue sa première partie.
- *
- * Le vers libre porte sa précision après un tiret (« un vers de 3 à 6 mots —
- * une image physique et inattendue ») : en capitales, les deux tirets se
- * seraient confondus avec ceux de la rubrique. La précision rejoint donc la
- * ligne d'exemples.
- */
-function scinderRubrique(titre: string): { rubrique: string; precision: string | null } {
-  const m = titre.match(/^(.*?)\s+—\s+(.+)$/)
-  return m ? { rubrique: m[1], precision: m[2] } : { rubrique: titre, precision: null }
-}
-
-/**
- * Où l'on en est : un volet par case, plein quand il est scellé. « Acte II »
- * tout seul ne disait pas la longueur du chemin ; le compte reste écrit pour
- * l'oreille et pour l'œil qui le cherche.
- */
-function Marche({ acte, total, libelle, accent, encre }: { acte: number; total: number; libelle: string; accent: string; encre: string }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-      <span style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre }}>{libelle}</span>
-      <span aria-hidden style={{ display: 'flex', gap: 3 }}>
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} style={{
-            width: total > 7 ? 10 : 18, height: 4, borderRadius: 1,
-            background: i <= acte ? accent : encre, opacity: i < acte ? 1 : i === acte ? 0.55 : 0.18,
-          }} />
-        ))}
-      </span>
-    </div>
-  )
-}
-
-function HautParleur({ muet }: { muet: boolean }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: muet ? 0.6 : 1 }}>
-      <path d="M3.5 8.5v5h3.2l4.3 3.6V4.9L6.7 8.5z" fill="currentColor" />
-      {muet ? <path d="M14.5 8.7l4.6 4.6M19.1 8.7l-4.6 4.6" /> : <path d="M14.3 8.2a4 4 0 0 1 0 5.6M16.8 6a7 7 0 0 1 0 10" />}
-    </svg>
-  )
-}
-
 // ─── Composant ───────────────────────────────────────────────────────────────
 
 export default function Jeu() {
@@ -384,7 +272,7 @@ export default function Jeu() {
   const [iaAttendValidation, setIaAttendValidation] = useState(false)
   const [tempsRestant, setTempsRestant] = useState<number | null>(null)
   const [attendPassage, setAttendPassage] = useState(false)
-  // Vrai quand « C'EST À MOI → » est paru — voir APPARITION_PASSAGE.
+  // Vrai quand « C'est moi » est paru — voir APPARITION_PASSAGE.
   const [passagePret, setPassagePret] = useState(false)
   const [confirmAbandon, setConfirmAbandon] = useState(false)
   const [sealing, setSealing] = useState(false)
@@ -516,8 +404,9 @@ export default function Jeu() {
   // En solo, le rideau reste — la respiration entre les actes fait partie du
   // rythme — mais il se lève de lui-même. À plusieurs, il attend toujours le
   // geste : c'est lui qui garantit qu'on ne voit pas la case du voisin.
-  useEffect(() => {
-    setSealing(false)
+  // Avant l'affichage : sinon la case de la main suivante se voit une image
+  // avant l'écran de passage.
+  useLayoutEffect(() => {
     if (participantActuel?.type !== 'humain') return
     setAttendPassage(true)
     if (multiJoueurs) return
@@ -742,6 +631,10 @@ export default function Jeu() {
     })
     setInputValue('')
     setErreur(null)
+    // Avec le changement de case, et non après lui : la case suivante monte
+    // son propre rabat, qui se croirait déjà plié — et, sous mouvement réduit,
+    // la déposerait vide.
+    setSealing(false)
     setCaseIndex(nextIndex)
   }
 
@@ -755,6 +648,7 @@ export default function Jeu() {
   }
 
   function vraimentSoumettre() {
+    if (!inputValue.trim()) return
     const joueurNum = participantActuel?.type === 'humain' ? participantActuel.num : undefined
     pousserCase(inputValue.trim(), joueurNum)
   }
@@ -794,9 +688,8 @@ export default function Jeu() {
   // « elle dépose son fragment » sous « Le cartographe » : le pronom
   // s'accordait au mot « voix », le joueur lisait le nom juste au-dessus.
   const pronomsVoix = pronomsDeVoix(voixActuelle, langueActuelle())
-  // En chiffres arabes pour l'oreille : un lecteur d'écran lit « V » comme
-  // une lettre, et l'acte n'est plus un nombre.
-  const acteParle = tr(`Acte ${caseIndex + 1} sur ${total}.`, `Act ${caseIndex + 1} of ${total}.`)
+  const rang = tr(`Morceau ${caseIndex + 1} sur ${total}`, `Piece ${caseIndex + 1} of ${total}`)
+  const acteParle = `${rang}.`
 
   /*
     Ce qu'un lecteur d'écran entend quand le tour change.
@@ -817,7 +710,7 @@ export default function Jeu() {
     ? tr('Le poème se referme.', 'The poem is closing.')
     : participantActuel?.type === 'ia'
       ? iaTexteRevele !== null
-        ? `${nomVoixActuelle} ${tr('a déposé son fragment.', `has laid down ${pronomsVoix.possessif} fragment.`)}${iaFallbackRevele ? ` ${libelleReserve(iaReserveDe).toLowerCase()}.` : ''}`
+        ? `${nomVoixActuelle} ${tr('a déposé son morceau.', `has laid down ${pronomsVoix.possessif} part.`)}${iaFallbackRevele ? ` ${libelleReserve(iaReserveDe)}.` : ''}`
         : `${acteParle} ${nomVoixActuelle} ${tr('écrit.', 'writes.')}`
       : attendPassage
         ? multiJoueurs
@@ -826,146 +719,104 @@ export default function Jeu() {
         : `${acteParle} ${multiJoueurs ? tr(`À ${appelMain} d'écrire.`, `${appelMain}'s turn to write.`) : tr("À toi d'écrire.", 'Your turn to write.')}`
   const zoneAnnonce = <p className="sr-only" {...zoneVivante}>{annonce}</p>
 
-  const sc = seance?.colorSchema
-  const accent = sc?.hex ?? '#b22c20'
-  const encre = sc?.encre ?? '#0f0805'
-  const bg = seance?.ambiance.bg ?? '#f0e4cc'
+  const encre = seance?.colorSchema.encre ?? '#0b0a08'
+  const papier = seance?.ambiance.bg ?? '#e8602c'
+  const nuit = seance ? estDeNuit(seance.ambiance.id) : false
+  const tourDeVoix = participantActuel?.type === 'ia' && (iaChargement || iaTexteRevele !== null)
+  const passage = attendPassage && participantActuel?.type === 'humain'
+  // Chaque écran du tour a son papier : on voit que la feuille a changé de
+  // main avant d'avoir lu un mot.
+  useCahier(cases.length >= total ? null : passage && multiJoueurs ? 'passage' : tourDeVoix ? 'voix' : null)
 
-  // Écran de fin / transition
+  // L'en-tête de tous les écrans du tour : sortir, le son, où l'on en est.
+  const entete = (
+    <>
+      <EnTete
+        retour={tr('Abandonner', 'Abandon')}
+        libelle={tr('Abandonner la partie', 'Abandon the game')}
+        onRetour={() => setConfirmAbandon(true)}
+        avance={(caseIndex + 1) / total}
+      >
+        <button
+          type="button" onClick={toggleMute} aria-pressed={!muted} className="entete-retour" style={{ padding: '6px 10px' }}
+          aria-label={muted ? tr('Remettre le son', 'Turn sound on') : tr('Couper le son', 'Turn sound off')}
+        >
+          {muted ? tr('Remettre le son', 'Sound on') : tr('Couper le son', 'Sound off')}
+        </button>
+        <span aria-hidden>{rang}</span>
+      </EnTete>
+      {confirmAbandon && (
+        <QuestionBande
+          libelle={tr('Abandonner la partie', 'Abandon the game')}
+          question={tr('Abandonner la partie\u202f? Les morceaux déjà écrits seront perdus.', 'Abandon the game? The parts already written will be lost.')}
+          partir={tr('Abandonner', 'Abandon')} rester={tr('Continuer', 'Keep playing')}
+          onPartir={abandonner} onRester={() => setConfirmAbandon(false)}
+        />
+      )}
+    </>
+  )
+
+  // Le poème est complet : le temps de l'enregistrer, et la fin s'ouvre.
   if (!defActuelle || cases.length >= total) {
     return (
-      <PageTransition className="page-carnet flex flex-col items-center justify-center min-h-dvh">
+      <PageTransition className="page-carnet flex flex-col justify-center min-h-dvh">
         {zoneAnnonce}
-        <motion.span
-          className="text-or text-3xl"
-          animate={{ opacity: [0.3, 1, 0.3] }}
-          transition={{ duration: 1.8, repeat: Infinity }}
-        >
-          ✦
-        </motion.span>
-        <p className="text-encre mt-4" style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19 }}>
-          {tr('Le poème se referme…', 'The poem is closing…')}
+        <p className="titre-page" aria-hidden style={{ fontSize: corpsDuTitre(tr('Le poème se referme', 'The poem is closing'), 74) }}>
+          {tr('Le poème se referme', 'The poem is closing')}
         </p>
       </PageTransition>
     )
   }
 
-  // Écran de passage avant chaque tour humain
-  if (attendPassage && participantActuel?.type === 'humain') {
+  // ── Le passage : la feuille change de main ─────────────────────────────────
+  if (passage) {
     return (
-      <PageTransition className="page-carnet flex flex-col items-center justify-center min-h-dvh safe-top safe-bottom">
+      <PageTransition key="passage" className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
         {zoneAnnonce}
-        {multiJoueurs ? (
-          <>
+        {entete}
+        <div aria-hidden style={{ position: 'relative', zIndex: 0, flex: '1 1 0', minHeight: 320 }}>
+          {multiJoueurs ? (
+            <AppelDeMain nom={appelMain} />
+          ) : (
+            // Seul : rien à toucher. Le chiffre se lit, et le morceau s'ouvre.
             <motion.p
-              style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 21, color: encre, marginBottom: 20 }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.15 }}
-            >
-              {tr('Passe le téléphone à', 'Pass the phone to')}
-            </motion.p>
-            {/* La feuille qu'on se passe, avec le nom de la main qui la
-                reçoit. Une tranche par case scellée, et la face ne dit que
-                leur nombre — jamais un mot de ce qui est dessous.
-                Le prénom quand la table l'a donné : « Joueur 2 », personne
-                autour de la table ne savait plus qui c'était. Le trait
-                d'union ASCII n'a pas de dessin dans la Bodoni auto-hébergée
-                (« Marie-Christine » s'affichait « Marie Christine ») ; le
-                trait d'union typographique, lui, en a un. */}
-            <motion.div
-              initial={reduit ? false : { opacity: 0, y: 14 }}
+              initial={reduit ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25, duration: 0.5, ease: COURBE_DEPLI }}
-              style={{ width: 'min(320px, 100%)' }}
+              transition={{ duration: 0.3 }}
+              style={{ ...mono, margin: 0, position: 'absolute', inset: '0 0 0 -6px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}
             >
-              <FaceFermee tranches={cases.length} accent={accent} encre={encre}>
-                <div style={{ minHeight: 190, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-                  <p style={{
-                    fontFamily: "'Bodoni Moda', serif", fontWeight: 900, color: encre,
-                    // Un prénom est plus long qu'un numéro : il se réduit
-                    // avec sa longueur, et tient dans la feuille à 320 points.
-                    fontSize: nomMainActuelle ? `min(${corpsDuNom(nomMainActuelle)}, 3.4rem)` : 'clamp(2.6rem, 12vw, 3.4rem)',
-                    lineHeight: 1, letterSpacing: '-0.02em',
-                    textAlign: 'center', maxWidth: '100%', overflowWrap: 'anywhere', textWrap: 'balance',
-                  }}>
-                    {appelMain.replace(/-/g, '\u2010')}
-                  </p>
-                  <p style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)', textAlign: 'center', lineHeight: 1.5 }}>
-                    {cases.length === 0
-                      ? tr('Feuillet vierge', 'Blank sheet')
-                      : `${libelleMorceaux(config.structureId, cases.length)} ${tr('sous le pli', 'under the fold')}`}
-                  </p>
-                </div>
-              </FaceFermee>
-            </motion.div>
-          </>
-        ) : (
-          <motion.p
-            className="text-encre"
-            style={{
-              fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
-              fontSize: 'clamp(4rem, 18vw, 7rem)', lineHeight: 0.95, letterSpacing: '-0.02em',
-              textAlign: 'center',
-            }}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            {`${tr('Acte', 'Act')} ${toRomain(caseIndex + 1)}`}
-          </motion.p>
-        )}
-        {multiJoueurs ? (
+              <span style={{ display: 'block', fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 'min(74px, 19vw)', letterSpacing: '-0.045em', lineHeight: 0.9, marginLeft: 6 }}>{tr('À toi', 'Your turn')}</span>
+              <span style={{ display: 'block', fontSize: 'min(400px, 102vw, 50dvh)', lineHeight: 1, letterSpacing: '-0.04em', margin: '-0.02em 0 0.01em' }}>{caseIndex + 1}</span>
+              <span style={{ display: 'block', fontSize: 'min(38px, 10vw)', lineHeight: 1, marginLeft: 6 }}>{tr(`sur ${total}`, `of ${total}`)}</span>
+            </motion.p>
+          )}
+        </div>
+        {multiJoueurs && (
           <motion.div
-            className="mt-10"
             initial={reduit ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: reduit ? 0 : APPARITION_PASSAGE }}
-            whileTap={{ scale: 0.97 }}
             // Sans prise tant qu'il n'est pas paru : le toucher passe à la
-            // page, qui n'en fait rien. Un `disabled` l'aurait grisé.
-            style={{ pointerEvents: passagePret ? undefined : 'none' }}
+            // page, qui n'en fait rien.
+            style={{ position: 'sticky', bottom: 0, zIndex: 12, pointerEvents: passagePret ? undefined : 'none' }}
           >
-            <button
-              onClick={() => { if (passagePret) setAttendPassage(false) }}
-              className="btn-primaire"
-            >
-              {tr("C'est à moi", 'My turn')}
-            </button>
+            <BarreAction style={{ position: 'relative' }}>
+              <Action onClick={() => { if (passagePret) setAttendPassage(false) }}>{tr('C’est moi', 'It’s me')}</Action>
+            </BarreAction>
           </motion.div>
-        ) : (
-          // Solo : rien à taper. Le trait se remplit, et l'acte s'ouvre.
-          <motion.div
-            className="mt-16"
-            style={{ width: 96, height: 1.2, background: 'var(--reve-ink)', opacity: 0.5, transformOrigin: 'left' }}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: RIDEAU_SOLO / 1000, ease: 'linear' }}
-            aria-hidden
-          />
         )}
       </PageTransition>
     )
   }
 
-  const hintQuestion =
-    defActuelle?.type === 'proposition' &&
-    inputValue.length > 0 &&
-    !inputValue.includes('?')
-
-  const acteLabel = `${tr('Acte', 'Act')} ${toRomain(caseIndex + 1)} / ${toRomain(total)}`
-  // Une seule série d'exemples : ceux de la consigne (spécifiques à la case)
-  // quand elle en contient, sinon les génériques du type.
-  const { titre: consigneTitre, exemples: exemplesInline } = separerConsigne(defActuelle?.consigne ?? '')
-  const example  = exemplesInline ?? TYPE_EXAMPLE[defActuelle?.type ?? ''] ?? null
-  const { rubrique, precision } = scinderRubrique(consigneTitre)
-  const precisionLigne = example ?? precision
+  const consigne = consigneAffichee(defActuelle.consigne, defActuelle.type)
+  const hintQuestion = defActuelle.type === 'proposition' && inputValue.length > 0 && !inputValue.includes('?')
   // Ce que la bande laissera dépasser une fois rabattue — lu au moment même
   // du rabat, sur le texte qu'on scelle.
   const resteScelle = sealing ? resteDuPli(inputValue, config.visibilite) : null
 
-  // ── IA screen ──────────────────────────────────────────────────────────────
-  if (participantActuel?.type === 'ia' && (iaChargement || iaTexteRevele !== null)) {
+  // ── Le tour d'une voix ─────────────────────────────────────────────────────
+  if (tourDeVoix) {
     // Abrège la pause de révélation (jamais l'attente réseau, ni le passage
     // manuel de la découverte, qui a son propre bouton).
     const tapAbrege = !iaAttendValidation && iaTexteRevele !== null && !!iaAvancePendingRef.current
@@ -976,373 +827,222 @@ export default function Jeu() {
       iaAvancePendingRef.current = null
       poursuivre()
     }
+    const guide = tutActif && tutEtape === T_JEU_IA
     return (
-      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+      <PageTransition key={`voix-${caseIndex}`} className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
         {zoneAnnonce}
-        <Decor variant="jeu-ia" />
+        {entete}
         <div
-          style={{ position: 'relative', zIndex: 10, cursor: tapAbrege ? 'pointer' : 'default' }}
-          className="flex flex-col flex-1"
+          style={{ position: 'relative', flex: '1 1 0', minHeight: 420, display: 'flex', flexDirection: 'column', cursor: tapAbrege ? 'pointer' : 'default' }}
           onClick={tapAbrege ? abreger : undefined}
         >
-          <div className="entete" style={{ justifyContent: 'center' }}>
-            <Marche acte={caseIndex} total={total} libelle={acteLabel} accent={accent} encre={encre} />
-          </div>
-
-          <div className="flex flex-col items-center flex-1 text-center justify-center">
-            {/* La voix se nomme pendant qu'elle écrit.
-                L'écran disait « La voix parle… » : anonyme, alors que le nom
-                est connu du client depuis le tirage des voix, et n'apparaissait
-                qu'après la partie dans les coutures. C'est ici que le joueur
-                apprend à reconnaître le fossoyeur ou l'apiculteur — d'autant
-                plus en mode aveugle, où le nom est la seule chose qu'il voit
-                du tour de l'IA.
-
-                Depuis le 31 décembre la feuille est là aussi : c'est elle
-                qu'on a passée à la voix, avec ses plis. L'écran n'était que
-                du texte flottant, trois lignes l'une sous l'autre, dont deux
-                se chevauchaient en bas. Sa hauteur est fixe : ce qui change
-                entre « écrit » et « scellé » ne déplace rien. */}
-            <motion.div
-              initial={reduit ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
-              style={{ width: 'min(320px, 100%)' }}
-            >
-              <FaceFermee tranches={cases.length} accent={accent} encre={encre}>
-                <div style={{ minHeight: 200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  {/* Le focus s'y pose dès l'attente : le bouton « Toucher
-                      pour continuer » n'existe qu'une fois le fragment
-                      révélé, et pendant l'appel au réseau — jusqu'à douze
-                      secondes — le focus tombait sur BODY. On ne le prend
-                      qu'à BODY : le bouton, lui, le reprend en apparaissant. */}
-                  <div
-                    ref={el => {
-                      if (el && (!document.activeElement || document.activeElement === document.body)) el.focus({ preventScroll: true })
-                    }}
-                    tabIndex={-1}
-                    style={{
-                      fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
-                      fontSize: 'clamp(1.9rem, 8.6vw, 2.5rem)', color: encre,
-                      lineHeight: 1.08, letterSpacing: '-0.01em',
-                      textWrap: 'balance', outline: 'none',
-                    }}
-                  >
-                    {nomVoixActuelle}
-                  </div>
-                  <div style={{
-                    fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                    fontSize: 19, lineHeight: 1.45, color: encre, marginTop: 10, minHeight: 56,
-                  }}>
-                    {iaChargement ? (
-                      <>{tr('écrit', 'writes')}<motion.span
-                        animate={{ opacity: [1, 0, 1] }}
-                        transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
-                      >…</motion.span></>
-                    ) : (
-                      <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
-                        {tr('a déposé son fragment.', `has laid down ${pronomsVoix.possessif} fragment.`)}<br />{tr('Il reste sous le pli.', 'It stays under the fold.')}
-                      </motion.span>
-                    )}
-                  </div>
-                  {!iaChargement && iaFallbackRevele && (
-                    <div style={{
-                      ...mono, fontSize: 14, color: encre, opacity: 0.75, marginTop: 8,
-                      // « Réserve du souffleur de verre » se replie plutôt que
-                      // de sortir d'un écran étroit.
-                      textAlign: 'center', textWrap: 'balance',
-                    }}>
-                      {libelleReserve(iaReserveDe)}
-                    </div>
-                  )}
-                </div>
-              </FaceFermee>
-            </motion.div>
-          </div>
-
-          {/* Bouton de passage manuel (découverte hors coach tutoriel) */}
-          {iaAttendValidation && !(tutActif && tutEtape === T_JEU_IA) && (
-            <motion.div
-              className="pb-3"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.4 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <button
-                onClick={() => {
-                  if (iaAvancePendingRef.current) {
-                    iaAvancePendingRef.current()
-                    iaAvancePendingRef.current = null
-                  }
-                }}
-                className="btn-primaire w-full"
-              >
-                {apresLaVoix}&nbsp;→
-              </button>
-            </motion.div>
-          )}
-
-          {/* Invite d'abrègement — discrète, seulement quand le tap sert.
-              C'était un texte qui clignotait : au clavier et au lecteur
-              d'écran il n'existait pas, et le focus tombait dans le vide
-              pendant tout le tour de la voix. C'est maintenant la commande
-              qu'il annonçait, au même dessin, et le focus s'y pose. */}
-          <div style={{ minHeight: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 8 }}>
+          {/* La voix se nomme pendant qu'elle écrit : c'est ici qu'on apprend
+              à reconnaître le fossoyeur ou l'apiculteur. Le focus s'y pose
+              dès l'attente — jusqu'à douze secondes sans autre commande. */}
+          <h1
+            className="titre-page"
+            ref={el => {
+              if (el && (!document.activeElement || document.activeElement === document.body)) el.focus({ preventScroll: true })
+            }}
+            tabIndex={-1}
+            style={{ fontSize: corpsDuTitre(nomVoixActuelle, 84), outline: 'none', position: 'relative', zIndex: 1 }}
+          >
+            {nomVoixActuelle}
+          </h1>
+          <p aria-hidden style={{ ...mono, fontSize: 'min(46px, 12vw)', lineHeight: 1, margin: '18px 0 0', position: 'relative', zIndex: 1 }}>
+            {iaChargement ? <>{tr('écrit', 'writes')}<span className="points-attente" /></> : tr('a écrit', 'has written')}
+          </p>
+          <motion.img
+            aria-hidden src={gravure('corps-scarabee')} alt="" draggable={false}
+            initial={reduit ? false : { x: 70, y: -26, opacity: 0, rotate: -8 }}
+            animate={{ x: 0, y: 0, opacity: 1, rotate: -12 }}
+            transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+            style={{ position: 'absolute', right: -18, top: 'min(190px, 27dvh)', width: 'min(290px, 74vw, 38dvh)', maxWidth: 'none' }}
+          />
+          <div style={{ marginTop: 'auto', position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, minHeight: 96, paddingBottom: 6 }}>
+            <div>
+              <p aria-hidden style={{ ...phrase, fontSize: 21, lineHeight: 1.22, margin: 0, width: '6.4em' }}>
+                {tr('Son morceau restera sous le pli.', 'Its piece will stay under the fold.')}
+              </p>
+              {!iaChargement && iaFallbackRevele && (
+                <p style={{ ...mono, fontSize: 15.5, lineHeight: 1.1, margin: '8px 0 0' }}>{libelleReserve(iaReserveDe)}</p>
+              )}
+            </div>
             {tapAbrege && (
-              <motion.button
+              <button
                 type="button"
                 autoFocus
                 onClick={e => { e.stopPropagation(); abreger() }}
-                style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', outlineOffset: -4 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
+                style={{ ...mono, fontSize: 21, lineHeight: 1.1, minHeight: 48, padding: '6px 14px 8px', background: encre, color: papier, border: 'none', cursor: 'pointer' }}
               >
-                {tr('Toucher pour continuer', 'Tap to continue')}
-              </motion.button>
+                {tr('Continuer', 'Continue')}
+              </button>
             )}
           </div>
         </div>
+
+        {/* À la Découverte, c'est le joueur qui tourne la page. */}
+        {iaAttendValidation && !guide && (
+          <BarreAction>
+            <Action
+              corps={44}
+              onClick={() => {
+                iaAvancePendingRef.current?.()
+                iaAvancePendingRef.current = null
+              }}
+            >
+              {apresLaVoix}
+            </Action>
+          </BarreAction>
+        )}
         <TutorielCoach
-          visible={tutActif && tutEtape === T_JEU_IA}
+          visible={guide}
           etape={T_JEU_IA} total={TUTORIEL_TOTAL}
           titre={tr('La voix écrit en secret', 'The voice writes in secret')}
-          corps={tr("Son fragment restera caché jusqu'à la fin — c'est la règle du cadavre exquis.", 'Its fragment stays hidden until the end — that’s the rule of the exquisite corpse.')}
+          corps={tr("Son morceau restera caché jusqu'à la fin : c'est la règle du cadavre exquis.", 'Its piece stays hidden until the end: that’s the rule of the exquisite corpse.')}
           onCompris={() => {
             tutAvancer()
-            if (iaAvancePendingRef.current) {
-              iaAvancePendingRef.current()
-              iaAvancePendingRef.current = null
-            }
+            iaAvancePendingRef.current?.()
+            iaAvancePendingRef.current = null
           }}
-          labelCompris={`${apresLaVoix} →`}
+          labelCompris={apresLaVoix}
           onPasser={tutTerminer}
-          accent={accent} encre={encre} bg={bg}
         />
       </PageTransition>
     )
   }
 
-  // ── Human turn screen ──────────────────────────────────────────────────────
+  // ── La main écrit ──────────────────────────────────────────────────────────
+  const serre = clavierOuvert || tutActif
+  const dernier = caseIndex + 1 >= total
+  const secret = config.visibilite === 'aveugle' || dernier
+    ? tr('Personne ne voit ce que tu écris', 'No one sees what you write')
+    : config.visibilite === 'dernier-mot'
+      ? tr('Seul ton dernier mot dépassera du pli', 'Only your last word will show')
+      : tr('La main suivante lira ce morceau', 'The next hand will read this part')
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+    <PageTransition key="ecrire" className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       {zoneAnnonce}
-      <Decor variant="jeu" />
-      <div style={{ position: 'relative', zIndex: 10, paddingBottom: tutActif ? 230 : 0 }} className="flex flex-col flex-1">
-
-        {/* L'en-tête : sortir à gauche, où l'on en est au milieu, le son à
-            droite. Le son était caché sous le nom de l'ambiance (« Lin
-            écru »), et l'abandon posé sous le bouton « Sceller », là où le
-            pouce passe à chaque tour. */}
-        <div className="entete">
-          <button
-            onClick={() => setConfirmAbandon(true)}
-            aria-label={tr('Abandonner la partie', 'Abandon the game')}
-            className="entete-retour"
-            style={{ minWidth: 44 }}
+      {entete}
+      <motion.div
+        key={caseIndex}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col flex-1"
+      >
+        {/* La feuille est le corps du cadavre : la tête dépasse, les jambes
+            aussi. En haut les bandes rabattues, une par morceau écrit ; sur
+            la dernière, ce qu'elle laisse voir ; dessous, la case, qui se
+            rabat à son tour. */}
+        {seance && <TeteDuFeuillet tete={seance.cadavre.tete} cachee={serre} />}
+        <div style={{ margin: '0 -4px', color: 'var(--reve-ink)' }}>
+          <Feuillet
+            plis={cases.length}
+            levre={contexteVisible ? (
+              <>
+                <div style={{ ...mono, fontSize: 15.5, marginBottom: 5 }}>{tr('Il dépasse du pli', 'Showing under the fold')}</div>
+                <EchoDuPli id="jeu-echo" texte={contexteVisible} visibilite={config.visibilite} />
+              </>
+            ) : null}
           >
-            ✕
-          </button>
-          <Marche acte={caseIndex} total={total} libelle={acteLabel} accent={accent} encre={encre} />
-          <button
-            onClick={toggleMute}
-            aria-label={muted ? tr('Activer le son', 'Turn sound on') : tr('Couper le son', 'Turn sound off')}
-            aria-pressed={!muted}
-            className="entete-retour"
-            style={{ minWidth: 44, padding: '10px 0', display: 'flex', justifyContent: 'flex-end' }}
-          >
-            <HautParleur muet={muted} />
-          </button>
+            <Rabat
+              plie={sealing}
+              reste={resteScelle ? <EchoDuPli texte={resteScelle} visibilite={config.visibilite} /> : null}
+              onRabattu={vraimentSoumettre}
+            >
+              <Bande>
+                {modeHypnotique && tempsRestant !== null && (
+                  <span
+                    role="timer"
+                    aria-label={tr(`${tempsRestant} secondes`, `${tempsRestant} seconds`)}
+                    style={{ ...mono, position: 'absolute', right: 16, top: 12, fontSize: tempsRestant <= 5 ? 66 : 46, lineHeight: 0.9, transition: 'font-size 0.2s' }}
+                  >
+                    {tempsRestant}
+                  </span>
+                )}
+                {/* Le rang, dit pour l'oreille : le champ le cite en description. */}
+                <span id="jeu-acte" className="sr-only">{acteParle}</span>
+                <h1 id="jeu-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, 58, { part: modeHypnotique ? 0.7 : 0.9 }) }}>
+                  {consigne.titre}
+                </h1>
+                {consigne.detail && (
+                  <p id="jeu-exemple" style={{ ...phrase, lineHeight: 1.25, margin: 0, opacity: 0.74 }}>
+                    {consigne.exemples && <span className="sr-only">{tr('par exemple :', 'for example:')} </span>}{consigne.detail}
+                  </p>
+                )}
+                <textarea
+                  ref={el => {
+                    // Le champ grandit avec ce qu'on écrit : jamais de
+                    // défilement dans une case de trois lignes.
+                    if (!el) return
+                    el.style.height = 'auto'
+                    el.style.height = `${el.scrollHeight + 2}px`
+                  }}
+                  className="champ-carnet"
+                  style={{
+                    display: 'block', marginTop: serre ? 6 : 'clamp(8px, 5dvh, 46px)', minHeight: 62, overflow: 'hidden',
+                    fontSize: corpsDuChamp(inputValue), ['--caret' as string]: nuit ? encre : papier,
+                  }}
+                  value={inputValue}
+                  readOnly={sealing}
+                  onChange={(e) => { setInputValue(e.target.value); setErreur(null) }}
+                  onKeyDown={handleKeyDown}
+                  placeholder={tr('Écris ici', 'Write here')}
+                  aria-label={tr('Ta contribution', 'Your contribution')}
+                  // La consigne, et ce qu'on voit de la main d'avant, sont
+                  // lus avec le champ : une main aveugle sait ce qu'on lui
+                  // demande.
+                  aria-describedby={['jeu-acte', ...(contexteVisible ? ['jeu-echo'] : []), 'jeu-consigne', ...(consigne.detail ? ['jeu-exemple'] : [])].join(' ')}
+                  {...CLAVIER_FRAGMENT}
+                  autoFocus
+                  rows={1}
+                />
+                {erreur ? (
+                  <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>
+                ) : (
+                  <p style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: serre ? '12px 0 0' : 'clamp(12px, 3.4dvh, 32px) 0 0', opacity: 0.74 }}>
+                    {hintQuestion ? tr('Une question finit par un point d’interrogation', 'A question ends with a question mark') : secret}
+                  </p>
+                )}
+              </Bande>
+            </Rabat>
+          </Feuillet>
         </div>
-
-        {confirmAbandon && (
-          <motion.div
-            role="alertdialog"
-            aria-label={tr('Abandonner la partie', 'Abandon the game')}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            style={{ marginTop: 8, padding: '14px 0 16px', borderTop: `1px solid ${encre}24`, borderBottom: `1px solid ${encre}24` }}
+        {/* Clavier ouvert, les jambes se retirent : l'action remonte. */}
+        {seance && !serre ? <JambesDuFeuillet jambes={seance.cadavre.jambes} /> : <div style={{ height: 14 }} />}
+        <BarreAction style={clavierOuvert ? { marginTop: 0 } : undefined}>
+          <Action
+            onClick={soumettre}
+            disabled={!inputValue.trim() || sealing}
+            note={dernier ? tr('et ouvrir la feuille', 'and open the sheet') : tr('et passer la feuille', 'and pass the sheet')}
           >
-            <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.4, color: encre, marginBottom: 12 }}>
-              {tr('Abandonner la partie ? Les fragments déjà écrits seront perdus.', 'Abandon the game? The fragments already written will be lost.')}
-            </p>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                onClick={abandonner}
-                style={{ flex: 1, minHeight: 48, padding: '0 8px', background: '#7B0000', color: '#f6e8d4', ...mono, fontWeight: 700, fontSize: 16, border: 'none', cursor: 'pointer', borderRadius: 4 }}
-              >
-                {tr("Confirmer l'abandon", 'Confirm abandon')}
-              </button>
-              <button
-                onClick={() => setConfirmAbandon(false)}
-                style={{ flex: 1, minHeight: 48, padding: '0 8px', background: 'transparent', color: encre, ...mono, fontWeight: 600, fontSize: 16, border: `1px solid ${encre}55`, cursor: 'pointer', borderRadius: 4 }}
-              >
-                {tr('Annuler', 'Cancel')}
-              </button>
-            </div>
-          </motion.div>
-        )}
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={caseIndex}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.35 }}
-            className="flex flex-col flex-1"
-          >
-            {/* Timer */}
-            {modeHypnotique && tempsRestant !== null && (
-              <motion.div
-                className="flex items-center justify-end mt-2 gap-1"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                <motion.span
-                  style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, color: accent }}
-                  animate={tempsRestant <= 5 ? { scale: [1, 1.15, 1] } : {}}
-                  transition={{ duration: 0.5, repeat: tempsRestant <= 5 ? Infinity : 0 }}
-                >
-                  {tempsRestant}
-                </motion.span>
-                <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75 }}>s</span>
-              </motion.div>
-            )}
-
-            {/* ── LE FEUILLET EN COURS ──
-                En haut, les bandes déjà rabattues — une tranche par case
-                scellée. Sur la lèvre du dernier pli, ce qu'il laisse voir,
-                en vedette. Dessous, la bande où l'on écrit, qui se rabat à
-                son tour quand on la scelle. */}
-            <motion.div
-              style={{ marginTop: modeHypnotique ? 6 : 18 }}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25 }}
-            >
-              <Feuillet
-                plis={cases.length}
-                encre={encre}
-                levre={contexteVisible ? (
-                  <>
-                    <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, opacity: 0.75, marginBottom: 8 }}>
-                      {tr('Voix précédente', 'Previous voice')}
-                    </div>
-                    <EchoDuPli id="jeu-echo" texte={contexteVisible} visibilite={config.visibilite} accent={accent} />
-                  </>
-                ) : null}
-              >
-                <Rabat
-                  plie={sealing}
-                  reste={resteScelle ? <EchoDuPli texte={resteScelle} visibilite={config.visibilite} accent={accent} /> : null}
-                  onRabattu={vraimentSoumettre}
-                >
-                  <Bande encre={encre} accent={accent} sousUnPli={cases.length > 0}>
-                    {/* L'acte, dit pour l'oreille : le champ le cite en description. */}
-                    <span id="jeu-acte" className="sr-only">{acteParle}</span>
-                    <div
-                      id="jeu-consigne"
-                      style={{
-                        fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: 22,
-                        color: encre, lineHeight: 1.3, marginBottom: precisionLigne ? 4 : 10,
-                      }}
-                    >
-                      {renderConsigneTitre(rubrique, accent)}
-                    </div>
-                    {precisionLigne && (
-                      <div id="jeu-exemple" style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 17, color: encre, opacity: 0.8, marginBottom: 10, lineHeight: 1.45 }}>
-                        {example && <span className="sr-only">{tr('par exemple :', 'for example:')} </span>}{precisionLigne}
-                      </div>
-                    )}
-                    <textarea
-                      className="champ-carnet champ-bande w-full resize-none"
-                      // La feuille prend la place d'une feuille ; clavier
-                      // ouvert, elle se tasse pour laisser voir le bouton.
-                      style={{ minHeight: clavierOuvert || tutActif ? 96 : 'clamp(110px, 24dvh, 230px)' }}
-                      value={inputValue}
-                      readOnly={sealing}
-                      onChange={(e) => { setInputValue(e.target.value); setErreur(null) }}
-                      onKeyDown={handleKeyDown}
-                      placeholder={tr('Écris ici — toi seul le verras…', 'Write here — only you will see it…')}
-                      aria-label={tr('Ta contribution', 'Your contribution')}
-                      // Le champ ne disait que son nom : « Ta contribution, zone
-                      // de texte ». La consigne vivait au-dessus, isolée — une
-                      // main aveugle ne savait pas ce qu'on lui demandait. Le
-                      // pli s'y ajoute : ce qu'on voit de la main d'avant.
-                      aria-describedby={['jeu-acte', ...(contexteVisible ? ['jeu-echo'] : []), 'jeu-consigne', ...(precisionLigne ? ['jeu-exemple'] : [])].join(' ')}
-                      {...CLAVIER_FRAGMENT}
-                      autoFocus
-                      rows={3}
-                    />
-                  </Bande>
-                </Rabat>
-              </Feuillet>
-              {hintQuestion && (
-                <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, marginTop: 6 }}>
-                  {tr('Les questions se terminent par un ?', 'Questions end with a ?')}
-                </p>
-              )}
-              {erreur && (
-                <p role="alert" style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: accent, marginTop: 6 }}>
-                  {erreur}
-                </p>
-              )}
-            </motion.div>
-
-            {/* L'espaceur se replie quand le clavier iOS est ouvert : le CTA
-                remonte juste sous le champ au lieu d'être masqué. */}
-            {!clavierOuvert && <div style={{ flex: 1 }} />}
-
-            {/* CTA */}
-            <motion.div
-              className="mt-5 mb-3"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <button
-                onClick={soumettre}
-                disabled={!inputValue.trim() || sealing}
-                aria-label={tr('Sceller cette voix et passer à la suivante', 'Seal this voice and move on')}
-                className={`btn-primaire btn-attente w-full${tutActif && (tutEtape === T_JEU_1 || tutEtape === T_JEU_2) && inputValue.trim() ? ' tut-cible' : ''}`}
-                style={{ ['--tut-ring' as string]: accent, ['--tut-glow' as string]: `${accent}8c` }}
-              >
-                {tr('Sceller cette voix', 'Seal this voice')}
-              </button>
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+            {tr('Plier', 'Fold')}
+          </Action>
+        </BarreAction>
+      </motion.div>
       <TutorielCoach
         visible={tutActif && tutEtape === T_JEU_1}
         etape={T_JEU_1} total={TUTORIEL_TOTAL}
         titre={tr("À toi d'écrire", 'Your turn to write')}
-        corps={tr('Écris ce qui te passe par la tête — personne ne le verra avant la fin.', 'Write whatever crosses your mind — no one will see it before the end.')}
-        cible={tr('Sceller cette voix', 'Seal this voice')}
+        corps={tr('Écris ce qui te passe par la tête, puis plie. Personne ne le verra avant la fin.', 'Write whatever crosses your mind, then fold. No one will see it before the end.')}
         onPasser={tutTerminer}
-        accent={accent} encre={encre} bg={bg}
       />
-      {/* Coach IA affiché sur l'écran humain si le jeu a avancé avant le tap Compris */}
+      {/* Le guide de la voix, si le jeu a avancé avant qu'on l'ait lu. */}
       <TutorielCoach
         visible={tutActif && tutEtape === T_JEU_IA && participantActuel?.type === 'humain'}
         etape={T_JEU_IA} total={TUTORIEL_TOTAL}
         titre={tr('La voix a écrit en secret', 'The voice wrote in secret')}
-        corps={tr("Son fragment est scellé. À toi d'écrire le dernier — à l'aveugle, comme elle.", 'Its fragment is sealed. Now write the last one — blind, just like the voice.')}
+        corps={tr("Son morceau est sous le pli. À toi d'écrire le dernier, à l'aveugle, comme elle.", 'Its piece is under the fold. Now write the last one, blind, just like the voice.')}
         onCompris={tutAvancer}
         onPasser={tutTerminer}
-        accent={accent} encre={encre} bg={bg}
       />
       <TutorielCoach
         visible={tutActif && tutEtape === T_JEU_2}
         etape={T_JEU_2} total={TUTORIEL_TOTAL}
-        titre={tr('Le dernier fragment', 'The last fragment')}
-        corps={tr("Tu ignores ce que la voix a écrit — c'est l'assemblage aveugle qui fera la surprise.", 'You don’t know what the voice wrote — the blind assembly holds the surprise.')}
-        cible={tr('Sceller cette voix', 'Seal this voice')}
+        titre={tr('Le dernier morceau', 'The last part')}
+        corps={tr('Tu ignores ce que la voix a écrit. La surprise vient de là.', 'You don’t know what the voice wrote. That’s where the surprise comes from.')}
         onPasser={tutTerminer}
-        accent={accent} encre={encre} bg={bg}
       />
     </PageTransition>
   )

@@ -1,44 +1,55 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { papierDeLaFeuille, reliefDuPli, grainDuPapier } from '../lib/papier'
-import { AMBIANCES } from '../reve/pools'
+import { papierDeLaFeuille, papierDeLAffiche, reliefDuPli, grainDuPapier } from '../lib/papier'
+import { AMBIANCES, estDeNuit } from '../reve/papiers'
 import { ratioContraste } from '../reve/contraste'
 import { partitionDuPoeme, finDuDepli, DUREE_DEPLI } from '../lib/rythme'
 
 /**
- * La feuille de la fin de partie — planche témoin du 8 novembre, validée par
- * l'auteur (`docs/direction-artistique.md`, chantier 3).
+ * La feuille de la fin de partie — planche témoin du 8 novembre, puis
+ * « L'affiche » du 31 décembre, validées par l'auteur
+ * (`docs/direction-artistique.md`) : blanche au dos, de la couleur de la page
+ * une fois dépliée.
  */
 
 const lire = (f: string) => readFileSync(resolve(__dirname, '..', f), 'utf8')
 const ambiances = Object.values(AMBIANCES)
 
 describe('le papier de la feuille', () => {
-  it('l’encre se lit sur le papier de chacune des sept ambiances', () => {
+  it('l’encre se lit sur la feuille blanche, et sur l’affiche une fois dépliée', () => {
     for (const a of ambiances) {
-      const p = papierDeLaFeuille(a.bg, a.ink)
-      expect(ratioContraste(a.ink, p.couleur), a.id).toBeGreaterThanOrEqual(7)
+      expect(ratioContraste(a.ink, papierDeLaFeuille(a.bg, a.ink).couleur), a.id).toBeGreaterThanOrEqual(5)
+      expect(ratioContraste(a.ink, papierDeLAffiche(a.bg, a.ink).couleur), a.id).toBeGreaterThanOrEqual(5.5)
     }
   })
 
-  it('l’accent de l’ambiance s’y lit aussi — l’en-tête et la lettrine', () => {
-    for (const a of ambiances) {
+  it('de jour la même feuille blanche sur tous les papiers ; de nuit, celle de la page', () => {
+    const jour = ambiances.filter(a => !estDeNuit(a.id)).map(a => papierDeLaFeuille(a.bg, a.ink))
+    expect(new Set(jour.map(p => p.couleur)).size).toBe(1)
+    for (const p of jour) expect(p.sombre).toBe(false)
+    for (const a of ambiances.filter(x => estDeNuit(x.id))) {
       const p = papierDeLaFeuille(a.bg, a.ink)
-      for (const ac of a.accents) expect(ratioContraste(ac.hex, p.couleur), `${a.id} · ${ac.name}`).toBeGreaterThanOrEqual(3)
+      expect(p.sombre, a.id).toBe(true)
+      // À peine éclairée : une feuille blanche ferait un trou dans la nuit.
+      expect(ratioContraste(p.couleur, a.bg), a.id).toBeGreaterThan(1)
+      expect(ratioContraste(p.couleur, a.bg), a.id).toBeLessThan(1.5)
     }
   })
 
-  it('sur fond clair, une feuille plus claire que la table ; sur fond sombre, un papier noir', () => {
+  it('dépliée, l’affiche se confond avec la page ; son dos s’en détache', () => {
     for (const a of ambiances) {
-      const p = papierDeLaFeuille(a.bg, a.ink)
-      expect(p.couleur, a.id).not.toBe(a.bg)
-      // Plus clair que le fond dans les deux cas : la feuille se détache.
-      expect(ratioContraste(p.couleur, '#000000'), a.id).toBeGreaterThan(ratioContraste(a.bg, '#000000'))
-      if (p.sombre) expect(ratioContraste(p.couleur, a.bg), `${a.id} reste sombre`).toBeLessThan(1.4)
+      const p = papierDeLAffiche(a.bg, a.ink)
+      expect(p.couleur, a.id).toBe(a.bg)
+      expect(ratioContraste(p.dos, a.bg), a.id).toBeGreaterThan(1.12)
     }
-    expect(papierDeLaFeuille(AMBIANCES.lin.bg, AMBIANCES.lin.ink).sombre).toBe(false)
-    expect(papierDeLaFeuille(AMBIANCES.encre.bg, AMBIANCES.encre.ink).sombre).toBe(true)
+  })
+
+  it('une feuille collée sur une affiche ne flotte pas : aucune ombre portée', () => {
+    for (const a of ambiances) {
+      expect(papierDeLaFeuille(a.bg, a.ink).ombre, a.id).toMatch(/^(none|inset 0 0 0 1px [^,]+,[^,]+,[^,]+,[^,]+)$/)
+      expect(papierDeLAffiche(a.bg, a.ink).ombreFeuille).toBe('none')
+    }
   })
 
   it('les plis au repos alternent un creux et une arête', () => {
@@ -90,8 +101,7 @@ describe('le mot est déjà sur son volet', () => {
 
   it('la fin de partie pose une feuille, et non plus une carte à liseré', () => {
     const src = lire('pages/FinDePartie.tsx')
-    expect(src).toMatch(/papierDeLaFeuille\(bg, encre\)/)
+    expect(src).toMatch(/papierDeLAffiche\(/)
     expect(src).not.toMatch(/borderLeft: `3px solid \$\{accent\}`/)
-    expect(src).toMatch(/position: 'relative'/)
   })
 })

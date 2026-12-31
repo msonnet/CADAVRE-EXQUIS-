@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
  *
  * Le poème produit contenait deux fois le même vers, et le vers saisi pour le
  * tour suivant n'apparaissait nulle part. Mécanisme mesuré : deux appuis
- * rapprochés sur DÉPOSER LE VERS s'exécutent avant le re-rendu, lisent tous
+ * rapprochés sur « Plier » s'exécutent avant le re-rendu, lisent tous
  * deux le rendu d'avant, et empilent le vers deux fois. Le rang suivant se
  * trouve consommé, et le vers écrit pour lui n'a plus où se poser.
  *
@@ -57,7 +57,7 @@ test('un double appui ne dépose pas le vers deux fois', async ({ page }) => {
   await ouvrirLaSeance(page)
 
   await page.locator('textarea').last().fill(VERS[0])
-  await page.getByRole('button', { name: /Déposer le vers/ }).click()
+  await page.getByRole('button', { name: /^Plier/ }).click()
   await page.waitForTimeout(400)
   expect(await versPoses(page)).toEqual([VERS[0]])
 
@@ -66,7 +66,7 @@ test('un double appui ne dépose pas le vers deux fois', async ({ page }) => {
   await page.waitForTimeout(200)
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('button')]
-      .find(x => /Déposer le vers|Refermer le poème/i.test(x.textContent ?? ''))
+      .find(x => /^Plier/.test(x.textContent ?? ''))
     b?.click(); b?.click()
   })
   await page.waitForTimeout(600)
@@ -79,14 +79,14 @@ test('onze chaînes uniques donnent onze vers distincts', async ({ page }) => {
   await ouvrirLaSeance(page)
 
   for (let i = 0; i < TOTAL; i++) {
-    const bouton = page.getByRole('button', { name: /Déposer le vers|Refermer le poème/ })
+    const bouton = page.getByRole('button', { name: /^Plier/ })
     await bouton.waitFor({ state: 'visible', timeout: 20_000 })
     await page.locator('textarea').last().fill(VERS[i])
     await page.waitForTimeout(150)
     // Chaque tour est doublé : c'est la condition qui cassait le poème.
     await page.evaluate(() => {
       const b = [...document.querySelectorAll('button')]
-        .find(x => /Déposer le vers|Refermer le poème/i.test(x.textContent ?? ''))
+        .find(x => /^Plier/.test(x.textContent ?? ''))
       b?.click(); b?.click()
     })
     await page.waitForTimeout(250)

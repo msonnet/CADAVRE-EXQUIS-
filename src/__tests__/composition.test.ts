@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { corpsDuPoeme, TAILLE_CORPS, SIGNES_PLEIN_CORPS, styleVers, RETRAIT_DEBORD, incipitDe } from '../lib/composition'
+import { incipitDe } from '../lib/composition'
+import { composerAffiche, compositionDe, placeLibre, plusLongMotEn } from '../lib/affichePoeme'
+import { CORPS, JAMBES, TETES } from '../reve/morceaux'
 import { lignesDuFeuillet } from '../lib/plis'
 import { tableAPlusieurs, mainsDemandees, NB_SIEGES, type Siege } from '../lib/table'
 import { TUTORIEL_TOTAL, T_FIN_REVEL, T_FIN_SUITE, T_BIBLIO, T_DETAIL } from '../hooks/useTutoriel'
@@ -10,40 +12,40 @@ import { TUTORIEL_TOTAL, T_FIN_REVEL, T_FIN_SUITE, T_BIBLIO, T_DETAIL } from '..
  * La fin de partie — le poème composé, ses coutures, et la suite proposée.
  *
  * Relevé avant : onze vers d'atelier en vingt et une lignes à 27 points, sans
- * retrait ; une lettrine qui héritait de l'italique ; les coutures qui
- * recopiaient le poème sous la carte ; un guide qui faisait visiter l'image,
+ * retrait ; les coutures qui recopiaient le poème sous la carte ; un guide qui faisait visiter l'image,
  * le partage et le recueil sans jamais proposer de rejouer.
  */
 
 const lire = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8')
 
-describe('le corps du poème', () => {
-  it('une phrase courte garde le corps d’avant, au caractère près', () => {
-    expect(corpsDuPoeme(['le vernis craquelé', 'avale', 'une lampe sourde'])).toBe('plein')
-    expect(TAILLE_CORPS.plein).toBe('clamp(1.55rem, 7vw, 2.1rem)')
+describe('le poème en affiche', () => {
+  const phrase = ['le vernis', 'craquelé', 'avale', 'une lampe', 'sourde']
+  const vers = ['la cire des horloges coule vers le nord', 'un drap glisse le long du couloir', 'personne ne compte les marches']
+
+  it('une phrase en morceaux courts se compose en grand ; des vers, en vers', () => {
+    expect(compositionDe(phrase)).toBe('grand')
+    expect(compositionDe(vers)).toBe('vers')
+    expect(compositionDe(['une seule ligne'])).toBe('vers')
   })
 
-  it('baisse d’un cran au-delà de vingt-huit signes, et toujours à l’Atelier', () => {
-    expect(corpsDuPoeme(['x'.repeat(SIGNES_PLEIN_CORPS)])).toBe('plein')
-    expect(corpsDuPoeme(['x'.repeat(SIGNES_PLEIN_CORPS + 1)])).toBe('reduit')
-    expect(corpsDuPoeme(['un athanor'], 'atelier')).toBe('reduit')
+  it('deux morceaux voisins n’ont jamais la même lettre', () => {
+    const l = composerAffiche(Array.from({ length: 12 }, () => 'le sel')).map(v => v.lettre)
+    for (let i = 1; i < l.length; i++) expect(l[i], String(i)).not.toBe(l[i - 1])
   })
 
-  it('le retrait des débords : la première ligne au bord, la suite rentre', () => {
-    expect(styleVers()).toEqual({ paddingLeft: RETRAIT_DEBORD, textIndent: `-${RETRAIT_DEBORD}` })
-    // À côté de la lettrine, pas de retrait négatif : le premier mot passerait dessous.
-    expect(styleVers(true).textIndent).toBe(0)
+  it('le plus long mot tient toujours dans sa part de la feuille', () => {
+    const long = ['anticonstitutionnellement', 'craquelé', 'avale', 'phosphorescente', 'sourde']
+    for (const part of [0.6, 0.9]) composerAffiche(long, { composition: 'grand', part }).forEach((v, i) => {
+      const cqw = Number(/, ([\d.]+)cqw\)$/.exec(String(v.style.fontSize))![1])
+      expect(cqw * plusLongMotEn(long[i], v.lettre), long[i]).toBeLessThanOrEqual(100 * part + 0.5)
+    })
   })
 
-  it('la fin de partie lit la taille du corps au lieu d’un corps unique', () => {
-    const src = lire('pages/FinDePartie.tsx')
-    expect(src).toMatch(/TAILLE_CORPS\[corps\]/)
-    // Et la carte ne pose plus le voile crème fixe qui grisait les ambiances sombres.
-    expect(src).not.toMatch(/rgba\(240,\s*228,\s*204,\s*0\.25\)/)
-  })
-
-  it('la lettrine est droite — elle héritait de l’italique du poème', () => {
-    expect(lire('components/PoemeDevoile.tsx')).toMatch(/fontStyle: 'normal'/)
+  it('la suite d’un vers trop long rentre d’un cran : on voit où il a commencé', () => {
+    for (const v of composerAffiche(vers)) {
+      expect(v.style.paddingLeft).toBe('0.7em')
+      expect(v.style.textIndent).toBe('-0.7em')
+    }
   })
 })
 
@@ -126,5 +128,22 @@ describe('l’incipit d’un poème sans titre', () => {
   })
   it('un poème en vers garde son premier vers entier', () => {
     expect(incipitDe('Je marche\nle plomb chante obliquement dans la cave')).toBe('Je marche')
+  })
+})
+
+describe('le poème et son cadavre gravé', () => {
+  // Relevé avant, à 390 points : le « s » de « vernis » imprimé dans la queue
+  // du dodo, encre sur encre, sur les papiers clairs.
+  it('un mot effleure la gravure, il ne s’y perd pas', () => {
+    for (const tete of TETES) for (const corps of CORPS) for (const jambes of JAMBES) {
+      for (const n of [3, 4, 5, 6]) for (let i = 0; i < n; i++) {
+        const libre = placeLibre({ tete, corps, jambes }, i, n)
+        expect(libre).toBeGreaterThan(0.4)
+        expect(libre).toBeLessThan(0.78)
+        const [v] = composerAffiche(['craquelures', 'x', 'y'], { composition: 'grand', part: libre })
+        const corpsCqw = Number(/, ([\d.]+)cqw/.exec(String(v.style.fontSize))![1])
+        expect(corpsCqw * plusLongMotEn('craquelures', 'bodoni')).toBeLessThanOrEqual(libre * 100 + 0.1)
+      }
+    }
   })
 })

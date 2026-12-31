@@ -18,7 +18,7 @@ import { test, expect, type Page } from '@playwright/test'
  */
 
 interface Trace { c: number; frame: number; texte: string; alpha: number; x0: number; y0: number; x1: number; y1: number }
-interface Image { c: number; x0: number; y0: number; x1: number; y1: number }
+interface Image { c: number; gravure: boolean; x0: number; y0: number; x1: number; y1: number }
 /** Sous l'invitation : sa couleur de remplissage et le fond moyen relevé AVANT qu'elle soit tracée. */
 interface Fond { c: number; frame: number; fill: string; alpha: number; r: number; g: number; b: number }
 
@@ -78,7 +78,7 @@ async function preparer(page: Page, langue: 'fr' | 'en', sansVideo: boolean) {
     CanvasRenderingContext2D.prototype.drawImage = function (...a: unknown[]) {
       if (story(this.canvas) && a[0] instanceof HTMLImageElement && a.length === 5) {
         const [, x, y, w, h] = a as number[]
-        images.push({ c: idDe(this.canvas), ...boite(this, x, y, x + w, y + h) })
+        images.push({ c: idDe(this.canvas), gravure: /\/gravures\//.test(a[0].src), ...boite(this, x, y, x + w, y + h) })
       }
       return drawImage.apply(this, a)
     } as typeof CanvasRenderingContext2D.prototype.drawImage
@@ -131,7 +131,7 @@ async function semerEtPartager(page: Page, p: { titre: string | null; vers: stri
   await page.goto('/bibliotheque/affiche')
   await page.waitForLoadState('networkidle')
   await franchir(page)
-  await page.getByLabel('Partager le poème en vidéo').click()
+  await page.getByLabel(/^(Partager le poème en vidéo|Share the poem as a video)$/).click()
   await page.waitForFunction(() => !!(window as unknown as { __partage?: unknown }).__partage, null, { timeout: 30_000 })
   return page.evaluate(() => {
     const w = window as unknown as { __traces: Trace[]; __images: Image[]; __fonds: Fond[]; __partage: { text?: string; fichiers: string[] } }
@@ -178,7 +178,11 @@ function verifierGeometrie(traces: Trace[], cas: string) {
   for (let i = 0; i < traces.length; i++) for (let j = i + 1; j < traces.length; j++) {
     const a = traces[i], b = traces[j]
     if (a.texte === b.texte) continue
-    const recouvre = a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1
+    // Les vers sont composés serré : la jambe d'un p peut entrer d'un cheveu
+    // dans la hauteur du d de la ligne suivante, à une autre place de la
+    // ligne. Au-delà d'un huitième du corps, deux lignes se marchent dessus.
+    const jeu = Math.max(1, 0.125 * Math.min(a.y1 - a.y0, b.y1 - b.y0))
+    const recouvre = a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - jeu && b.y0 < a.y1 - jeu
     expect(recouvre, `${cas} · « ${a.texte} » recouvre « ${b.texte} »`).toBe(false)
   }
 }
@@ -208,7 +212,8 @@ test.describe("l'affiche fixe", () => {
       expect(affiche.map(t => t.texte)).toContain(cas.invitation)
 
       // L'illustration ne porte aucun texte : ni la marque, ni l'invitation.
-      for (const im of images.filter(i => i.c === c)) {
+      // (Le cadavre gravé a sa colonne, mesurée dans `affiche.test.ts`.)
+      for (const im of images.filter(i => i.c === c && !i.gravure)) {
         expect(im.y0).toBeGreaterThanOrEqual(HAUT_SUR)
         expect(im.y1).toBeLessThanOrEqual(BAS_SUR)
         for (const t of affiche) {
@@ -216,7 +221,7 @@ test.describe("l'affiche fixe", () => {
           expect(dessus, `« ${t.texte} » est imprimé sur l'illustration`).toBe(false)
         }
       }
-      if (cas.illustre) expect(images.some(i => i.c === c)).toBe(true)
+      if (cas.illustre) expect(images.some(i => i.c === c && !i.gravure)).toBe(true)
 
       // La feuille emporte l'invitation et un lien vers le poème du jour.
       expect(partage.text).toContain(cas.invitation)

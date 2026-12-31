@@ -1,25 +1,27 @@
-import { FaceFermee } from '../components/Papier'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useReve, garantirContraste } from '../reve'
+import { useCahier, cadavreDuPoeme } from '../reve'
 import { useAmbiance } from '../hooks/useAmbiance'
 import { useSound } from '../hooks/useSound'
 import type { ConfigDessin, BandeDessin } from '../types'
-import { nomDeMain, corpsDuNom } from '../lib/table'
-import { mono } from '../lib/typo'
+import { nomDeMain } from '../lib/table'
+import { mono, phrase } from '../lib/typo'
+import { Action, BarreAction, EnTete } from '../components/Interface'
+import OuvertureDeBande from '../components/OuvertureDeBande'
+import AppelDeMain from '../components/AppelDeMain'
+import QuestionBande from '../components/QuestionBande'
 import { zoneVivante } from '../lib/a11y'
 import { tr, langueActuelle } from '../i18n'
 import { partieDuCorps, partieNue } from '../lib/corps'
 import MiniCoach from '../components/MiniCoach'
 import { sauvegarderBandesDessin } from '../db'
 import { useStudio } from '../hooks/useStudio'
-import { OUTILS, type OutilId } from '../lib/trait/outils'
-import Trousse from '../components/dessin/Trousse'
-import ReglagesOutil from '../components/dessin/ReglagesOutil'
+import { OUTILS } from '../lib/trait/outils'
+import Etabli, { HAUTEUR_ETABLI } from '../components/dessin/Etabli'
+import ChoixPapier from '../components/dessin/ChoixPapier'
 import Nuancier from '../components/dessin/Nuancier'
 import RegleVisible from '../components/dessin/RegleVisible'
-import Fleche from '../components/dessin/Fleche'
 
 
 // Fonds de papier — texture procédurale dessinée au démarrage de chaque bande
@@ -32,20 +34,12 @@ const PAPERS: { id: Paper; nom: string; bg: string; grain: string; ink: string }
 ]
 
 
-// La trousse (92) et la rangée des gestes (44), plus leurs marges.
-const TOOLBAR_H = 178
 const RACCORD_H = 80
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const h = hex.replace('#', '')
   const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16)
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
-}
-
-function melangerHex(a: string, b: string, t: number): string {
-  const A = hexToRgb(a), B = hexToRgb(b)
-  const c = (x: number, y: number) => Math.round(x + (y - x) * t).toString(16).padStart(2, '0')
-  return `#${c(A.r, B.r)}${c(A.g, B.g)}${c(A.b, B.b)}`
 }
 
 // Peint le fond de la bande : couleur unie + grain procédural propre au papier choisi.
@@ -89,7 +83,6 @@ function findLowestDrawnFraction(ctx: CanvasRenderingContext2D, w: number, h: nu
 
 export default function JeuDessin() {
   const navigate = useNavigate()
-  const seance = useReve()
   const { start: startAmbiance, stop: stopAmbiance, toggleMute, muted } = useAmbiance()
   const { jouer } = useSound()
 
@@ -114,11 +107,6 @@ export default function JeuDessin() {
   const [paper, setPaper] = useState<Paper>(() => brouillonDessin?.paper ?? 'lisse')
   const paperDef = PAPERS.find(p => p.id === paper) ?? PAPERS[0]
   const CANVAS_BG_ACTUEL = paperDef.bg
-  // Barre d'outils thémée par le papier choisi : son encre garantit la
-  // lisibilité, l'accent de la séance est ramené au contraste minimal.
-  const TB_INK = paperDef.ink
-  const TB_BG = melangerHex(paperDef.bg, paperDef.ink, 0.06)
-  const TB_BTN = `${TB_INK}22`
   // Pipette : capture une fois la couleur puis revient à l'outil précédent
   const [pipetteActive, setPipetteActive] = useState(false)
   // Couleurs récemment employées (les plus récentes d'abord, max 8)
@@ -173,7 +161,6 @@ export default function JeuDessin() {
       if (!OUTILS[studio.outil].sansCouleur) ajouterCouleurRecente(studio.reglage.couleur)
     },
   })
-  const [reglagesOuverts, setReglagesOuverts] = useState<OutilId | null>(null)
   // Une forme redressée se nomme un instant, puis s'efface.
   const [formeVue, setFormeVue] = useState<string | null>(null)
   useEffect(() => {
@@ -189,16 +176,12 @@ export default function JeuDessin() {
   // auto-hébergée : on pose le typographique.
   const appel = (num: number) =>
     (nomDeMain(config.noms, num) ?? `${tr('Joueur', 'Player')} ${num}`).replace(/-/g, '\u2010')
-  const corpsAppel = (num: number) => {
-    const n = nomDeMain(config.noms, num)
-    return n ? corpsDuNom(n) : 'clamp(2.6rem, 12vw, 4.5rem)'
-  }
-  const c = seance?.colorSchema
-  const accent = c?.second ?? '#1d3a8c'
-  // Accent de la séance ramené au contraste minimal sur la barre papier
-  const TB_ACCENT = garantirContraste(accent, TB_BG, 3.0)
-  const encre = c?.encre ?? '#0f0805'
-  const bg = c?.bg ?? '#0f0805'
+  // La partie du corps à venir.
+  const suivante = showIntro ? 0 : bandeIdx + 1
+  const partieDe = (i: number) => partieDuCorps(i, config.nbBandes, langueActuelle())
+  const [cadavre] = useState(() => cadavreDuPoeme(String(Date.now())))
+  // Le rideau est du papier d'à côté quand le téléphone change de main.
+  useCahier(showTransition && config.joueurs > 1 ? 'passage' : null)
 
   // Prévenir swipe-back iOS — uniquement sur la zone canvas
   useEffect(() => {
@@ -245,7 +228,7 @@ export default function JeuDessin() {
     if (!canvas) return
     const dpr = window.devicePixelRatio || 1
     const cssW = containerRef.current?.offsetWidth ?? Math.min(window.innerWidth, 500)
-    const cssH = containerRef.current?.offsetHeight ?? (window.innerHeight - TOOLBAR_H)
+    const cssH = containerRef.current?.offsetHeight ?? (window.innerHeight - HAUTEUR_ETABLI)
     canvas.width = cssW * dpr
     canvas.height = cssH * dpr
     canvas.style.width = `${cssW}px`
@@ -543,34 +526,50 @@ export default function JeuDessin() {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4 }}
       // Glisser le doigt ou le stylet ne doit jamais sélectionner le texte de l'écran.
-      style={{ position: 'fixed', inset: 0, background: CANVAS_BG_ACTUEL, display: 'flex', flexDirection: 'column', paddingTop: 'var(--sa-top)', userSelect: 'none', WebkitUserSelect: 'none' }}
+      style={{ position: 'fixed', inset: 0, background: CANVAS_BG_ACTUEL, display: 'flex', flexDirection: 'column', userSelect: 'none', WebkitUserSelect: 'none' }}
     >
       {/* ── MINI-GUIDE (première partie dessinée uniquement) ── */}
       <MiniCoach
         cle="coach-dessin"
         actif={!showIntro && !showTransition && bandeIdx === 0 && canvasReady}
-        accent={TB_ACCENT} encre={TB_INK} bg={CANVAS_BG_ACTUEL}
         etapes={[
           { titre: tr('Une bande à la fois.', 'One band at a time.'),
-            corps: tr('Tu dessines ta portion du corps — les autres bandes resteront invisibles jusqu’à la fin. Les outils vivent en bas.', 'You draw your slice of the body — the other bands stay hidden until the end. The tools live at the bottom.') },
+            corps: tr('Tu dessines ta portion du corps. Les autres bandes resteront invisibles jusqu’à la fin. Les outils vivent en bas.', 'You draw your slice of the body. The other bands stay hidden until the end. The tools live at the bottom.') },
           { titre: tr('Le raccord.', 'The join.'),
-            corps: tr('À la bande suivante, un fin liseré prolongera tes derniers traits — juste assez pour coudre les corps.', 'On the next band, a thin strip will carry your last strokes over — just enough to stitch the bodies together.') },
-          { titre: tr('Valider, c’est sceller.', 'Done means sealed.'),
-            corps: tr('Une bande validée ne se rouvre pas. À la dernière, le monstre entier se révèle.', 'A finished band can’t be reopened. On the last one, the whole monster is revealed.') },
+            corps: tr('À la bande suivante, un fin liseré prolongera tes derniers traits. Juste assez pour coudre les corps.', 'On the next band, a thin strip will carry your last strokes over. Just enough to stitch the bodies together.') },
+          { titre: tr('Plier, c’est sceller.', 'Folded means sealed.'),
+            corps: tr('Une bande pliée ne se rouvre pas. À la dernière, le monstre entier se révèle.', 'A folded band can’t be reopened. On the last one, the whole monster is revealed.') },
         ]}
       />
 
-      {/* ── ÉCHEC D'ENREGISTREMENT — la partie reste ouverte, on peut réessayer ── */}
-      {erreurEnregistrement && (
-        <div role="alert" style={{
-          position: 'fixed', top: 'max(10px, var(--sa-top))', left: 12, right: 12, zIndex: 60,
-          background: TB_BG, border: `1px solid ${TB_ACCENT}`, borderRadius: 3,
-          padding: '10px 14px', ...mono, fontSize: 15, color: TB_INK,
-        }}>
-          {tr("Le dessin n'a pas pu être enregistré. Touche « Valider » à nouveau.",
-              'The drawing could not be saved. Tap “Done” again.')}
-        </div>
-      )}
+      {/* ── L'EN-TÊTE ── du papier du jour, au-dessus de la feuille. */}
+      <div style={{ position: 'relative', zIndex: 20, flexShrink: 0, background: 'var(--reve-bg)', color: 'var(--reve-ink)', padding: 'calc(var(--sa-top) + 4px) var(--marge) 0' }}>
+        <EnTete
+          retour={tr('Abandonner', 'Abandon')} libelle={tr('Abandonner le dessin', 'Abandon the drawing')}
+          onRetour={() => setConfirmExit(true)} avance={(bandeIdx + 1) / config.nbBandes}
+        >
+          <span>
+            {config.joueurs > 1 && <>{appel(joueurActuel)} · </>}
+            {partieNue(bandeIdx, config.nbBandes, langueActuelle())} · {bandeIdx + 1}/{config.nbBandes}
+          </span>
+        </EnTete>
+        {confirmExit && (
+          <QuestionBande
+            style={{ position: 'absolute', left: 0, right: 0, top: '100%', margin: 0 }}
+            libelle={tr('Abandonner le dessin', 'Abandon the drawing')}
+            question={tr('Abandonner le dessin\u202f? Les bandes déjà dessinées seront perdues.', 'Abandon the drawing? The bands already drawn will be lost.')}
+            partir={tr('Abandonner', 'Abandon')} rester={tr('Continuer', 'Keep drawing')}
+            onPartir={() => { sessionStorage.removeItem('dessin-brouillon'); navigate('/') }}
+            onRester={() => setConfirmExit(false)}
+          />
+        )}
+        {/* La partie reste ouverte, on peut réessayer. */}
+        {erreurEnregistrement && (
+          <p role="alert" style={{ ...phrase, position: 'absolute', left: 0, right: 0, top: '100%', margin: 0, padding: '14px var(--marge) 16px', background: 'var(--reve-ink)', color: 'var(--reve-bg)' }}>
+            {tr("Le dessin n'a pas pu être enregistré. Touche « Révéler » à nouveau.", 'The drawing could not be saved. Tap “Reveal” again.')}
+          </p>
+        )}
+      </div>
 
       {/* ── CANVAS ── */}
       <div
@@ -601,7 +600,7 @@ export default function JeuDessin() {
               position: 'fixed', left: ghost.x, top: ghost.y,
               width: diam, height: diam, marginLeft: -diam / 2, marginTop: -diam / 2,
               borderRadius: '50%',
-              border: `1px solid ${sans ? `${encre}66` : `${studio.reglage.couleur}aa`}`,
+              border: `1px solid ${sans ? paperDef.ink : studio.reglage.couleur}`,
               background: sans ? 'transparent' : `${studio.reglage.couleur}14`,
               pointerEvents: 'none', zIndex: 15,
             }} />
@@ -613,171 +612,43 @@ export default function JeuDessin() {
 
         {/* La forme redressée se nomme un instant */}
         <div {...zoneVivante} style={{
-          position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', zIndex: 11,
-          ...mono, fontSize: 14, letterSpacing: '0.01em', color: TB_INK, opacity: formeVue ? 0.8 : 0, transition: 'opacity 0.25s',
+          position: 'absolute', top: 10, left: 'var(--marge)', pointerEvents: 'none', zIndex: 11,
+          ...mono, fontSize: 24, color: paperDef.ink, opacity: formeVue ? 1 : 0, transition: 'opacity 0.25s',
         }}>
           {formeVue && ({ droite: tr('Droite', 'Line'), ellipse: tr('Ellipse', 'Ellipse'), rectangle: tr('Rectangle', 'Rectangle'), triangle: tr('Triangle', 'Triangle') } as Record<string, string>)[formeVue]}
         </div>
 
-        {/* Ligne guide raccord */}
+        {/* La lisière du raccord : au-dessus, les traits du voisin. */}
         {bandeIdx > 0 && config.visibilite === 'raccord' && canvasReady && (
-          <div style={{
-            position: 'absolute', top: RACCORD_H, left: 0, right: 0,
-            height: 1,
-            background: `linear-gradient(to right, transparent, ${accent}55 15%, ${accent}55 85%, transparent)`,
-            pointerEvents: 'none', zIndex: 5,
-          }}>
-            <span style={{ position: 'absolute', right: 8, top: -12, ...mono, fontSize: 15, color: TB_ACCENT, background: `${CANVAS_BG_ACTUEL}ee`, padding: '1px 6px' }}>
-              ← {tr('Raccord', 'Join')}
+          <div style={{ position: 'absolute', top: RACCORD_H, left: 0, right: 0, borderTop: `2px dashed ${paperDef.ink}`, pointerEvents: 'none', zIndex: 5 }}>
+            <span style={{ position: 'absolute', right: 'var(--marge)', top: 4, ...mono, fontSize: 16, color: paperDef.ink }}>
+              {tr('Prolonge les traits', 'Carry the strokes on')}
             </span>
           </div>
         )}
 
-        {/* Badge joueur — couleurs du papier : lisible sur ardoise comme sur lisse */}
-        <div style={{
-          position: 'absolute', top: 10, left: 10,
-          ...mono, fontSize: 15, color: TB_INK,
-          background: `${paperDef.bg}e0`, padding: '4px 10px',
-          border: `0.5px solid ${TB_INK}25`, borderRadius: 3, pointerEvents: 'none',
-        }}>
-          {appel(joueurActuel)} · {bandeIdx + 1}/{config.nbBandes}
-          {partieNue(bandeIdx, config.nbBandes, langueActuelle()) && <> · {partieNue(bandeIdx, config.nbBandes, langueActuelle())}</>}
-        </div>
-
-        {/* Quitter la partie — seule sortie sans passer par le geste OS */}
-        <div style={{ position: 'absolute', top: 6, right: 6, zIndex: 10, display: 'flex', gap: 6, alignItems: 'center' }}>
-          {!confirmExit ? (
-            <button
-              onClick={() => setConfirmExit(true)}
-              aria-label={tr('Abandonner le dessin', 'Abandon the drawing')}
-              style={{
-                ...mono, fontSize: 15, color: TB_INK,
-                background: `${paperDef.bg}e0`, border: `0.5px solid ${TB_INK}25`,
-                borderRadius: 3, padding: '10px 12px', minHeight: 40, cursor: 'pointer',
-              }}
-            >✕</button>
-          ) : (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', background: `${paperDef.bg}f2`, border: `0.5px solid ${TB_INK}30`, borderRadius: 3, padding: '4px 8px' }}>
-              <span style={{ ...mono, fontSize: 14, color: TB_INK, opacity: 0.85 }}>{tr('Abandonner ?', 'Abandon?')}</span>
-              <button
-                onClick={() => { sessionStorage.removeItem('dessin-brouillon'); navigate('/') }}
-                style={{ ...mono, fontSize: 15, color: TB_ACCENT, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 6px' }}
-              >{tr('Oui', 'Yes')}</button>
-              <button
-                onClick={() => setConfirmExit(false)}
-                style={{ ...mono, fontSize: 15, color: TB_INK, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 6px' }}
-              >{tr('Non', 'NO')}</button>
-            </div>
-          )}
-        </div>
-
-        {/* Reset zoom */}
         {zoom > 1.05 && (
-          <button onClick={() => { setZoom(1); setPanX(0); setPanY(0); zoomRef.current = 1; panXRef.current = 0; panYRef.current = 0 }} style={{
-            position: 'absolute', top: 10, right: 56,
-            ...mono, fontSize: 15, color: TB_INK,
-            background: `${paperDef.bg}e0`, border: `0.5px solid ${TB_INK}25`,
-            borderRadius: 3,
-            padding: '4px 10px', cursor: 'pointer', zIndex: 10,
-          }}>
-            ↺ {Math.round(zoom * 100)}%
+          <button
+            type="button" onClick={() => { setZoom(1); setPanX(0); setPanY(0); zoomRef.current = 1; panXRef.current = 0; panYRef.current = 0 }}
+            onPointerDown={e => e.stopPropagation()}
+            aria-label={tr('Revenir à la taille réelle', 'Back to actual size')}
+            style={{ ...mono, position: 'absolute', top: 10, right: 'var(--marge)', zIndex: 10, minHeight: 40, padding: '4px 12px', fontSize: 17, color: paperDef.bg, background: paperDef.ink, border: 'none', cursor: 'pointer' }}
+          >
+            {Math.round(zoom * 100)} %
           </button>
         )}
       </div>
 
-      {/* ── TOOLBAR ── */}
-      <div style={{
-        height: `calc(${TOOLBAR_H}px + max(0px, var(--sa-bottom) - 10px))`,
-        flexShrink: 0, zIndex: 20,
-        background: TB_BG,
-        boxShadow: '0 -2px 20px rgba(15,8,5,0.10)',
-        borderRadius: '18px 18px 0 0',
-        padding: `12px 16px max(10px, var(--sa-bottom))`,
-        display: 'flex', flexDirection: 'column', gap: 8,
-      }}>
-
-        {/* La trousse ; le second toucher sur l'instrument levé ouvre ses réglages */}
-        <div style={{ position: 'relative' }}>
-          <AnimatePresence>
-            {reglagesOuverts && (
-              <ReglagesOutil
-                key={reglagesOuverts}
-                id={reglagesOuverts} reglage={studio.reglages[reglagesOuverts]}
-                fond={CANVAS_BG_ACTUEL} papierClair={paper !== 'ardoise'}
-                onChange={r => studio.changerReglage(reglagesOuverts, r)}
-                onFermer={() => setReglagesOuverts(null)}
-              />
-            )}
-          </AnimatePresence>
-          <Trousse
-            papier={CANVAS_BG_ACTUEL}
-            outil={studio.outil} reglages={studio.reglages}
-            onChoisir={id => { studio.setOutil(id); setReglagesOuverts(null) }}
-            onRegler={id => setReglagesOuverts(o => (o === id ? null : id))}
-            regle={!!studio.regle}
-            onRegle={() => {
-              const boite = containerRef.current
-              const w = boite?.offsetWidth ?? 390, h = boite?.offsetHeight ?? 500
-              studio.setRegle(studio.regle ? null : { cx: w / 2, cy: h * 0.55, angle: 0, longueur: Math.min(w * 1.25, 620), epaisseur: 64 })
-            }}
-            onCouleur={() => { setReglagesOuverts(null); setShowColorPanel(true) }}
-          />
-        </div>
-
-        {/* Rangée action */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {/* Son */}
-          <button onClick={toggleMute} aria-pressed={muted} aria-label={muted ? tr('Activer le son', 'Unmute sound') : tr('Couper le son', 'Mute sound')}
-            style={{
-              width: 44, height: 44, borderRadius: 3, border: 'none',
-              background: TB_BTN,
-              fontSize: 17, cursor: 'pointer',
-              color: muted ? `${TB_INK}88` : TB_INK,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-            {muted ? '♪' : '♫'}
-          </button>
-          {/* Mode navigation / zoom */}
-          <button
-            onClick={() => setPanMode(p => !p)}
-            aria-pressed={panMode}
-            aria-label={panMode ? tr('Retour au dessin', 'Back to drawing') : tr('Naviguer / zoomer', 'Pan / zoom')}
-            title={panMode ? tr('Retour au dessin', 'Back to drawing') : tr('Naviguer / Zoomer', 'Pan / Zoom')}
-            style={{
-              width: 44, height: 44, borderRadius: 3, border: 'none',
-              background: panMode ? TB_ACCENT : TB_BTN,
-              color: panMode ? '#fff' : TB_INK,
-              fontSize: 17, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-            ✥
-          </button>
-          {(() => {
-            const canUndo = undoStackRef.current.length > 1
-            const canRedo = redoStackRef.current.length > 0
-            const geste = (actif: boolean) => ({
-              width: 44, height: 44, borderRadius: 3, border: 'none',
-              background: actif ? `${TB_ACCENT}20` : 'transparent',
-              color: actif ? TB_ACCENT : TB_INK, opacity: actif ? 1 : 0.35,
-              fontSize: 18, cursor: actif ? 'pointer' : 'default',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            } as const)
-            return (<>
-              <button onClick={undo} disabled={!canUndo} aria-label={tr('Annuler', 'Undo')} title={tr('Annuler (Ctrl+Z)', 'Undo (Ctrl+Z)')} style={geste(canUndo)}><Fleche sens="annuler" /></button>
-              <button onClick={redo} disabled={!canRedo} aria-label={tr('Rétablir', 'Redo')} title={tr('Rétablir (Ctrl+Shift+Z)', 'Redo (Ctrl+Shift+Z)')} style={geste(canRedo)}><Fleche sens="retablir" /></button>
-            </>)
-          })()}
-          <div style={{ flex: 1 }} />
-          <button onClick={() => { setErreurEnregistrement(false); void validerBande() }} style={{
-            ...mono, fontSize: 17,
-            background: TB_INK, color: TB_BG,
-            border: 'none', cursor: 'pointer',
-            padding: '10px 18px', borderRadius: 3,
-            letterSpacing: '0.01em', whiteSpace: 'nowrap', flexShrink: 0,
-          }}>
-            {bandeIdx + 1 < config.nbBandes ? tr('Valider →', 'Done →') : tr('Révéler →', 'Reveal →')}
-          </button>
-        </div>
-      </div>
+      <Etabli
+        studio={studio} conteneur={containerRef} fond={CANVAS_BG_ACTUEL} papierClair={paper !== 'ardoise'}
+        onCouleur={() => setShowColorPanel(true)}
+        bouge={panMode} onBouge={() => setPanMode(p => !p)}
+        defaire={undo} refaire={redo}
+        peutDefaire={undoStackRef.current.length > 1} peutRefaire={redoStackRef.current.length > 0}
+        son={{ coupe: muted, basculer: toggleMute }}
+        action={bandeIdx + 1 < config.nbBandes ? tr('Plier', 'Fold') : tr('Révéler', 'Reveal')}
+        onAction={() => { setErreurEnregistrement(false); void validerBande() }}
+      />
 
       {/* ── NUANCIER ── */}
       <AnimatePresence>
@@ -791,115 +662,50 @@ export default function JeuDessin() {
         )}
       </AnimatePresence>
 
-      {/* ── INTRO JOUEUR 1 ── */}
+      {/* ── LE RIDEAU ── avant la première bande, puis entre deux mains. Seul,
+          il n'y a personne à appeler : il ne dit que ce qu'on va dessiner. */}
       <AnimatePresence>
-        {showIntro && (
+        {(showIntro || showTransition) && (
           <motion.div
+            key={showIntro ? 'intro' : 'passage'}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            onClick={() => setShowIntro(false)}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 100, background: bg, padding: '0 24px',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20,
-            }}
+            transition={{ duration: 0.22 }}
+            style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'var(--reve-bg)', color: 'var(--reve-ink)', overflow: 'hidden auto' }}
           >
-            <motion.div
-              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.6 }}
-              style={{ width: 'min(320px, 100%)' }}
-            >
-              <FaceFermee tranches={0} encre={encre}>
-                <div style={{ minHeight: 170, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: corpsAppel(1), color: encre, lineHeight: 1.1, overflowWrap: 'anywhere' }}>
-                    {appel(1)}
-                  </div>
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, color: encre, marginTop: 10 }}>
-                    {partieDuCorps(0, config.nbBandes, langueActuelle())
-                      ? tr(`Dessine ${partieDuCorps(0, config.nbBandes, 'fr')}.`, `Draw ${partieDuCorps(0, config.nbBandes, 'en')}.`)
-                      : tr('Dessine la première bande.', 'Draw the first band.')}
-                  </div>
-                  <div style={{ ...mono, fontSize: 14, color: 'var(--reve-ink-soft)', marginTop: 10 }}>
-                    {tr('Bande', 'Band')} 1/{config.nbBandes} · {partieNue(0, config.nbBandes, langueActuelle()) ?? ''}
-                  </div>
-                </div>
-              </FaceFermee>
-            </motion.div>
+            <div className="page-carnet flex flex-col safe-top safe-bottom" style={{ position: 'relative', zIndex: 1 }}>
+              <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+                <EnTete
+                  retour={tr('Sortir', 'Exit')}
+                  onRetour={() => { sessionStorage.removeItem('dessin-brouillon'); navigate(showIntro ? '/config-dessin' : '/') }}
+                  avance={suivante / config.nbBandes}
+                >
+                  <span>{tr('Bande', 'Band')} {suivante + 1}/{config.nbBandes}</span>
+                </EnTete>
 
-            {/* Choix du papier — n'apparaît qu'au tout début de la partie */}
-            <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.5 }}
-              onClick={(e) => e.stopPropagation()}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}
-            >
-              <span style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre }}>{tr('Le papier', 'The paper')}</span>
-              <div style={{ display: 'flex', gap: 10 }}>
-                {PAPERS.map(p => (
-                  <button
-                    key={p.id}
-                    onClick={() => changerPapier(p.id)}
-                    aria-pressed={paper === p.id}
-                    title={p.nom}
-                    style={{
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
-                      background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-                    }}
-                  >
-                    <span style={{
-                      width: 40, height: 40, borderRadius: 3, background: p.bg,
-                      border: paper === p.id ? `3px solid ${accent}` : `1px solid ${encre}40`,
-                      transition: 'border 0.15s, box-shadow 0.15s',
-                    }} />
-                    <span style={{ ...mono, fontSize: 14, fontWeight: paper === p.id ? 700 : 500, color: paper === p.id ? encre : 'var(--reve-ink-soft)' }}>
-                      {p.nom}
-                    </span>
-                  </button>
-                ))}
+                <div style={{ position: 'relative', zIndex: 0, flex: '1 1 0', minHeight: 300 }}>
+                  {showTransition && config.joueurs > 1 ? (
+                    <AppelDeMain nom={appel(nextPlayerNum)} />
+                  ) : (
+                    <OuvertureDeBande
+                      qui={config.joueurs > 1 ? tr(`${appel(1)} dessine`, `${appel(1)} draws`) : tr('Tu dessines', 'You draw')}
+                      indice={suivante} total={config.nbBandes} cadavre={cadavre}
+                    />
+                  )}
+                </div>
+
+                {showIntro && (
+                  <div style={{ position: 'relative', margin: '14px 0 16px' }}>
+                    <ChoixPapier papiers={PAPERS} choisi={paper} onChoisir={changerPapier} />
+                  </div>
+                )}
+
+                <BarreAction>
+                  {showIntro
+                    ? <Action onClick={() => setShowIntro(false)} note={tr(`papier ${paperDef.nom.toLowerCase()}`, `${paperDef.nom.toLowerCase()} paper`)}>{tr('Dessiner', 'Draw')}</Action>
+                    : <Action onClick={demarrerProchainJoueur} note={tr(`à toi de dessiner ${partieDe(suivante) ?? 'la suite'}`, `draw ${partieDe(suivante) ?? 'what comes next'}`)}>{config.joueurs > 1 ? tr('C’est moi', 'It’s me') : tr('Dessiner', 'Draw')}</Action>}
+                </BarreAction>
               </div>
-            </motion.div>
-
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
-              style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent, padding: 12 }}>
-              {tr('Toucher pour commencer', 'Tap to begin')}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── TRANSITION JOUEUR ── */}
-      <AnimatePresence>
-        {showTransition && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            onClick={demarrerProchainJoueur}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 100, background: bg, padding: '0 24px',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20,
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.6 }}
-              style={{ width: 'min(320px, 100%)' }}
-            >
-              <FaceFermee tranches={bandeIdx + 1} encre={encre}>
-                <div style={{ minHeight: 190, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: corpsAppel(nextPlayerNum), color: encre, lineHeight: 1.1, overflowWrap: 'anywhere' }}>
-                    {appel(nextPlayerNum)}.
-                  </div>
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, color: encre, marginTop: 10 }}>
-                    {tr("Passe l'écran. Ne regarde pas.", "Pass the screen. Don't look.")}
-                  </div>
-                  <div style={{ ...mono, fontSize: 14, color: 'var(--reve-ink-soft)', marginTop: 10 }}>
-                    {tr('Bande', 'Band')} {bandeIdx + 2}/{config.nbBandes} · {partieNue(bandeIdx + 1, config.nbBandes, langueActuelle()) ?? ''}
-                  </div>
-                </div>
-              </FaceFermee>
-            </motion.div>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
-              style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent, padding: 12 }}>
-              {tr('Toucher pour commencer', 'Tap to begin')}
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

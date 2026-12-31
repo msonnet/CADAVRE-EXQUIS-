@@ -112,8 +112,8 @@ export default function VersEncre({ texte, debut, duree, immediat, avant, lu, st
             // bloc en ligne l'appliquerait à son propre mot, qui sortirait
             // alors de sa boîte vers la gauche.
             style={{ display: 'inline-block', willChange: 'clip-path', textIndent: 0 }}
-            initial={immediat ? false : { clipPath: 'inset(0 100% 0 0)', opacity: 0 }}
-            animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
+            initial={immediat ? false : { clipPath: 'inset(-30% 100% -30% -20%)', opacity: 0 }}
+            animate={{ clipPath: 'inset(-30% -20% -30% -20%)', opacity: 1 }}
             transition={immediat ? { duration: 0, delay: 0 } : {
               delay: delai,
               duration: dureeMot,

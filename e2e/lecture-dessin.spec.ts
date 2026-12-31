@@ -63,7 +63,7 @@ async function semerEtOuvrir(page: Page, delaiLecture: number, texte = LECTURE, 
   await page.evaluate(() => { history.pushState({}, '', '/fin-dessin'); dispatchEvent(new PopStateEvent('popstate')) })
 }
 
-const invite = (page: Page) => page.getByText(/TIRER POUR DÉPLIER|PULL TO UNFOLD/i)
+const invite = (page: Page) => page.getByText('Tire vers toi', { exact: true })
 const volet = (page: Page, i: number) => page.locator(`[data-volet-papier="${i}"]`)
 
 /** Le dessin arrive plié : un appui à côté du paquet le pose entier. */
@@ -78,9 +78,9 @@ test('une lecture qui arrive après l’attente s’affiche sur la révélation'
   await poserLeDessin(page)
   // L'attente est bien montrée d'abord : c'est elle qui retenait la lecture.
   // (La page de fin, dessous, a la sienne : la révélation vient d'abord.)
-  await expect(page.getByText(/LA LECTURE SE FAIT|THE READING IS UNDER WAY/i).first()).toBeVisible({ timeout: 8000 })
+  await expect(page.getByText(/La lecture se fait|The reading is under way/i).first()).toBeVisible({ timeout: 8000 })
   await expect(page.getByText(LECTURE, { exact: false }).first()).toBeVisible({ timeout: 9000 })
-  await expect(page.getByText(/LA LECTURE SE FAIT|THE READING IS UNDER WAY/i)).toHaveCount(0)
+  await expect(page.getByText(/La lecture se fait|The reading is under way/i)).toHaveCount(0)
 })
 
 test('une lecture déjà là se montre dès que le dessin est découvert', async ({ page }) => {
@@ -104,7 +104,14 @@ test('une longue lecture se lit entière sur la révélation', async ({ page }) 
   // Rien de rogné : le bloc montre toute sa hauteur, et sa fin est à l'écran.
   // Le dessin remonte en 0,9 s pour céder sa place : on mesure une fois posé.
   await expect.poll(() => bloc.evaluate(el => el.getBoundingClientRect().bottom), { timeout: 5000 }).toBeLessThanOrEqual(693)
-  expect(await bloc.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+  // Et rien au-dessus ne la coupe : ni un cadre plus court, ni un défilement.
+  expect(await bloc.evaluate(el => {
+    const r = document.createRange()
+    r.selectNodeContents(el)
+    const texte = r.getBoundingClientRect().bottom
+    const cadre = el.closest('[role="status"]')!.parentElement!
+    return { coupe: texte - cadre.getBoundingClientRect().bottom > 0, defile: cadre.scrollTop }
+  })).toEqual({ coupe: false, defile: 0 })
 })
 
 // ── Le dessin plié ──────────────────────────────────────────────────────────
@@ -118,7 +125,7 @@ test('le dessin arrive plié ; un toucher le déplie main après main, puis la l
   await expect(volet(page, 1)).toHaveCSS('opacity', '0')
   await expect(page.getByText(/^(Lecture|Reading)$/)).toHaveCount(0)
   // Chaque main est nommée dans le coin de sa bande, déjà écrite.
-  await expect(volet(page, 0)).toContainText(/TÊTE — NADJA|HEAD — NADJA/i)
+  await expect(volet(page, 0)).toContainText(/Nadja, la tête/)
   await expect(volet(page, 1)).toContainText(/LÉA/i)
   // Trois mains, puis le bas de la feuille : trois plis.
   await expect(page.locator('[data-volet-papier]')).toHaveCount(4)
@@ -133,7 +140,7 @@ test('le dessin arrive plié ; un toucher le déplie main après main, puis la l
   await expect(page.getByText(/^(Lecture|Reading)$/)).toBeVisible({ timeout: 6000 })
   await expect(page.getByText(/TOUCHER POUR CONTINUER|TAP TO CONTINUE/i)).toBeVisible({ timeout: 5000 })
   // Le dessin entier tient au-dessus de la lecture.
-  const dessin = (await page.getByRole('img', { name: /Cadavre exquis dessiné — TÊTE/i }).boundingBox())!
+  const dessin = (await page.getByRole('img', { name: /^Cadavre exquis dessiné — Nadja, la tête/ }).boundingBox())!
   const lecture = (await page.getByText(/^(Lecture|Reading)$/).boundingBox())!
   expect(dessin.y + dessin.height).toBeLessThanOrEqual(lecture.y)
   // Un appui, et l'on quitte la révélation.

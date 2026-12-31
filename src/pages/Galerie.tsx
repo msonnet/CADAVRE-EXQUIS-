@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { gravure } from '../reve'
 import { supabase } from '../lib/supabase'
 import { useSound } from '../hooks/useSound'
 import { useAuth } from '../hooks/useAuth'
 import { useReactionsGalerie } from '../hooks/useReactionsGalerie'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import PleinePage from '../components/PleinePage'
+import ImagePleinEcran from '../components/ImagePleinEcran'
+import { mono, phrase, rubrique } from '../lib/typo'
+import { corpsDuTitre } from '../lib/titre'
 import { api } from '../lib/apiBase'
 import { tr, langueActuelle } from '../i18n'
 import { chargerPoemes, chargerDessins } from '../db'
@@ -53,15 +55,8 @@ function dateNumero(jour: string): string {
 
 export default function Galerie() {
   const navigate = useNavigate()
-  const seance = useReve()
   const { jouer } = useSound()
   const { user } = useAuth()
-
-  const accent = seance?.accent.hex ?? '#b22c20'
-  const encre = seance?.ambiance.ink ?? '#e6d4b8'
-  const bg = seance?.ambiance.bg ?? '#15110d'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-
 
   const [onglet, setOnglet] = useState<GalleryType>('poeme')
   const [recherche, setRecherche] = useState('')
@@ -303,53 +298,38 @@ export default function Galerie() {
     if (user && item.author_id === user.id) {
       return (
         <button
+          type="button" className="geste"
           onClick={() => {
             if (deletingId === item.id) return
             if (confirm(tr('Supprimer cette publication ?', 'Delete this publication?'))) supprimerItem(item.id)
           }}
-          style={{
-            ...mono, fontSize: 15, color: accent, opacity: 0.85,
-            background: 'none', border: `0.5px solid ${accent}40`,
-            borderRadius: 3,
-            cursor: 'pointer', padding: '9px 12px', minHeight: 40,
-          }}
         >
-          {deletingId === item.id ? '…' : tr('✕ Supprimer', '✕ Delete')}
+          {deletingId === item.id ? '…' : tr('Supprimer', 'Delete')}
         </button>
       )
     }
     return (
       <>
         <button
+          type="button" className="geste"
           onClick={() => {
             setReportingId(item.id)
             setReportReason('')
             setReportDetails('')
           }}
-          style={{
-            ...mono, fontSize: 15, color: encre, opacity: 0.65,
-            background: 'none', border: `0.5px solid ${encre}30`,
-            borderRadius: 3,
-            cursor: 'pointer', padding: '9px 12px', minHeight: 40,
-          }}
         >
-          ⚑ {tr('Signaler', 'Report')}
+          {tr('Signaler', 'Report')}
         </button>
         <button
+          type="button" className="geste"
           onClick={() => {
             if (confirm(tr(`Masquer toutes les publications de « ${item.author_pseudo} » ? (réversible dans Réglages)`, `Hide all publications from “${item.author_pseudo}”? (reversible in Settings)`))) {
               masquerAuteur(item)
             }
           }}
           aria-label={tr(`Masquer les publications de ${item.author_pseudo}`, `Hide publications from ${item.author_pseudo}`)}
-          style={{
-            ...mono, fontSize: 15, color: encre, opacity: 0.65,
-            background: 'none', border: `0.5px solid ${encre}30`,
-            borderRadius: 3,
-            cursor: 'pointer', padding: '9px 12px', minHeight: 40,
-          }}
         >
-          ⊘ {tr("Masquer l'auteur", 'Hide author')}
+          {tr("Masquer l'auteur", 'Hide author')}
         </button>
       </>
     )
@@ -364,7 +344,6 @@ export default function Galerie() {
       mine: mine[item.id] ?? new Set<string>(),
       onReagir: (c: Parameters<typeof toggleReaction>[1]) => toggleReaction(item.id, c),
       onAgrandir: (src: string) => setLightboxSrc(src),
-      accent, encre,
       actions: actionsDe(item),
       domId,
     }
@@ -381,292 +360,116 @@ export default function Galerie() {
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="biblio" />
 
-      {/* ── MODAL SIGNALEMENT ── */}
-      <AnimatePresence>
-        {reportingId && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 400,
-              background: 'rgba(0,0,0,0.72)',
-              display: 'flex', alignItems: 'flex-end',
-            }}
-            onClick={() => { if (!reportSending) { setReportingId(null); setReportReason(''); setReportDetails('') } }}
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label={tr('Signaler ce contenu', 'Report this content')}
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              onClick={e => e.stopPropagation()}
-              style={{
-                width: '100%',
-                background: bg,
-                borderTop: `1.5px solid ${accent}55`,
-                padding: '24px 20px calc(24px + var(--sa-bottom))',
-                display: 'flex', flexDirection: 'column', gap: 16,
-              }}
-            >
-              <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>
-                {tr('Signaler ce contenu', 'Report this content')}
-              </div>
-
-              {reportDone ? (
-                <p role="status" style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85 }}>
-                  {tr('Signalement envoyé. Merci.', 'Report sent. Thank you.')}
-                </p>
-              ) : (
-                <>
-                  {reportError && (
-                    <p role="alert" style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: accent }}>
-                      {tr("L'envoi a échoué — vérifie ta connexion et réessaie.", "Sending failed — check your connection and try again.")}
-                    </p>
-                  )}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {REPORT_REASONS.map(r => (
-                      <button
-                        key={r.id}
-                        onClick={() => setReportReason(r.id)}
-                        style={{
-                          ...mono, fontSize: 15, textAlign: 'left',
-                          padding: '10px 14px',
-                          background: 'transparent',
-                          border: reportReason === r.id ? `1.5px solid ${accent}` : `0.5px solid ${encre}30`,
-                          borderRadius: 3,
-                          color: reportReason === r.id ? accent : encre,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {r.label}
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    value={reportDetails}
-                    onChange={e => setReportDetails(e.target.value)}
-                    placeholder={tr('Détails (facultatif)…', 'Details (optional)…')}
-                    maxLength={500}
-                    rows={3}
-                    style={{
-                      ...mono, fontSize: 16, color: encre,
-                      background: `${encre}08`,
-                      border: `0.5px solid ${encre}30`,
-                      borderRadius: 3,
-                      padding: '10px 12px',
-                      resize: 'none',
-                      outline: 'none',
-                    }}
-                  />
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <button
-                      onClick={() => { setReportingId(null); setReportReason(''); setReportDetails('') }}
-                      style={{
-                        flex: 1, ...mono, fontSize: 14,
-                        padding: '12px 0',
-                        background: 'transparent',
-                        border: `0.5px solid ${encre}30`,
-                        borderRadius: 3,
-                        color: encre, opacity: 0.7,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {tr('Annuler', 'Cancel')}
-                    </button>
-                    <button
-                      onClick={envoyerSignalement}
-                      disabled={!reportReason || reportSending}
-                      style={{
-                        flex: 2, ...mono, fontSize: 14, fontWeight: 700,
-                        padding: '12px 0',
-                        background: reportReason && !reportSending ? accent : `${accent}55`,
-                        border: 'none',
-                        borderRadius: 3,
-                        color: btnText,
-                        cursor: reportReason && !reportSending ? 'pointer' : 'default',
-                      }}
-                    >
-                      {reportSending ? '…' : tr('Signaler', 'Report')}
-                    </button>
-                  </div>
-                </>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── LIGHTBOX ── */}
-      <AnimatePresence>
-        {lightboxSrc && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setLightboxSrc(null)}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 300,
-              background: 'rgba(0,0,0,0.96)',
-              display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center',
-              cursor: 'zoom-out',
-            }}
-          >
-            <motion.img
-              src={lightboxSrc}
-              alt=""
-              initial={{ scale: 0.93 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 0.25 }}
-              style={{ maxWidth: '95vw', maxHeight: '88vh', objectFit: 'contain', display: 'block' }}
+      {/* ── LE SIGNALEMENT ── */}
+      <PleinePage
+        visible={!!reportingId}
+        titre={tr('Signaler ce contenu', 'Report this content')}
+        fermer={reportDone ? tr('Fermer', 'Close') : tr('Annuler', 'Cancel')}
+        onFermer={() => { if (!reportSending) { setReportingId(null); setReportReason(''); setReportDetails(''); setReportError(false) } }}
+      >
+        <Titre niveau={2}>{tr('Signaler', 'Report')}</Titre>
+        {reportDone ? (
+          <p role="status" style={{ ...phrase, fontSize: 24, margin: '22px 0 0' }}>{tr('Signalement envoyé. Merci.', 'Report sent. Thank you.')}</p>
+        ) : (
+          <>
+            <p style={{ ...phrase, margin: '18px 0 14px' }}>{tr('Qu’est-ce qui ne va pas dans cette publication ?', 'What is wrong with this publication?')}</p>
+            <div className="choix-grille">
+              {REPORT_REASONS.map(r => (
+                <button key={r.id} type="button" aria-pressed={reportReason === r.id} onClick={() => setReportReason(r.id)}>{r.label}</button>
+              ))}
+            </div>
+            <textarea
+              value={reportDetails}
+              onChange={e => setReportDetails(e.target.value)}
+              placeholder={tr('Détails (facultatif)…', 'Details (optional)…')}
+              aria-label={tr('Détails (facultatif)', 'Details (optional)')}
+              maxLength={500}
+              rows={3}
+              className="champ-net"
+              style={{ resize: 'none', margin: '16px 0 0' }}
             />
-            <button
-              onClick={e => { e.stopPropagation(); setLightboxSrc(null) }}
-              style={{
-                position: 'absolute', top: 'max(18px, var(--sa-top))', right: 'max(18px, var(--sa-right))',
-                fontFamily: "'Raleway', sans-serif", letterSpacing: '0.01em',
-                fontSize: 17, color: '#e8d4b8', opacity: 0.85,
-                background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
-              }}
-            >
-              ✕ {tr('Fermer', 'Close')}
-            </button>
-          </motion.div>
+            {reportError && (
+              <p role="alert" style={{ ...phrase, margin: '14px 0 0' }}>
+                {tr("L'envoi a échoué. Vérifie ta connexion et réessaie.", 'Sending failed. Check your connection and try again.')}
+              </p>
+            )}
+            <BarreAction>
+              <Action onClick={envoyerSignalement} disabled={!reportReason || reportSending} note={reportSending ? tr('en cours…', 'in progress…') : tr('à la rédaction', 'to the editors')}>
+                {tr('Envoyer', 'Send')}
+              </Action>
+            </BarreAction>
+          </>
         )}
-      </AnimatePresence>
+      </PleinePage>
+
+      <ImagePleinEcran visible={!!lightboxSrc} url={lightboxSrc} alt={tr('Image de la publication', 'Image from the publication')} onFermer={() => setLightboxSrc(null)} />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
-        {/* ── HEADER ── */}
         <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
-          <button
-            onClick={() => { jouer('clic'); navigate('/poeme-du-jour') }}
-            style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-          >
-            {tr('Poème du jour', 'Poem of the day')} →
+          <button type="button" className="entete-retour" style={{ paddingInline: '12px 0' }} onClick={() => { jouer('clic'); navigate('/poeme-du-jour') }}>
+            {tr('Poème du jour', 'Poem of the day')}
           </button>
         </EnTete>
 
-
-        {/* ── TITRE ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div
-            className="titre-page mb-1"style={{ color: encre }}
-          >
-            {tr('Créations', 'Shared')} <span style={{ color: accent }}>{tr('partagées', 'creations')}</span>
-          </div>
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, marginBottom: 18,
-          }}>
-            {tr('Les œuvres de la communauté', 'Works from the community')}
-          </p>
-        </motion.div>
-
-        {/* ── ONGLETS ── */}
-        <div style={{ display: 'flex', gap: 0, marginBottom: 14, borderBottom: `0.5px solid ${encre}20` }}>
-          {(['poeme', 'dessin'] as const).map(t => {
-            const actif = onglet === t
-            return (
-              <button
-                key={t}
-                onClick={() => { jouer('clic'); setOnglet(t) }}
-                style={{
-                  ...mono,
-                  fontSize: 17,
-                  fontWeight: 700,
-                  color: actif ? accent : encre,
-                  opacity: actif ? 1 : 0.55,
-                  background: 'none',
-                  border: 'none',
-                  borderBottom: actif ? `2px solid ${accent}` : '2px solid transparent',
-                  padding: '10px 18px 10px 0',
-                  marginRight: 18,
-                  cursor: 'pointer',
-                  letterSpacing: '0.01em',
-                }}
-              >
-                {t === 'poeme' ? tr('Poèmes', 'Poems') : tr('Dessins', 'Drawings')}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* La légende des réactions est retirée : chaque bouton porte
-            désormais son mot à côté de son signe, là où l'on réagit. */}
-
-        {/* ── RECHERCHE ── */}
-        <div style={{ marginBottom: 14 }}>
-          <input
-            type="search"
-            value={recherche}
-            onChange={e => setRecherche(e.target.value)}
-            placeholder={tr('Un vers, un titre, un nom…', 'A line, a title, a name…')}
-            aria-label={tr('Rechercher un vers, un titre ou un auteur', 'Search a line, a title or an author')}
-            enterKeyHint="search"
-            className="champ-net"
+        {/* ── LE TITRE ── et le poisson, coupé par le bord. */}
+        <Titre style={{ fontSize: corpsDuTitre(tr('La galerie', 'The gallery'), 74, { ligne: true }) }}>{tr('La galerie', 'The gallery')}</Titre>
+        <div style={{ position: 'relative', height: 'min(132px, 34vw)', overflow: 'hidden', margin: '6px calc(-1 * var(--marge)) 0' }}>
+          <img
+            src={gravure('tete-poisson')} alt="" aria-hidden
+            style={{ position: 'absolute', right: 'min(-34px, -9vw)', top: 0, width: 'min(222px, 56vw)', maxWidth: 'none', transform: 'scaleX(-1)' }}
           />
+          <p style={{ ...phrase, position: 'absolute', left: 'var(--marge)', bottom: 14, margin: 0, maxWidth: '9.5em' }}>
+            {tr('Les cadavres des autres joueurs.', 'The other players’ corpses.')}
+          </p>
         </div>
 
-        {/* ── CHARGEMENT ── */}
-        {chargement && (
-          <div className="flex justify-center py-16">
-            <motion.span
-              style={{ fontSize: 20, color: accent }}
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            >✦</motion.span>
-          </div>
-        )}
+        <div className="choix" role="group" aria-label={tr('Ce que montre la galerie', 'What the gallery shows')} style={{ position: 'relative', background: 'var(--reve-bg)' }}>
+          {(['poeme', 'dessin'] as const).map(t => (
+            <button
+              key={t} type="button" aria-pressed={onglet === t}
+              className={onglet === t ? 'choix-option choix-retenue' : 'choix-option'}
+              onClick={() => { jouer('clic'); setOnglet(t) }}
+            >
+              {t === 'poeme' ? tr('Poèmes', 'Poems') : tr('Dessins', 'Drawings')}
+            </button>
+          ))}
+        </div>
 
-        {/* ── ERREUR ── */}
-        {!chargement && erreur && (
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontSize: 17, color: accent, opacity: 0.85,
-            textAlign: 'center', padding: '40px 0',
-          }}>
-            {erreur}
-          </p>
-        )}
+        <input
+          type="search"
+          value={recherche}
+          onChange={e => setRecherche(e.target.value)}
+          placeholder={tr('Un vers, un titre, un nom…', 'A line, a title, a name…')}
+          aria-label={tr('Rechercher un vers, un titre ou un auteur', 'Search a line, a title or an author')}
+          enterKeyHint="search"
+          className="champ-net"
+          style={{ margin: '10px 0 22px' }}
+        />
+
+        {chargement && <p style={{ ...phrase, margin: '20px 0' }}>{tr('On ouvre la galerie', 'Opening the gallery')}<span className="points-attente" aria-hidden /></p>}
+
+        {!chargement && erreur && <p role="alert" style={{ ...phrase, fontSize: 21, margin: '20px 0' }}>{erreur}</p>}
 
         {/* ── VIDE ── */}
         {!chargement && !erreur && items.length === 0 && (
-          <motion.div
-            className="flex flex-col items-center py-14"
-            style={{ gap: 18, width: '100%' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            <p style={{
-              fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75, textAlign: 'center',
-            }}>
-              {tr("Aucune création partagée pour l'instant.", "No shared creations yet.")}
-            </p>
-            <p style={{
-              ...mono, fontSize: 15, color: encre, opacity: 0.55, textAlign: 'center', lineHeight: 1.6,
-            }}>
+          <>
+            <p style={{ ...phrase, fontSize: 24, lineHeight: 1.25, margin: '14px 0 0' }}>
+              {tr("Aucune création partagée pour l'instant.", 'No shared creations yet.')}{' '}
               {onglet === 'poeme'
-                ? tr('Compose un poème, puis publie-le ici depuis le recueil.', 'Compose a poem, then publish it here from your collection.')
-                : tr('Dessine un cadavre, puis publie-le ici depuis le recueil.', 'Draw a cadavre, then publish it here from your collection.')}
+                ? tr('Compose un poème, puis publie-le depuis ton recueil.', 'Write a poem, then publish it from your collection.')
+                : tr('Dessine un cadavre, puis publie-le depuis ton recueil.', 'Draw a corpse, then publish it from your collection.')}
             </p>
-            <button
-              onClick={() => { jouer('clic'); navigate(onglet === 'poeme' ? '/config' : '/config-dessin') }}
-              className="btn-primaire"
-            >
-              {onglet === 'poeme' ? tr('Cadavre Écrit →', 'Written Cadavre →') : tr('Cadavre Dessiné →', 'Drawn Cadavre →')}
-            </button>
-          </motion.div>
+            <BarreAction>
+              <Action
+                onClick={() => { jouer('clic'); navigate(onglet === 'poeme' ? '/config' : '/config-dessin') }}
+                note={tr('un nouveau cadavre', 'a new corpse')}
+              >
+                {onglet === 'poeme' ? tr('Écrire', 'Write') : tr('Dessiner', 'Draw')}
+              </Action>
+            </BarreAction>
+          </>
         )}
 
         {/* ── LA SEMAINE DES LECTEURS ── */}
@@ -674,8 +477,8 @@ export default function Galerie() {
           const visibles = retenus.filter(it => !masques.has(cleAuteur(it)))
           if (!visibles.length) return null
           return (
-            <section aria-labelledby="titre-semaine" style={{ marginBottom: 22 }}>
-              <h2 id="titre-semaine" style={{ ...rubrique, color: encre, margin: '0 0 2px' }}>
+            <section aria-labelledby="titre-semaine" style={{ marginBottom: 30 }}>
+              <h2 id="titre-semaine" style={{ ...rubrique, margin: '0 0 10px' }}>
                 {tr('La semaine des lecteurs', "The readers' week")}
               </h2>
               {visibles.map(item => entree(item, `s:${item.id}`, `semaine-${item.id}`))}
@@ -685,27 +488,18 @@ export default function Galerie() {
 
         {/* ── LES NUMÉROS DU POÈME DU JOUR ── */}
         {!chargement && !erreur && onglet === 'poeme' && !recherche.trim() && numeros.length > 0 && (
-          <nav aria-label={tr('Numéros du poème du jour', 'Past issues of the poem of the day')} style={{ marginBottom: 22 }}>
-            <h2 style={{ ...rubrique, color: encre, margin: '0 0 2px' }}>
-              {tr('Les poèmes du jour', 'Poems of the day')}
-            </h2>
+          <nav aria-label={tr('Numéros du poème du jour', 'Past issues of the poem of the day')} style={{ marginBottom: 30 }}>
+            <h2 style={{ ...rubrique, margin: '0 0 10px' }}>{tr('Les poèmes du jour', 'Poems of the day')}</h2>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {numeros.map(n => (
-                <li key={n.id} style={{ borderBottom: `0.5px solid ${encre}18` }}>
+                <li key={n.id} className="ligne-galerie" style={{ padding: 0 }}>
                   <Link
                     to={`/poeme-du-jour?jour=${n.jour}`}
                     onClick={() => jouer('clic')}
-                    style={{
-                      display: 'flex', alignItems: 'baseline', gap: 14, minHeight: 44,
-                      padding: '11px 0', color: encre, textDecoration: 'none',
-                    }}
+                    style={{ display: 'flex', alignItems: 'baseline', gap: 14, minHeight: 44, padding: '10px 0 12px', color: 'inherit', textDecoration: 'none' }}
                   >
-                    <span style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 18, opacity: 0.9, minWidth: 0, overflowWrap: 'anywhere' }}>
-                      {n.amorce}
-                    </span>
-                    <span style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', opacity: 0.6, marginLeft: 'auto', flexShrink: 0 }}>
-                      {dateNumero(n.jour)}
-                    </span>
+                    <span style={{ ...phrase, fontSize: 19, lineHeight: 1.2, minWidth: 0, overflowWrap: 'anywhere' }}>{n.amorce}</span>
+                    <span style={{ ...mono, fontSize: 15, marginLeft: 'auto', flexShrink: 0 }}>{dateNumero(n.jour)}</span>
                   </Link>
                 </li>
               ))}
@@ -713,18 +507,14 @@ export default function Galerie() {
           </nav>
         )}
 
-        {/* ── LISTE ── */}
+        {/* ── LA LISTE ── */}
         {!chargement && !erreur && items.length > 0 && (() => {
           const visibles = items.filter(it => !masques.has(cleAuteur(it)))
           const itemsFiltres = recherche.trim()
             ? visibles.filter(it => correspond(it, recherche))
             : visibles
           if (itemsFiltres.length === 0) {
-            return (
-              <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.6, textAlign: 'center', padding: '28px 0' }}>
-                {tr(`Aucun résultat pour « ${recherche} ».`, `No results for “${recherche}”.`)}
-              </p>
-            )
+            return <p role="status" style={{ ...phrase, margin: '6px 0 24px' }}>{tr(`Aucun résultat pour « ${recherche} ».`, `No results for “${recherche}”.`)}</p>
           }
           if (onglet === 'dessin') {
             // La planche : deux colonnes, chaque dessin à sa hauteur
@@ -734,61 +524,21 @@ export default function Galerie() {
           return (
             <section aria-label={tr('Publications', 'Publications')}>
               {recherche.trim() === '' && (numeros.length > 0 || retenus.some(r => !masques.has(cleAuteur(r)))) && (
-                <h2 style={{ ...rubrique, color: encre, margin: '0 0 2px' }}>
-                  {tr('Au fil des jours', 'Day by day')}
-                </h2>
+                <h2 style={{ ...rubrique, margin: '0 0 10px' }}>{tr('Au fil des jours', 'Day by day')}</h2>
               )}
               {itemsFiltres.map(item => entree(item, item.id, `pub-${item.id}`))}
             </section>
           )
         })()}
 
-        {/* ── CHARGER PLUS ── */}
         {!chargement && !erreur && items.length > 0 && encore && (
-          <motion.div
-            style={{ marginTop: 18, marginBottom: 4 }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-          >
-            <button
-              onClick={chargerPlus}
-              disabled={chargementPlus}
-              style={{
-                width: '100%',
-                background: chargementPlus ? `${accent}aa` : accent,
-                color: btnText,
-                ...mono, fontSize: 17,
-                padding: '0.9em 1em',
-                border: 'none',
-                borderRadius: 3,
-                cursor: chargementPlus ? 'wait' : 'pointer',
-              }}
-            >
-              {chargementPlus ? (
-                <motion.span
-                  style={{ display: 'inline-block' }}
-                  animate={{ opacity: [0.4, 1, 0.4] }}
-                  transition={{ duration: 1.2, repeat: Infinity }}
-                >✦</motion.span>
-              ) : tr('Charger plus →', 'Load more →')}
-            </button>
-          </motion.div>
+          <button type="button" className="btn-primaire" onClick={chargerPlus} disabled={chargementPlus} style={{ width: '100%', margin: '22px 0 12px' }}>
+            {chargementPlus ? <>{tr('On cherche la suite', 'Fetching more')}<span className="points-attente" aria-hidden /></> : tr('La suite', 'More')}
+          </button>
         )}
-
         {!chargement && !erreur && items.length > 0 && !encore && (
-          <p style={{
-            ...mono, fontSize: 15, color: encre, opacity: 0.55,
-            textAlign: 'center', marginTop: 18, marginBottom: 4,
-          }}>
-            {tr('Fin', 'End')}
-          </p>
+          <p style={{ ...mono, fontSize: 17, textAlign: 'center', margin: '20px 0 8px' }}>{tr('Fin', 'The end')}</p>
         )}
-
-        <div style={{ flex: 1, minHeight: 12 }} />
-
-        {/* Référence à bg pour cohérence — la couleur de fond est déjà appliquée par le Decor */}
-        <div aria-hidden style={{ display: 'none', background: bg }} />
-
       </div>
     </PageTransition>
   )

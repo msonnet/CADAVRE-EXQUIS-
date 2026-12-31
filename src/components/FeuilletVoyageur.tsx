@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { feuilletA, instantDuVoyage, VOYAGE, type Rect } from '../lib/voyage'
-import { mono } from '../lib/typo'
+import LigneSommaire from './LigneSommaire'
 
 interface Props {
   /** La ligne touchée, à l'écran. */
@@ -26,13 +26,8 @@ interface Props {
   onInstant?: (t: number) => void
   onFin?: () => void
   papier: string
-  grain?: string
-  sombre: boolean
   encre: string
 }
-
-const OMBRE_CLAIR = '0 2px 3px rgba(60,40,10,0.14), 0 14px 22px -6px rgba(60,40,10,0.22)'
-const OMBRE_SOMBRE = '0 0 0 0.5px rgba(255,240,210,0.18), 0 16px 24px -4px rgba(0,0,0,0.6)'
 
 /**
  * Le feuillet qui voyage du recueil à la page du poème (`lib/voyage.ts`).
@@ -45,6 +40,7 @@ const OMBRE_SOMBRE = '0 0 0 0.5px rgba(255,240,210,0.18), 0 16px 24px -4px rgba(
 export default function FeuilletVoyageur(props: Props) {
   const racine = useRef<HTMLDivElement>(null)
   const fond = useRef<HTMLDivElement>(null)
+  const filets = useRef<HTMLDivElement>(null)
   const ligne = useRef<HTMLDivElement>(null)
   const tete = useRef<HTMLDivElement>(null)
   const rappels = useRef(props)
@@ -69,6 +65,8 @@ export default function FeuilletVoyageur(props: Props) {
         el.style.transform = `translate3d(${f.x.toFixed(2)}px,${f.y.toFixed(2)}px,0) scale(${f.echelle.toFixed(4)})`
       }
       if (fond.current) fond.current.style.opacity = String(f.papier)
+      // Les filets tiennent la bande tant qu'elle voyage ; l'affiche n'en a plus.
+      if (filets.current) filets.current.style.opacity = String(f.papier * (1 - f.feuille))
       if (ligne.current) ligne.current.style.opacity = String(f.ligne)
       if (tete.current) {
         tete.current.style.opacity = String(f.feuille)
@@ -101,7 +99,7 @@ export default function FeuilletVoyageur(props: Props) {
     }
   }, [])
 
-  const { retrait = 12, titre, meta, ligne: contenuLigne, papier, grain, sombre, encre } = props
+  const { retrait = 12, titre, meta, ligne: contenuLigne, papier, encre } = props
   const couche: React.CSSProperties = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }
   return createPortal(
     <div
@@ -109,26 +107,17 @@ export default function FeuilletVoyageur(props: Props) {
       aria-hidden
       style={{ position: 'fixed', left: 0, top: 0, zIndex: 300, pointerEvents: 'none', transformOrigin: '50% 50%', willChange: 'transform' }}
     >
-      <div ref={fond} style={{
-        ...couche, borderRadius: 3, opacity: 0,
-        backgroundColor: papier, backgroundImage: grain, backgroundSize: '200px 200px',
-        boxShadow: sombre ? OMBRE_SOMBRE : OMBRE_CLAIR,
-      }} />
-      <div style={{ ...couche, borderRadius: 3, overflow: 'hidden' }}>
+      <div ref={fond} style={{ ...couche, opacity: 0, backgroundColor: papier }} />
+      <div style={{ ...couche, overflow: 'hidden' }}>
         {contenuLigne ? (
           <div ref={ligne} style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>{contenuLigne}</div>
         ) : (
-        <div ref={ligne} style={{ position: 'absolute', left: retrait, right: 12, top: 0, paddingTop: 13 }}>
-          <p style={{
-            fontFamily: "'Playfair Display', serif", color: encre, fontSize: 17, lineHeight: 1.35, margin: '0 0 4px',
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-          } as React.CSSProperties}>
-            {titre}
-          </p>
-          <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75, margin: 0 }}>{meta}</p>
-        </div>
+          <div ref={ligne} style={{ position: 'absolute', left: retrait, right: 12, top: 0, paddingTop: 13, color: encre }}>
+            <LigneSommaire titre={titre} meta={meta} />
+          </div>
         )}
         <div ref={tete} style={{ position: 'absolute', left: 0, top: 0, opacity: 0 }} />
+        <div ref={filets} style={{ ...couche, opacity: 0, borderBlock: `3px solid ${encre}` }} />
       </div>
     </div>,
     document.body,

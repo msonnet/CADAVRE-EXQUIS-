@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { useReve } from '../reve'
 import { chargerDessin, supprimerDessin, mettreAJourTitreDessin, marquerDessinPublie } from '../db'
 import { publierDessin, PublicationRefusee } from '../lib/publier'
 import MentionPublication from '../components/MentionPublication'
@@ -11,8 +10,10 @@ import { usePartage } from '../hooks/usePartage'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
 import type { DessinCadavre } from '../types'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import DessinEnPied from '../components/DessinEnPied'
+import ImagePleinEcran from '../components/ImagePleinEcran'
+import { phrase, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 
 function formatDate(ts: number): string {
@@ -35,15 +36,12 @@ export default function DessinDetail() {
   const [publishing, setPublishing] = useState(false)
   const [publishError, setPublishError] = useState<false | 'erreur' | 'refus'>(false)
   const [pdfBusy, setPdfBusy] = useState(false)
-  const partage = usePartage({ libelleTravail: tr('✦ Composition…', '✦ Composing…') })
+  const partage = usePartage({ libelleTravail: tr('Composition…', 'Composing…') })
   const { profile } = useAuth()
   const { jouer } = useSound()
 
-  const c = seance?.colorSchema
-  const accent = c?.second ?? '#1d3a8c'
-  const encre = c?.encre ?? '#0f0805'
-  const fond = c?.bg ?? '#faf8f3'
-  const colorLabel = c?.name ?? ''
+  const encre = seance?.ambiance.ink ?? '#0f0805'
+  const fond = seance?.ambiance.bg ?? '#faf8f3'
 
   useEffect(() => {
     if (!id) return
@@ -52,15 +50,6 @@ export default function DessinDetail() {
       .catch(console.error)
       .finally(() => setChargement(false))
   }, [id])
-
-  useEffect(() => {
-    if (!pleinEcran) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPleinEcran(false)
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [pleinEcran])
 
   async function sauvegarderTitre() {
     if (!dessin || !id) return
@@ -109,7 +98,7 @@ export default function DessinDetail() {
       titre: dessin.titre ?? '',
       texte: dessin.texteVision || undefined,
       imageDataUrl: dessin.imageDataUrl,
-      accent, bg: fond, ink: encre,
+      bg: fond, ink: encre,
       date: dessin.dateCreation,
       seed: dessin.id,
     }, 'cadavre-dessiné')
@@ -125,7 +114,7 @@ export default function DessinDetail() {
         titre: titreDessin,
         texte: dessin.texteVision,
         imageDataUrl: dessin.imageDataUrl,
-        bg: fond, ink: encre, accent,
+        bg: fond, ink: encre,
         date: dessin.dateCreation,
       })
     } catch (e) {
@@ -136,294 +125,115 @@ export default function DessinDetail() {
   }
 
   if (chargement) {
-    return (
-      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-        <div className="flex justify-center py-24">
-          <motion.span style={{ fontSize: 20, color: accent }} animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.5, repeat: Infinity }}>✦</motion.span>
-        </div>
-      </PageTransition>
-    )
+    return <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom"><span className="sr-only" role="status">{tr('Chargement', 'Loading')}</span></PageTransition>
   }
 
   if (!dessin) {
     return (
       <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-        <div style={{ position: 'relative', zIndex: 10 }}>
-          <button onClick={() => navigate(-1)} style={{ ...mono, fontSize: 15, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>← {tr('Retour', 'Back')}</button>
-          <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75, marginTop: 40, textAlign: 'center' }}>
-            {tr('Dessin introuvable.', 'Drawing not found.')}
-          </p>
-        </div>
+        <EnTete retour={tr('Mes poèmes', 'My poems')} onRetour={() => navigate('/bibliotheque')} />
+        <Titre max={62}>{tr('Dessin introuvable.', 'Drawing not found.')}</Titre>
+        <div style={{ flex: 1 }} />
+        <BarreAction><Action onClick={() => navigate('/config-dessin')} note={tr('un nouveau cadavre', 'a new corpse')}>{tr('Dessiner', 'Draw')}</Action></BarreAction>
       </PageTransition>
     )
   }
 
-  const titre = dessin.titre ?? (dessin.texteVision ? dessin.texteVision.split('\n')[0].slice(0, 40) : tr('Sans titre', 'Untitled'))
+  const nomDuDessin = dessin.titre ?? tr('Cadavre dessiné', 'Drawn corpse')
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="detail" />
+      <ImagePleinEcran visible={pleinEcran} url={dessin.imageDataUrl} alt={nomDuDessin} legende={dessin.titre} onFermer={() => setPleinEcran(false)} />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete retour={tr('Mes poèmes', 'My poems')} libelle={tr('Retour à mes poèmes', 'Back to my poems')} onRetour={() => navigate('/bibliotheque')}>
+          <span>{formatDate(dessin.dateCreation)}</span>
+        </EnTete>
 
-        {/* ── HEADER ── */}
-        <EnTete retour={tr('Recueil', 'Collection')} onRetour={() => navigate('/bibliotheque')} />
-
-
-        {/* ── TITRE ── */}
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} style={{ marginBottom: 16 }}>
-          {editTitre ? (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input
-                autoFocus
-                value={titreDraft}
-                onChange={e => setTitreDraft(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') sauvegarderTitre(); if (e.key === 'Escape') setEditTitre(false) }}
-                aria-label={tr('Titre du dessin', 'Title of the drawing')}
-                className="champ-carnet flex-1"
-                style={{ borderLeftColor: accent, fontSize: 17 }}
-                placeholder={tr('Titre du dessin…', 'Title of the drawing…')}
-              />
-              <button onClick={sauvegarderTitre} style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: 'none', cursor: 'pointer' }}>OK</button>
-              <button onClick={() => setEditTitre(false)} style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
-            </div>
-          ) : (
-            <button
-              onClick={() => { setTitreDraft(dessin.titre ?? ''); setEditTitre(true) }}
-              style={{ background: 'none', border: 'none', cursor: 'text', textAlign: 'left', padding: 0 }}
-            >
-              <div className="titre-page"style={{ color: encre }}>
-                {titre}
-              </div>
-            </button>
-          )}
-          <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, marginTop: 6 }}>
-            {dessin.nbBandes} {tr('bandes', 'bands')} · {formatDate(dessin.dateCreation)}
-          </p>
-        </motion.div>
-
-        <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12, marginBottom: 16 }} />
-
-        {/* ── IMAGE ── */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          style={{ marginBottom: 20 }}
-        >
-          <button
-            onClick={() => setPleinEcran(true)}
-            style={{ display: 'block', width: '100%', border: 'none', padding: 0, cursor: 'zoom-in', background: 'transparent' }}
-          >
-            <img
-              src={dessin.imageDataUrl}
-              alt={titre}
-              style={{ width: '100%', display: 'block', border: `0.5px solid ${encre}15` }}
+        {editTitre ? (
+          <form onSubmit={e => { e.preventDefault(); void sauvegarderTitre() }} style={{ marginTop: 16 }}>
+            <input
+              autoFocus className="champ-carnet" value={titreDraft}
+              onChange={e => setTitreDraft(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') setEditTitre(false) }}
+              aria-label={tr('Titre du dessin', 'Title of the drawing')}
+              placeholder={tr('Titre du dessin…', 'Title of the drawing…')}
             />
-          </button>
-          <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, marginTop: 6, textAlign: 'right' }}>
-            {tr('Toucher pour agrandir', 'Tap to enlarge')}
-          </div>
-        </motion.div>
-
-        {/* ── TEXTE VISION ── */}
-        {dessin.texteVision && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.35 }}
-            style={{ marginBottom: 24 }}
-          >
-            <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
-              {tr('Vision', 'Vision')}
+            <div className="gestes">
+              <button type="submit" className="geste">{tr('Valider', 'Confirm')}</button>
+              <button type="button" className="geste" onClick={() => setEditTitre(false)}>{tr('Annuler', 'Cancel')}</button>
             </div>
-            <div style={{
-              borderLeft: `1.5px solid ${accent}`,
-              paddingLeft: 14,
-            }}>
-              {dessin.texteVision.split('\n').filter(Boolean).map((ligne, i) => (
-                <p key={i} style={{
-                  fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre,
-                  lineHeight: 1.65, marginBottom: 6,
-                }}>
-                  {ligne}
-                </p>
-              ))}
-            </div>
-          </motion.div>
+          </form>
+        ) : (
+          <Titre max={62}>{nomDuDessin}</Titre>
         )}
 
-        <div style={{ flex: 1 }} />
+        <DessinEnPied url={dessin.imageDataUrl} alt={nomDuDessin} bandes={dessin.bandes} onAgrandir={() => setPleinEcran(true)}>
+          <p style={{ ...phrase, fontSize: 21, lineHeight: 1.25, margin: '12px 0' }}>
+            {tr(`En ${dessin.nbBandes} bandes, dessinées sans se voir.`, `In ${dessin.nbBandes} bands, drawn unseen.`)}
+          </p>
+        </DessinEnPied>
 
-        {/* ── PARTAGER ── */}
-        <motion.div
-          className="mb-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.45 }}
-        >
-          <button
-            onClick={partager}
-            disabled={partage.enCours}
-            style={{
-              width: '100%', padding: '0.85em',
-              background: 'transparent',
-              color: partage.actif ? accent : encre,
-              ...mono, fontSize: 17,
-              border: `0.5px solid ${partage.actif ? accent : `${encre}25`}`,
-              borderRadius: 3,
-              cursor: partage.enCours ? 'default' : 'pointer',
-              opacity: partage.actif ? 0.9 : 0.75,
-            }}
-          >
-            {partage.libelle(tr('↗ Partager ce dessin', '↗ Share this drawing'))}
+        {dessin.texteVision && (
+          <section style={{ padding: '14px 0 6px' }}>
+            <h2 style={{ ...rubrique, margin: '0 0 6px' }}>{tr('Lecture surréaliste', 'Surrealist reading')}</h2>
+            <p style={{ ...phrase, fontSize: 21, lineHeight: 1.35, margin: 0, whiteSpace: 'pre-line' }}>{dessin.texteVision}</p>
+          </section>
+        )}
+
+        <div className="gestes" style={{ marginTop: 'auto', paddingTop: 16 }}>
+          <button type="button" className="geste" onClick={partager} disabled={partage.enCours} aria-label={tr('Partager ce dessin', 'Share this drawing')}>
+            {partage.libelle(tr('Partager', 'Share'))}
           </button>
-        </motion.div>
-
-        {/* ── PDF ── */}
-        <motion.div
-          className="mb-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.46 }}
-        >
-          <button
-            onClick={exporterDessinPDF}
-            disabled={pdfBusy}
-            aria-label={tr('Exporter ce dessin en PDF', 'Export this drawing as PDF')}
-            style={{
-              width: '100%', padding: '0.85em',
-              background: 'transparent', color: encre,
-              ...mono, fontSize: 17,
-              border: `0.5px solid ${encre}25`,
-              borderRadius: 3,
-              cursor: pdfBusy ? 'wait' : 'pointer',
-              opacity: pdfBusy ? 0.55 : 0.7,
-            }}
-          >
-            {pdfBusy ? tr('↓ Export…', '↓ Exporting…') : tr('↓ Exporter PDF', '↓ Export PDF')}
+          <button type="button" className="geste" onClick={() => setPleinEcran(true)}>{tr('Agrandir', 'Enlarge')}</button>
+          <button type="button" className="geste" onClick={exporterDessinPDF} disabled={pdfBusy} aria-label={tr('Exporter ce dessin en PDF', 'Export this drawing as PDF')}>
+            {pdfBusy ? tr('Export…', 'Exporting…') : 'PDF'}
           </button>
-        </motion.div>
-
-        {/* ── PUBLIER DANS LA GALERIE ── */}
-        <motion.div
-          className="mb-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.47 }}
-        >
-          {dessin.publication ? (
+        </div>
+        <button type="button" className="btn-second" onClick={() => { setTitreDraft(dessin.titre ?? ''); setEditTitre(true); window.scrollTo({ top: 0 }) }}>
+          {dessin.titre ? tr('Renommer', 'Rename') : tr('Donner un titre', 'Give it a title')}
+        </button>
+        {!confirmSuppr ? (
+          <button type="button" className="btn-second" onClick={() => setConfirmSuppr(true)} aria-label={tr('Supprimer ce dessin', 'Delete this drawing')}>{tr('Supprimer', 'Delete')}</button>
+        ) : (
+          <div role="alertdialog" aria-label={tr('Supprimer définitivement ?', 'Delete forever?')} className="btn-second" style={{ cursor: 'default' }}>
+            <span>{tr('Supprimer définitivement ?', 'Delete forever?')}</span>
+            <span style={{ display: 'flex', gap: 26 }}>
+              <button type="button" className="geste" autoFocus onClick={supprimer} aria-label={tr('Confirmer la suppression', 'Confirm deletion')}>{tr('Oui', 'Yes')}</button>
+              <button type="button" className="geste" onClick={() => setConfirmSuppr(false)} aria-label={tr('Annuler la suppression', 'Cancel deletion')}>{tr('Non', 'No')}</button>
+            </span>
+          </div>
+        )}
+        {dessin.publication && (
+          <div style={{ padding: '12px 0 20px', borderTop: '2px solid' }}>
             <MentionPublication
               lien={dessin.publication}
-              accent={accent} encre={encre}
               onRetiree={() => {
                 marquerDessinPublie(dessin.id, null).catch(() => {})
                 setDessin(prev => prev ? { ...prev, publication: undefined } : prev)
               }}
             />
-          ) : (
-          <button
-            onClick={publierDansGalerie}
-            disabled={publishing}
-            aria-label={tr('Publier ce dessin dans la galerie', 'Publish this drawing to the gallery')}
-            style={{
-              width: '100%', padding: '0.85em',
-              background: 'transparent',
-              color: publishError ? accent : encre,
-              ...mono, fontSize: 17,
-              border: `0.5px solid ${encre}25`,
-              borderRadius: 3,
-              cursor: publishing ? 'wait' : 'pointer',
-              opacity: publishing ? 0.55 : 0.75,
-            }}
-          >
-            {publishError === 'refus'
-              ? tr('Refusé par le filtre de la galerie', 'Held back by the gallery filter')
-              : publishError
-              ? tr('Erreur', 'Error')
-              : publishing
-                ? tr('✦ Publication…', '✦ Publishing…')
-                : tr('✦ Publier dans la galerie', '✦ Publish to the gallery')}
-          </button>
-          )}
-        </motion.div>
-
-        {/* ── SUPPRIMER ── */}
-        <motion.div
-          className="mb-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
-          {confirmSuppr ? (
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                onClick={supprimer}
-                style={{
-                  flex: 1, padding: '0.9em',
-                  background: '#7B0000', color: '#e8d4b8',
-                  ...mono, fontSize: 17,
-                  border: 'none', borderRadius: 3, cursor: 'pointer',
-                }}
-              >
-                {tr('Confirmer la suppression', 'Confirm deletion')}
-              </button>
-              <button
-                onClick={() => setConfirmSuppr(false)}
-                style={{
-                  padding: '0.9em 1.2em',
-                  background: 'transparent', color: encre,
-                  ...mono, fontSize: 17,
-                  border: `0.5px solid ${encre}30`, borderRadius: 3, cursor: 'pointer',
-                }}
-              >
-                {tr('Annuler', 'Cancel')}
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setConfirmSuppr(true)}
-              style={{
-                width: '100%', padding: '0.75em',
-                background: 'transparent', color: encre,
-                ...mono, fontSize: 17, opacity: 0.7,
-                border: `0.5px solid ${encre}20`, borderRadius: 3, cursor: 'pointer',
-              }}
-            >
-              {tr('Supprimer ce dessin', 'Delete this drawing')}
-            </button>
-          )}
-        </motion.div>
-
-      </div>
-
-      {/* ── PLEIN ÉCRAN ── */}
-      <AnimatePresence>
-        {pleinEcran && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={tr('Fermer en touchant', 'Tap to close')}
-            tabIndex={0}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setPleinEcran(false)}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 200,
-              background: 'rgba(0,0,0,0.92)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'zoom-out',
-            }}
-          >
-            <img
-              src={dessin.imageDataUrl}
-              alt={titre}
-              style={{ maxWidth: '95vw', maxHeight: '95dvh', objectFit: 'contain' }}
-            />
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+
+        <BarreAction>
+          {dessin.publication ? (
+            <Action onClick={() => navigate('/config-dessin')} note={tr('un nouveau cadavre', 'a new corpse')}>{tr('Dessiner', 'Draw')}</Action>
+          ) : (
+            <Action
+              onClick={publierDansGalerie} disabled={publishing}
+              aria-label={tr('Publier ce dessin dans la galerie', 'Publish this drawing to the gallery')}
+              note={publishError === 'refus'
+                ? tr('refusé par le filtre de la galerie', 'held back by the gallery filter')
+                : publishError
+                  ? tr('l’envoi a échoué, réessaie', 'sending failed, try again')
+                  : publishing ? tr('en cours…', 'in progress…') : tr('dans la galerie', 'to the gallery')}
+            >
+              {tr('Publier', 'Publish')}
+            </Action>
+          )}
+        </BarreAction>
+      </div>
     </PageTransition>
   )
 }

@@ -49,7 +49,7 @@ test('la préparation de l’Atelier annonce la réserve avant le bouton', async
 
   // Et il se lit AVANT le bouton, pas après l'avoir pressé : le bouton est
   // toujours là, intact, et le mur d'abonnement n'est pas ouvert.
-  await expect(page.getByRole('button', { name: /Ouvrir la séance|Open the séance/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Ouvrir/ })).toBeVisible()
 })
 
 test('« Seul » ne se voit opposer aucune réserve', async ({ page }) => {

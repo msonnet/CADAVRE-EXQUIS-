@@ -8,23 +8,23 @@
  *
  * ── La couleur ────────────────────────────────────────────────────────────
  *
- * Sur une ambiance claire, le papier est PLUS CLAIR que le fond : une feuille
- * posée sur une table. Sur une ambiance sombre, un papier clair ferait un
- * trou blanc dans l'écran et obligerait à changer la couleur de l'encre ; le
- * papier y est donc un papier noir, à peine éclairé par l'encre de la
- * séance. Dans les deux cas l'encre garde sa couleur.
+ * Sur un papier de jour, la feuille est BLANCHE, un blanc de papier ancien,
+ * la même sur l'orange, le rose, l'ocre et le vert : c'est elle qu'on plie et
+ * qu'on se passe, elle ne change pas de couleur avec la table. Sur un papier
+ * de nuit, une feuille blanche ferait un trou dans l'écran et obligerait à
+ * changer l'encre ; elle y est de la couleur du papier, à peine éclairée par
+ * l'encre. Dans les deux cas l'encre garde sa couleur.
  *
  * ── L'ombre ───────────────────────────────────────────────────────────────
  *
- * Sur fond clair, une ombre brune et basse. Sur fond sombre une ombre ne se
- * voit pas : un liseré de lumière d'un demi-pixel fait le bord, et l'ombre
- * reste pour la profondeur.
+ * Aucune (« L'affiche », 31 décembre) : une feuille collée sur une affiche ne
+ * flotte pas. Elle se détache par sa couleur ; de nuit, par un filet d'encre.
  *
  * Le module est pur, sauf `grainDuPapier`, qui dessine sur un canvas et se
  * tait hors du navigateur.
  */
 
-const VERS_BLANC = 0.55
+const FEUILLE_BLANCHE = '#f3eee1'
 const VERS_ENCRE = 0.075
 
 const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
@@ -56,18 +56,38 @@ export interface PapierDeFeuille {
   dos: string
 }
 
-const OMBRE_SUR_NUIT = '0 0 0 0.5px rgba(255,240,210,0.18), 0 14px 18px rgba(0,0,0,0.55)'
-const OMBRE_SUR_CLAIR = '0 1px 0.6px rgba(60,40,10,0.16), 0 12px 16px -2px rgba(60,40,10,0.15)'
+const OMBRE_SUR_NUIT = 'inset 0 0 0 1px rgba(240,228,204,0.42)'
+const OMBRE_SUR_CLAIR = 'none'
 
 export function papierDeLaFeuille(fond: string, encre: string): PapierDeFeuille {
   const sombre = luminance(fond) < 0.18
-  const couleur = sombre ? melange(fond, encre, VERS_ENCRE) : melange(fond, '#ffffff', VERS_BLANC)
+  const couleur = sombre ? melange(fond, encre, VERS_ENCRE) : FEUILLE_BLANCHE
   return {
     couleur,
     dos: sombre ? melange(couleur, '#000000', 0.22) : melange(couleur, encre, 0.07),
     sombre,
     ombre: sombre ? OMBRE_SUR_NUIT : OMBRE_SUR_CLAIR,
     ombreVolet: sombre ? '#000000' : '#1e1406',
+  }
+}
+
+/** La marge de la page, en pixels : la `--marge` d'`index.css`. */
+export function margeDeLaPage(largeur = typeof window === 'undefined' ? 390 : window.innerWidth): number {
+  return Math.round(Math.min(28, Math.max(15, largeur * 0.046)))
+}
+
+/**
+ * La feuille du poème, quand on la déplie : imprimée d'un seul côté.
+ *
+ * Le dos est la feuille blanche qu'on s'est passée ; la face est l'affiche,
+ * de la couleur de la page. Dépliée, elle se confond avec l'écran — ne
+ * restent que ses plis, les mots et le cadavre.
+ */
+export function papierDeLAffiche(fond: string, encre: string) {
+  const f = papierDeLaFeuille(fond, encre)
+  return {
+    couleur: fond, dos: f.sombre ? melange(fond, encre, 0.16) : f.couleur, sombre: f.sombre,
+    ombre: f.ombreVolet, ombreFeuille: 'none', grainDos: grainDuPapier(f.sombre), bord: margeDeLaPage(),
   }
 }
 

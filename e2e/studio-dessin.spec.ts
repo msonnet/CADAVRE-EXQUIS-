@@ -24,16 +24,18 @@ async function ouvrirStudio(page: Page) {
   const seuil = page.getByLabel(/Entrer dans le jeu|Enter the game/)
   await seuil.click({ timeout: 4000 }).catch(() => {})
   await seuil.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
-  await page.getByText('TOUCHER POUR COMMENCER').first().click()
-  await page.getByText('TOUCHER POUR COMMENCER').first().waitFor({ state: 'detached' })
+  const dessiner = page.getByRole('button', { name: /^Dessiner/ })
+  await dessiner.click()
+  await dessiner.waitFor({ state: 'detached' })
 }
 
-/** Les pixels de la feuille (le premier canvas), en RVB, sur une bande horizontale. */
+/** Les pixels de la feuille (le premier canvas), en RVB, entre deux hauteurs de l'ÉCRAN : la feuille commence sous la ligne de tête. */
 async function pixels(page: Page, y0: number, y1: number) {
   return page.evaluate(([a, b]) => {
     const c = document.querySelector('canvas') as HTMLCanvasElement
-    const k = c.width / c.getBoundingClientRect().width
-    const d = c.getContext('2d')!.getImageData(0, Math.round(a * k), c.width, Math.round((b - a) * k)).data
+    const boite = c.getBoundingClientRect()
+    const k = c.width / boite.width
+    const d = c.getContext('2d')!.getImageData(0, Math.round((a - boite.top) * k), c.width, Math.round((b - a) * k)).data
     return { largeur: c.width, k, d: Array.from(d) }
   }, [y0, y1])
 }

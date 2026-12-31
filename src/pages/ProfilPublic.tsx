@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
 import { supabase } from '../lib/supabase'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { EnTete, Titre } from '../components/Interface'
+import ImagePleinEcran from '../components/ImagePleinEcran'
+import { phrase, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useReactionsGalerie } from '../hooks/useReactionsGalerie'
@@ -31,12 +30,7 @@ export default function ProfilPublic() {
   const navigate = useNavigate()
   const params = useParams<{ pseudo: string }>()
   const pseudoParam = params.pseudo ?? ''
-  const seance = useReve()
   const { user } = useAuth()
-
-  const accent = seance?.accent.hex ?? '#b22c20'
-  const encre = seance?.ambiance.ink ?? '#e6d4b8'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
 
   const anonyme = estAnonyme(pseudoParam)
   const [items, setItems] = useState<Publication[]>([])
@@ -118,7 +112,6 @@ export default function ProfilPublic() {
       mine: mine[item.id] ?? new Set<string>(),
       onReagir: (c: Parameters<typeof basculer>[1]) => basculer(item.id, c),
       onAgrandir: (src: string) => setLightboxSrc(src),
-      accent, encre,
       sansLienAuteur: true,
       domId: `pub-${item.id}`,
     }
@@ -126,107 +119,23 @@ export default function ProfilPublic() {
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="biblio" />
 
-      {/* ── LIGHTBOX ── */}
-      <AnimatePresence>
-        {lightboxSrc && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setLightboxSrc(null)}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 300,
-              background: 'rgba(0,0,0,0.96)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'zoom-out',
-            }}
-          >
-            <img src={lightboxSrc} alt="" style={{ maxWidth: '95vw', maxHeight: '88vh', objectFit: 'contain', display: 'block' }} />
-            <button
-              onClick={e => { e.stopPropagation(); setLightboxSrc(null) }}
-              style={{
-                position: 'absolute', top: 'max(18px, var(--sa-top))', right: 'max(18px, var(--sa-right))',
-                ...mono, fontSize: 15, color: '#e8d4b8', opacity: 0.85,
-                background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
-              }}
-            >
-              ✕ {tr('Fermer', 'Close')}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ImagePleinEcran visible={!!lightboxSrc} url={lightboxSrc} alt={tr('Image de la publication', 'Image from the publication')} onFermer={() => setLightboxSrc(null)} />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
-
-        {/* ── HEADER ── */}
         <EnTete retour={tr('Galerie', 'Gallery')} onRetour={() => navigate('/galerie')} />
 
+        <Titre style={{ overflowWrap: 'anywhere' }}>{titreAffichePseudo}</Titre>
+        <p style={{ ...phrase, margin: '14px 0 22px' }}>
+          {!chargement && !erreur && items.length === 0
+            ? anonyme
+              ? tr('Les anonymes n’ont pas de page : c’est ce qu’anonyme veut dire.', 'Anonymous authors have no page: that is what anonymous means.')
+              : tr('Aucune œuvre publiée sous ce nom.', 'No works published under this name.')
+            : tr('Œuvres publiées', 'Published works')}
+          {chargement && <span className="points-attente" aria-hidden />}
+        </p>
 
-        {/* ── TITRE (pseudo) ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div
-            className="titre-page mb-1"style={{ color: encre, overflowWrap: 'anywhere' }}
-          >
-            <span style={{ color: accent }}>{titreAffichePseudo}</span>
-          </div>
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, marginBottom: 18,
-          }}>
-            {tr('Œuvres publiées', 'Published works')}
-          </p>
-        </motion.div>
-
-        {/* ── CHARGEMENT ── */}
-        {chargement && (
-          <div className="flex justify-center py-16">
-            <motion.span
-              style={{ fontSize: 20, color: accent }}
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            >✦</motion.span>
-          </div>
-        )}
-
-        {/* ── ERREUR ── */}
-        {!chargement && erreur && (
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontSize: 17, color: accent, opacity: 0.85,
-            textAlign: 'center', padding: '40px 0',
-          }}>
-            {erreur}
-          </p>
-        )}
-
-        {/* ── VIDE — ou anonyme ── */}
-        {!chargement && !erreur && items.length === 0 && (
-          <motion.div
-            className="flex flex-col items-center py-14"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            <p style={{
-              fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75, textAlign: 'center',
-            }}>
-              {anonyme
-                ? tr('Les anonymes n’ont pas de page : c’est ce qu’anonyme veut dire.', 'Anonymous authors have no page: that is what anonymous means.')
-                : tr('Aucune œuvre publiée sous ce nom.', 'No works published under this name.')}
-            </p>
-            <button
-              onClick={() => navigate('/galerie')}
-              className="btn-primaire w-full"
-            >
-              {tr('Retour à la galerie', 'Back to the gallery')}
-            </button>
-          </motion.div>
-        )}
+        {!chargement && erreur && <p role="alert" style={{ ...phrase, fontSize: 21, margin: '0 0 20px' }}>{erreur}</p>}
 
         {/* ── POÈMES — au sommaire ── */}
         {!chargement && !erreur && poemes.length > 0 && (
@@ -237,15 +146,17 @@ export default function ProfilPublic() {
 
         {/* ── DESSINS — en planche ── */}
         {!chargement && !erreur && dessins.length > 0 && (
-          <section aria-labelledby="titre-planches" style={{ marginTop: poemes.length ? 24 : 0 }}>
-            <h2 id="titre-planches" style={{ ...rubrique, color: encre, margin: '0 0 10px' }}>
-              {tr('Planches', 'Plates')}
-            </h2>
+          <section aria-labelledby="titre-planches" style={{ marginTop: poemes.length ? 28 : 0 }}>
+            <h2 id="titre-planches" style={{ ...rubrique, margin: '0 0 12px' }}>{tr('Planches', 'Plates')}</h2>
             <Planches items={dessins} propsDe={props} />
           </section>
         )}
 
-        <div style={{ flex: 1, minHeight: 12 }} />
+        {!chargement && items.length === 0 && (
+          <button type="button" className="btn-second" style={{ marginTop: 'auto' }} onClick={() => navigate('/galerie')}>
+            {tr('Retour à la galerie', 'Back to the gallery')}
+          </button>
+        )}
       </div>
     </PageTransition>
   )

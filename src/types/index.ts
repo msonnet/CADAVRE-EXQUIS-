@@ -141,6 +141,8 @@ export interface DessinCadavre {
   nbBandes: number
   imageDataUrl: string  // dessin assemblé final
   texteVision?: string  // texte généré par Claude Vision
+  /** Qui a tenu chaque bande, et où elle commence (0-1). Absent des dessins d'avant janvier 2027. */
+  bandes?: Array<{ y: number; partie: string; nom?: string }>
   publication?: LienPublication
   dateCreation: number
   dateModification: number

@@ -68,7 +68,7 @@ test('un vers d’une autre main se garde depuis les coutures du salon', async (
   await rideau.click({ timeout: 4000 }).catch(() => {})
   await rideau.waitFor({ state: 'detached', timeout: 6000 }).catch(() => {})
 
-  await page.getByRole('button', { name: /LES COUTURES|THE SEAMS/i }).click()
+  await page.getByRole('button', { name: 'Coutures', exact: true }).click()
   const garder = page.getByRole('button', { name: /Garder ce vers dans le carnet|Keep this line in the notebook/ })
   await expect(garder).toHaveCount(3)
 

@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { useReve } from '../reve'
 import { useSound } from '../hooks/useSound'
 import { demanderFragmentIA } from '../api/claude'
 import { validerCase } from '../utils/validation'
@@ -12,8 +12,13 @@ import { corrigerAccords } from '../api/corriger'
 import { sauvegarderPoeme } from '../db'
 import type { Poeme, Case } from '../types'
 import { placerVoix, multiplicitesVoix, type PlanAtelier } from './Atelier'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, EnTete } from '../components/Interface'
+import { Bande, EchoDuPli, Feuillet, JambesDuFeuillet, TeteDuFeuillet } from '../components/Papier'
+import QuestionBande from '../components/QuestionBande'
+import { useClavierOuvert } from '../hooks/useClavierOuvert'
+import { corpsDuChamp } from '../lib/consigneAffichee'
+import { corpsDuTitre } from '../lib/titre'
+import { mono, phrase } from '../lib/typo'
 import { accorderDislocation } from '../lib/accord'
 import { zoneVivante } from '../lib/a11y'
 import { CLAVIER_FRAGMENT, CLAVIER_VERS } from '../lib/clavier'
@@ -30,14 +35,6 @@ import {
   GardeMetrique, classeDeLongueur, diagnosticMetrique, longueurEstimee, motsDuVers,
   type Classe,
 } from '../lib/metrique'
-
-function toRomain(n: number): string {
-  const map: [number, string][] = [
-    [1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
-    [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I'],
-  ]
-  return map.reduce((r, [v, s]) => { while (n >= v) { r += s; n -= v } return r }, '')
-}
 
 interface VersAtelier {
   texte: string
@@ -794,14 +791,6 @@ const CLE_BROUILLON = 'atelier-en-cours'
 
 const attendre = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
-// Masque un vers : la forme des mots sans le texte (traits proportionnels)
-function masquer(texte: string): string {
-  return texte
-    .split(/\s+/)
-    .map(w => '─'.repeat(Math.max(2, Math.min(8, Math.round(w.length * 0.75)))))
-    .join(' ')
-}
-
 export default function JeuAtelier() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -899,11 +888,9 @@ export default function JeuAtelier() {
   const [fragVoixIndices, setFragVoixIndices] = useState<number[]>([])
   const [fragTextes, setFragTextes] = useState<(string | null)[]>([])
 
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const colorLabel = c?.name ?? ''
+  const encre = seance?.ambiance.ink ?? '#0f0805'
+  const [quitte, setQuitte] = useState(false)
+  const serre = useClavierOuvert()
 
   const idx = vers.length
   const total = plan?.totalVers ?? 0
@@ -1403,7 +1390,6 @@ export default function JeuAtelier() {
   }
 
   function quitter() {
-    if (vers.length > 0 && !window.confirm(tr("Refermer l'atelier ? La séance en cours sera perdue.", 'Close the workshop? The current séance will be lost.'))) return
     localStorage.removeItem(CLE_BROUILLON)
     navigate('/')
   }
@@ -1413,315 +1399,144 @@ export default function JeuAtelier() {
   // Le médium reçoit le même écho que les voix : le dernier mot du vers précédent, rien de plus
   const echoTexte = plan.echo && tourJoueur && idx > 0 ? (dernierMot(vers[idx - 1].texte) ?? null) : null
   const seul = plan.voixPool.length === 0
-  const consigneJoueur = idx === 0
-    ? seul
-      ? tr('Ouvre la séance — tu joues contre ta propre mémoire.', 'Open the séance — you play against your own memory.')
-      : tr("Ouvre la séance — le premier vers t'appartient.", 'Open the séance — the first line is yours.')
-    : idx === total - 1
-      ? seul
-        ? tr('Referme le poème — sans te relire.', 'Close the poem — without rereading yourself.')
-        : tr("Referme le poème — le dernier vers t'appartient.", 'Close the poem — the last line is yours.')
-      : seul
-        ? tr("Continue à l'aveugle — ta mémoire seule guide la main.", 'Carry on blind — memory alone guides your hand.')
-        : tr('La main te revient.', 'The pen returns to you.')
+  const premier = idx === 0, dernier = idx === total - 1
+  const consigneJoueur = premier
+    ? seul ? tr('Tu joues contre ta propre mémoire.', 'You play against your own memory.') : tr("Il t'appartient.", 'It is yours.')
+    : dernier
+      ? seul ? tr('Referme-le sans te relire.', 'Close it without rereading yourself.') : tr("Il t'appartient. Referme le poème.", 'It is yours. Close the poem.')
+      : seul ? tr('Ta mémoire seule guide la main.', 'Memory alone guides your hand.') : tr('La main te revient.', 'The pen returns to you.')
+
+  /** « SUJET » est une clé que lit le moteur ; à l'écran, « Sujet ». */
+  const nomDuRole = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
+  const aEcrire = tourFragmentJoueur && fragGabarit
+    ? fragTextes[fragSlotJoueur] === null ? fragGabarit[fragSlotJoueur] : null
+    : null
+  const versEntier = tourJoueur && !tourFragmentJoueur
+  const deposer = versEntier ? deposerVers : deposerFragment
+  const titre = aEcrire
+    ? nomDuRole(aEcrire.role)
+    : versEntier
+      ? premier ? tr('Le premier vers', 'The first line') : dernier ? tr('Le dernier vers', 'The last line') : tr('Un vers', 'A line')
+      : termine ? tr('Le poème se referme', 'The poem closes') : tr('Les voix écrivent', 'The voices are writing')
+
+  /** Les voix au travail : la case de chacune, et si elle a fini. */
+  const table = voixEnCours.length > 0 && (
+    <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: 0 }}>
+      {voixEnCours.map((v, k) => (
+        <li key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, borderTop: `1px solid ${encre}`, padding: '7px 0 9px' }}>
+          <span style={{ ...mono, fontSize: 17 }}>{tr('Voix', 'Voice')} {v.num}, {v.role.toLowerCase()}</span>
+          <span style={{ ...phrase, fontSize: 17 }}>{v.fait ? tr('c’est écrit', 'written') : <>{tr('écrit', 'writing')}<span className="points-attente" aria-hidden /></>}</span>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="jeu" />
 
       {/* ── MINI-GUIDE (première séance uniquement) ── */}
       <MiniCoach
         cle="coach-atelier"
         actif={!termine}
-        accent={accent} encre={encre} bg={bg}
         etapes={[
-          { titre: tr('Tu es le médium.', 'You are the medium.'),
-            corps: tr('Tu ouvres le poème, tu le refermeras. Entre les deux, les voix écrivent — et la main te revient quand le sort le décide.', 'You open the poem, and you will close it. In between, the voices write — and the pen returns to you when fate decides.') },
-          { titre: tr('Le feuillet reste voilé.', 'The page stays veiled.'),
-            corps: tr('Les traits que tu vois sont la forme des vers, jamais leur texte. Personne ne relit — c’est la règle.', 'The dashes you see are the shape of the lines, never their words. No one rereads — that’s the rule.') },
+          { titre: tr('Tu es le médium', 'You are the medium'),
+            corps: tr('Tu ouvres le poème, tu le refermeras. Entre les deux les voix écrivent, et la main te revient quand le sort le décide.', 'You open the poem, and you will close it. In between the voices write, and the pen returns to you when fate decides.') },
+          { titre: tr('Personne ne relit', 'No one rereads'),
+            corps: tr('Chaque vers écrit devient un pli de la feuille. Tu les comptes, tu ne les lis pas.', 'Every line written becomes a fold in the sheet. You count them, you do not read them.') },
           plan.echo
-            ? { titre: tr('L’écho.', 'The echo.'),
-                corps: tr('À chaque tour, tu n’entendras que le dernier mot du vers précédent. Raccroche-toi à lui — ou ignore-le.', 'Each turn, you’ll hear only the last word of the previous line. Catch hold of it — or ignore it.') }
-            : { titre: tr('L’obscurité.', 'The darkness.'),
-                corps: tr('Tu écris dans le noir total — aucun contexte, ni le tien, ni celui des voix.', 'You write in total darkness — no context, neither yours nor the voices’.') },
+            ? { titre: tr('L’écho', 'The echo'),
+                corps: tr('À chaque tour, le dernier mot du vers précédent dépasse du pli. Raccroche-toi à lui, ou ignore-le.', 'Each turn, the last word of the previous line shows under the fold. Catch hold of it, or ignore it.') }
+            : { titre: tr('L’obscurité', 'The darkness'),
+                corps: tr('Rien ne dépasse du pli, ni pour toi, ni pour les voix.', 'Nothing shows under the fold, neither for you nor for the voices.') },
         ]}
       />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete
+          retour={tr('Quitter', 'Leave')}
+          onRetour={() => (vers.length > 0 ? setQuitte(true) : quitter())}
+          avance={total ? Math.min(idx + 1, total) / total : undefined}
+        >
+          {/* Le compteur est la seule chose qui annonce qu'un tour est passé. */}
+          <span {...zoneVivante}>{tr('Vers', 'Line')} {Math.min(idx + 1, total)} {tr('sur', 'of')} {total}</span>
+        </EnTete>
+        {quitte && (
+          <QuestionBande
+            libelle={tr('Quitter l’atelier', 'Leave the workshop')}
+            question={tr('Quitter l’atelier\u202f? Les vers déjà écrits seront perdus.', 'Leave the workshop? The lines already written will be lost.')}
+            partir={tr('Quitter', 'Leave')} rester={tr('Continuer', 'Keep writing')}
+            onPartir={quitter} onRester={() => setQuitte(false)}
+          />
+        )}
 
-        {/* ── HEADER ── */}
-        <EnTete retour={tr('Quitter', 'Leave')} onRetour={quitter} />
-
-        {/* ── ÉTAT DE SÉANCE ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>
-            {tr("L'Atelier", 'The Workshop')}
-          </span>
-          {/*
-            Le compteur est la seule chose qui annonce qu'un tour est passé.
-            Sans `aria-live`, un joueur non voyant ne savait pas que la main
-            lui était revenue : il entendait le silence, puis plus rien.
-          */}
-          <span {...zoneVivante} style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6 }}>
-            {tr('Vers', 'Line')} {Math.min(idx + 1, total)} / {total}
-          </span>
-        </div>
-        <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, marginTop: 3 }}>
-          {plan.voixPool.length === 0 ? tr('Seul', 'Alone') : tr(`${plan.voixPool.length} voix`, `${plan.voixPool.length} voices`)} · {plan.echo ? tr("L'écho", 'The echo') : tr('Obscurité totale', 'Total darkness')}
-        </div>
-
-        {/* ── FEUILLET MASQUÉ : la forme du poème, jamais le texte ── */}
-        <div style={{ marginTop: 22, marginBottom: 18, minHeight: 60 }}>
-          {vers.map((v, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6, lineHeight: 1.2 }}
-            >
-              <span style={{
-                fontSize: 11, flexShrink: 0,
-                display: 'inline-flex', alignItems: 'center',
-                color: v.auteur === 'ia' ? encre : accent,
-                opacity: v.auteur === 'humain' ? 0.9 : v.auteur === 'mixte' ? 0.55 : 0.4,
-              }}>
-                {v.auteur === 'ia'
-                  ? '✦'
-                  : <span style={{ display: 'inline-block', width: 7, height: 7, background: 'currentColor', borderRadius: 1 }} />}
-              </span>
-              <span style={{ fontSize: 13, color: encre, opacity: 0.55, letterSpacing: '0.01em', wordBreak: 'break-all' }}>
-                {masquer(v.texte)}
-              </span>
-            </motion.div>
-          ))}
-        </div>
-
-        <div style={{ flex: 1 }} />
-
-        {/* ── ZONE ACTIVE ── */}
-        <AnimatePresence mode="wait">
-
-          {/* Tour fragment : le médium remplit un slot, les voix les autres */}
-          {tourFragmentJoueur && fragGabarit ? (
-            <motion.div
-              key={`fragment-${idx}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4 }}
-              style={{ paddingBottom: 8 }}
-            >
-              {echoTexte ? (
-                <div style={{ marginBottom: 14 }}>
-                  <div style={{ ...rubrique, color: encre, marginBottom: 6 }}>
-                    {tr("L'écho", 'The echo')}
-                  </div>
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, fontStyle: 'italic', color: encre, opacity: 0.85, lineHeight: 1.4 }}>
-                    « … {echoTexte} »
-                  </div>
-                </div>
-              ) : idx > 0 && (
-                <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, marginBottom: 14 }}>
-                  {tr('Tu écris dans le noir', 'You write in the dark')}
-                </div>
-              )}
-
-              {/* Voix IA travaillant en parallèle */}
-              {voixEnCours.length > 0 && (
-                <div style={{ marginBottom: 14 }}>
-                  {voixEnCours.map((v, k) => (
-                    <motion.div
-                      key={k}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: v.fait ? 0.5 : 0.75 }}
-                      transition={{ duration: 0.3 }}
-                      style={{ ...mono, fontSize: 14, color: encre, marginBottom: 5 }}
-                    >
-                      {tr('Voix', 'Voice')} {v.num} · {v.role}{' '}
-                      {v.fait
-                        ? <span style={{ color: accent }}>✦</span>
-                        : <motion.span
-                            animate={{ opacity: [0.25, 1, 0.25] }}
-                            transition={{ repeat: Infinity, duration: 1.4 }}
-                            style={{ color: accent }}
-                          >…</motion.span>}
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-
-              {/* Slot du médium — actif tant qu'il n'a pas soumis */}
-              {fragTextes[fragSlotJoueur] === null ? (
-                <>
-                  <div style={{ ...rubrique, color: encre, marginBottom: 6 }}>
-                    {fragGabarit.length === 1
-                      ? <>{tr('Le sort te tire seul ·', 'Fate draws you alone ·')} {fragGabarit[fragSlotJoueur].role}</>
-                      : <>{tr('Fragment', 'Fragment')} {fragSlotJoueur + 1} / {fragGabarit.length} · {fragGabarit[fragSlotJoueur].role}</>}
-                  </div>
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, fontStyle: 'italic', color: encre, opacity: 0.7, marginBottom: 10 }}>
-                    {fragGabarit[fragSlotJoueur].consigne}
-                  </div>
-                  <input
-                    value={saisie}
-                    onChange={e => { setSaisie(e.target.value); if (erreur) setErreur(null) }}
-                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); deposerFragment() } }}
-                    placeholder={tr('ton fragment…', 'your fragment…')}
-                    aria-label={tr('Ton fragment', 'Your fragment')}
-                    {...CLAVIER_FRAGMENT}
-                    autoFocus
-                    style={{
-                      width: '100%',
-                      fontFamily: "'Playfair Display', serif", fontSize: 20, fontStyle: 'italic',
-                      color: encre, background: 'transparent',
-                      border: 'none', borderBottom: `1.2px solid ${accent}66`,
-                      outline: 'none', padding: '4px 2px 8px', lineHeight: 1.45,
-                    }}
-                  />
-                  <button
-                    onClick={deposerFragment}
-                    disabled={!saisie.trim()}
-                    style={{
-                      width: '100%', marginTop: 14,
-                      background: saisie.trim() ? encre : `${encre}30`,
-                      color: bg,
-                      ...mono, fontSize: 15, letterSpacing: '0.01em',
-                      padding: '0.85em 1em', border: 'none',
-                      borderRadius: 3,
-                      cursor: saisie.trim() ? 'pointer' : 'default',
-                      transition: 'background 0.2s',
-                    }}
-                  >
-                    {tr('Glisser le fragment', 'Slip in the fragment')} →
-                  </button>
-                  {erreur && (
-                    <p role="alert" style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: accent, marginTop: 8 }}>
-                      {erreur}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <div {...zoneVivante} style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, marginTop: 8 }}>
-                  {tr('Les voix terminent', 'The voices are finishing')}
-                </div>
-              )}
-            </motion.div>
-
-          /* Tour complet : le médium écrit le vers seul */
-          ) : tourJoueur ? (
-            <motion.div
-              key={`humain-${idx}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4 }}
-              style={{ paddingBottom: 8 }}
-            >
-              {echoTexte ? (
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ ...rubrique, color: encre, marginBottom: 6 }}>
-                    {tr("L'écho", 'The echo')}
-                  </div>
-                  <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, fontStyle: 'italic', color: encre, opacity: 0.85, lineHeight: 1.4 }}>
-                    « … {echoTexte} »
-                  </div>
-                </div>
-              ) : idx > 0 && (
-                <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, marginBottom: 16 }}>
-                  {tr('Tu écris dans le noir', 'You write in the dark')}
-                </div>
-              )}
-
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, fontStyle: 'italic', color: encre, opacity: 0.75, marginBottom: 12 }}>
-                {consigneJoueur}
-              </div>
-
-              <textarea
-                value={saisie}
-                onChange={e => { setSaisie(e.target.value); if (erreur) setErreur(null) }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); deposerVers() }
-                }}
-                placeholder={tr('ton vers…', 'your line…')}
-                aria-label={tr('Ton vers', 'Your line')}
-                {...CLAVIER_VERS}
-                rows={2}
-                autoFocus
-                style={{
-                  width: '100%', resize: 'none',
-                  fontFamily: "'Playfair Display', serif", fontSize: 20, fontStyle: 'italic',
-                  color: encre, background: 'transparent',
-                  border: 'none', borderBottom: `1.2px solid ${accent}66`,
-                  outline: 'none', padding: '4px 2px 8px', lineHeight: 1.45,
-                }}
-              />
-              <button
-                onClick={deposerVers}
-                disabled={!saisie.trim()}
-                style={{
-                  width: '100%', marginTop: 14,
-                  background: saisie.trim() ? encre : `${encre}30`,
-                  color: bg,
-                  ...mono, fontSize: 15, letterSpacing: '0.01em',
-                  padding: '0.85em 1em', border: 'none',
-                  borderRadius: 3,
-                  cursor: saisie.trim() ? 'pointer' : 'default',
-                  transition: 'background 0.2s',
-                }}
-              >
-                {idx === total - 1 ? tr('Refermer le poème →', 'Close the poem →') : tr('Déposer le vers →', 'Lay down the line →')}
-              </button>
-              {erreur && (
-                <p role="alert" style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: accent, marginTop: 8 }}>
-                  {erreur}
+        {seance && <TeteDuFeuillet tete={seance.cadavre.tete} cachee={serre} />}
+        <Feuillet
+          plis={idx}
+          levre={echoTexte ? (
+            <>
+              <div style={{ ...mono, fontSize: 15.5, marginBottom: 5 }}>{tr('Il dépasse du pli', 'Showing under the fold')}</div>
+              <EchoDuPli id="atelier-echo" texte={echoTexte} visibilite="dernier-mot" />
+            </>
+          ) : null}
+          style={{ margin: '0 -4px' }}
+        >
+          <Bande>
+            <motion.div key={idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(titre, 58, { part: 0.9 }) }}>{titre}</h1>
+              {(aEcrire || versEntier) && (
+                <p id="atelier-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>
+                  {aEcrire
+                    ? <>{aEcrire.consigne}{fragGabarit!.length === 1 ? tr(', et tu es seul sur ce vers', ', and you are alone on this line') : tr(`, morceau ${fragSlotJoueur + 1} sur ${fragGabarit!.length}`, `, piece ${fragSlotJoueur + 1} of ${fragGabarit!.length}`)}</>
+                    : consigneJoueur}
                 </p>
               )}
+              {aEcrire && (
+                <input
+                  value={saisie}
+                  onChange={e => { setSaisie(e.target.value); if (erreur) setErreur(null) }}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); deposerFragment() } }}
+                  placeholder={tr('Écris ici', 'Write here')}
+                  aria-label={tr('Ton morceau', 'Your piece')}
+                  aria-describedby="atelier-consigne atelier-detail"
+                  {...CLAVIER_FRAGMENT}
+                  autoFocus
+                  className="champ-carnet w-full"
+                  style={{ display: 'block', marginTop: 22, minHeight: 62, fontSize: corpsDuChamp(saisie) }}
+                />
+              )}
+              {versEntier && (
+                <textarea
+                  ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }}
+                  value={saisie}
+                  onChange={e => { setSaisie(e.target.value); if (erreur) setErreur(null) }}
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); deposerVers() } }}
+                  placeholder={tr('Écris ici', 'Write here')}
+                  aria-label={tr('Ton vers', 'Your line')}
+                  aria-describedby="atelier-consigne atelier-detail"
+                  {...CLAVIER_VERS}
+                  rows={1}
+                  autoFocus
+                  className="champ-carnet w-full"
+                  style={{ display: 'block', marginTop: 22, minHeight: 62, overflow: 'hidden', resize: 'none', fontSize: corpsDuChamp(saisie) }}
+                />
+              )}
+              {erreur && <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>}
+              {tourFragmentJoueur && fragGabarit && !aEcrire && (
+                <p {...zoneVivante} style={{ ...phrase, margin: 0 }}>{tr('Ton morceau est posé, elles terminent.', 'Your piece is down, they are finishing.')}</p>
+              )}
+              {table}
             </motion.div>
+          </Bande>
+        </Feuillet>
+        {seance && !serre ? <JambesDuFeuillet jambes={seance.cadavre.jambes} /> : <div style={{ height: 14 }} />}
 
-          /* Tour IA pur ou attente init fragment */
-          ) : !termine ? (
-            <motion.div
-              key={`ia-${idx}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4 }}
-              style={{ paddingBottom: 24, textAlign: 'center' }}
-            >
-              <div {...zoneVivante} style={{ ...rubrique, color: encre, marginBottom: 14 }}>
-                {tr('Les voix écrivent', 'The voices are writing')}
-              </div>
-              {voixEnCours.map((v, k) => (
-                <motion.div
-                  key={k}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: v.fait ? 0.85 : 1 }}
-                  transition={{ duration: 0.3 }}
-                  style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, marginBottom: 7 }}
-                >
-                  {tr('Voix', 'Voice')} {v.num} · {v.role}{' '}
-                  {v.fait
-                    ? <span style={{ color: accent }}>✦</span>
-                    : <motion.span
-                        animate={{ opacity: [0.25, 1, 0.25] }}
-                        transition={{ repeat: Infinity, duration: 1.4 }}
-                        style={{ color: accent }}
-                      >…</motion.span>}
-                </motion.div>
-              ))}
-            </motion.div>
-          ) : (
-            <motion.div
-              key="fin"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              style={{ paddingBottom: 24, textAlign: 'center', ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em' }}
-            >
-              {tr('Le poème se referme', 'The poem closes')}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
+        {(aEcrire || versEntier) && (
+          <BarreAction style={serre ? { marginTop: 0 } : undefined}>
+            <Action onClick={deposer} disabled={!saisie.trim()} note={dernier ? tr('et ouvrir la feuille', 'and open the sheet') : tr('et passer la feuille', 'and pass the sheet')}>
+              {tr('Plier', 'Fold')}
+            </Action>
+          </BarreAction>
+        )}
       </div>
     </PageTransition>
   )

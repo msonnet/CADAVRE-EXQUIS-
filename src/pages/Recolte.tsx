@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
 import { useSound } from '../hooks/useSound'
 import {
   chargerRecolte, deplacerDansLaRecolte, mettreEnTeteDeLaRecolte, relierEnFeuillet, retirerDeLaRecolte,
   viderLaRecolte, type VersRecolte,
 } from '../db'
-import { EnTete } from '../components/Interface'
-import { mono } from '../lib/typo'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import { mono, phrase, rubrique } from '../lib/typo'
 import { PLANCHER_FEUILLET, basculerChoix, deplacerChoix, mettreEnTete, provenanceDuVers, titreTraduit } from '../lib/reliure'
 import { attributionSignee, nomAffiche } from '../lib/attribution'
 import { emporterFichier } from '../lib/emporter'
-import { tr, langueActuelle } from '../i18n'
+import { tr } from '../i18n'
 
 /**
  * Le carnet — les vers gardés, à travers toutes les séances.
@@ -29,8 +27,8 @@ import { tr, langueActuelle } from '../i18n'
  * ── Composer ──────────────────────────────────────────────────────────────
  *
  * Il manquait le geste qui donne son sens au carnet : faire un poème de ses
- * vers. Les flèches ne déplacent que d'un rang, et la seule sortie était un
- * fichier. « COMPOSER » ouvre un second régime : on touche les vers dans
+ * vers. Monter et descendre ne valent qu'un rang, et la seule sortie était un
+ * fichier. « Composer » ouvre un second régime : on touche les vers dans
  * l'ordre du poème, on relit le feuillet, on le relie au recueil
  * (`lib/composition.ts`). Deux temps et non un, parce que relire est le
  * moment où l'on voit le poème pour la première fois d'un seul tenant — et
@@ -56,7 +54,6 @@ function enTexte(vers: VersRecolte[]): string {
 
 export default function Recolte() {
   const navigate = useNavigate()
-  const seance = useReve()
   const { jouer } = useSound()
   const [vers, setVers] = useState<VersRecolte[]>([])
   const [chargement, setChargement] = useState(true)
@@ -69,12 +66,9 @@ export default function Recolte() {
   const [reliure, setReliure] = useState(false)
   const [echecReliure, setEchecReliure] = useState(false)
 
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const colorLabel = c?.name ?? ''
-  const fond = seance?.ambiance.bg ?? '#f0e4cc'
-  const texteBouton = seance?.ambiance.buttonText ?? '#0f0805'
+  /** Le vers dont on a ouvert les gestes. Cinq mots sous chaque vers
+      faisaient une page de boutons ; ils ne viennent qu'au vers qu'on touche. */
+  const [ouvert, setOuvert] = useState<string | null>(null)
 
   useEffect(() => {
     chargerRecolte()
@@ -162,220 +156,144 @@ export default function Recolte() {
     })
   }
 
-  const boutonPlat = {
-    ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.75,
-    background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44,
-  } as const
+  const compte = regime === 'choix'
+    ? (choix.length === 0
+      ? tr('Touche les vers dans l’ordre du poème.', 'Touch the lines in the poem’s order.')
+      : choix.length === 1
+        ? tr('Un vers choisi.', 'One line chosen.')
+        : tr(`${choix.length} vers choisis.`, `${choix.length} lines chosen.`))
+    : regime === 'relecture'
+      ? tr('Le feuillet, avant de le relier.', 'The page, before it is bound.')
+      : vers.length === 0
+        ? tr('Aucun vers gardé.', 'No line kept.')
+        : vers.length === 1
+          ? tr('Un vers gardé.', 'One line kept.')
+          : tr(`${vers.length} vers gardés.`, `${vers.length} lines kept.`)
+
+  const styleVers: React.CSSProperties = { ...phrase, display: 'block', fontSize: 21, lineHeight: 1.2 }
+  const boutonVers: React.CSSProperties = {
+    display: 'flex', gap: 12, width: '100%', textAlign: 'left', background: 'none', border: 'none',
+    color: 'inherit', padding: '11px 0 13px', cursor: 'pointer', minHeight: 44,
+  }
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="biblio" />
-
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
-        <EnTete retour={tr('Mes poèmes', 'My poems')} onRetour={() => navigate('/bibliotheque')} />
-
-        <h1 className="titre-page" style={{ color: encre, marginBottom: 6 }}>{tr('Le carnet', 'The notebook')}</h1>
-        <div className="flex justify-between items-center" style={{ gap: 12, marginBottom: 18 }}>
-          <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.5 }} aria-live="polite">
-            {regime === 'choix'
-              ? (choix.length === 0
-                ? tr('touche les vers dans l’ordre du poème', 'touch the lines in the poem’s order')
-                : choix.length === 1
-                  ? tr('un vers choisi', 'one line chosen')
-                  : tr(`${choix.length} vers choisis`, `${choix.length} lines chosen`))
-              : regime === 'relecture'
-                ? tr('le feuillet, avant de le relier', 'the page, before it is bound')
-                : vers.length === 0
-                  ? tr('aucun vers gardé', 'no line kept')
-                  : vers.length === 1
-                    ? tr('un vers gardé', 'one line kept')
-                    : tr(`${vers.length} vers gardés`, `${vers.length} lines kept`)}
-          </p>
-          {/* Cerné et non plein : composer est une proposition, pas l'action
-              attendue de la page — on vient d'abord y relire ce qu'on a gardé. */}
-          {regime === 'carnet' && vers.length >= PLANCHER_FEUILLET && (
-            <button
-              onClick={composer}
-              style={{
-                ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent,
-                background: 'none', border: `1px solid ${accent}80`, borderRadius: 3,
-                padding: '6px 10px', cursor: 'pointer', flexShrink: 0, minHeight: 32,
-              }}
-            >
-              {tr('Composer', 'Compose')}
-            </button>
-          )}
-        </div>
-
-        {chargement && (
-          <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.4 }}>{tr('…', '…')}</p>
+        {regime === 'carnet' ? (
+          <EnTete retour={tr('Mes poèmes', 'My poems')} onRetour={() => navigate('/bibliotheque')}>
+            {vers.length > 0 && (
+              <button type="button" className="entete-retour" style={{ paddingInline: '12px 0' }} aria-pressed={provenances} onClick={() => setProvenances(p => !p)}>
+                {provenances ? tr('Cacher les sources', 'Hide sources') : tr('Sources', 'Sources')}
+              </button>
+            )}
+          </EnTete>
+        ) : (
+          <EnTete
+            retour={regime === 'choix' ? tr('Annuler', 'Cancel') : tr('Choisir encore', 'Choose again')}
+            onRetour={regime === 'choix' ? abandonner : () => { jouer('clic'); setRegime('choix') }}
+          >
+            {regime === 'relecture' && (
+              <button type="button" className="entete-retour" style={{ paddingInline: '12px 0' }} onClick={abandonner}>{tr('Abandonner', 'Discard')}</button>
+            )}
+          </EnTete>
         )}
 
+        <Titre>{regime === 'relecture' ? tr('Le feuillet', 'The page') : tr('Le carnet', 'The notebook')}</Titre>
+        <p style={{ ...phrase, margin: '14px 0 20px' }} aria-live="polite">
+          {chargement ? <>{tr('On ouvre le carnet', 'Opening the notebook')}<span className="points-attente" aria-hidden /></> : compte}
+        </p>
+
         {!chargement && vers.length === 0 && (
-          <div style={{ borderLeft: `2px solid ${accent}30`, paddingLeft: 14 }}>
-            <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 17, lineHeight: 1.5, opacity: 0.8 }}>
-              {tr(
-                "Ouvrez les coutures d'un poème et gardez les vers qui vous retiennent. Ils s'accumulent ici, d'une séance à l'autre, jusqu'à faire un recueil.",
-                'Open a poem’s seams and keep the lines that hold you. They gather here, séance after séance, until they make a collection.',
-              )}
-            </p>
-          </div>
+          <p style={{ ...phrase, fontSize: 21, lineHeight: 1.28, margin: 0 }}>
+            {tr(
+              "Ouvre les coutures d'un poème et garde les vers qui te retiennent. Ils s'accumulent ici, d'une séance à l'autre, jusqu'à faire un recueil.",
+              'Open a poem’s seams and keep the lines that hold you. They gather here, séance after séance, until they make a collection.',
+            )}
+          </p>
         )}
 
         {/* ── LES VERS ── */}
-        {regime !== 'relecture' && (
-        <div className="flex-1">
-          <AnimatePresence initial={false}>
-            {vers.map((v, i) => {
-              const rang = choix.indexOf(v.id)
-              return (
-              <motion.div
-                key={v.id}
-                layout
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                transition={{ duration: 0.2 }}
-                style={{ borderLeft: `2px solid ${rang >= 0 ? accent : `${accent}30`}`, paddingLeft: 12, marginBottom: 14 }}
-              >
-                {regime === 'choix' ? (
-                  // Le vers entier est la cible : sur trois cents lignes, viser
-                  // une case à cocher serait le geste de trop. Le rang s'écrit
-                  // dans la marge, comme on numérote au crayon les morceaux
-                  // d'un collage avant de les coller.
-                  <button
-                    onClick={() => toucher(v.id)}
-                    aria-pressed={rang >= 0}
-                    // Le rang de la marge est muet au lecteur d'écran : il passe dans le nom.
-                    aria-label={rang >= 0
-                      ? tr(`${v.texte} — vers ${rang + 1} du feuillet`, `${v.texte} — line ${rang + 1} of the page`)
-                      : v.texte}
-                    className="flex items-baseline"
-                    style={{
-                      gap: 10, width: '100%', textAlign: 'left', background: 'none',
-                      border: 'none', padding: '4px 0', cursor: 'pointer', minHeight: 44,
-                    }}
-                  >
-                    <span aria-hidden style={{ ...mono, fontSize: 14, color: accent, fontWeight: 700, minWidth: 18, flexShrink: 0 }}>
-                      {rang >= 0 ? rang + 1 : '·'}
-                    </span>
-                    <span style={{
-                      fontFamily: "'Playfair Display', serif", color: encre, fontSize: 18, lineHeight: 1.45,
-                      opacity: rang >= 0 || choix.length === 0 ? 1 : 0.6,
-                    }}>
-                      {v.texte}
-                    </span>
-                  </button>
-                ) : (
-                <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 18, lineHeight: 1.45 }}>
-                  {v.texte}
-                </p>
-                )}
+        {regime !== 'relecture' && vers.map((v, i) => {
+          const rang = choix.indexOf(v.id)
+          const source = provenances && (
+            <span style={{ ...mono, display: 'block', fontSize: 15, lineHeight: 1.2, marginTop: 4 }}>
+              {[
+                v.signature ? signatureLue(v.signature) : null,
+                v.datePoeme ? formatDate(v.datePoeme) : null,
+                v.poemeTitre ? titreTraduit(v.poemeTitre) : null,
+              ].filter(Boolean).join(', ')}
+            </span>
+          )
+          return (
+            <div key={v.id} className="ligne-galerie" style={{ padding: 0 }}>
+              {regime === 'choix' ? (
+                // Le vers entier est la cible : sur trois cents lignes, viser
+                // une case à cocher serait le geste de trop. Le rang s'écrit
+                // dans la marge, comme on numérote les morceaux d'un collage
+                // avant de les coller.
+                <button
+                  type="button"
+                  onClick={() => toucher(v.id)}
+                  aria-pressed={rang >= 0}
+                  // Le rang de la marge est muet au lecteur d'écran : il passe dans le nom.
+                  aria-label={rang >= 0
+                    ? tr(`${v.texte} — vers ${rang + 1} du feuillet`, `${v.texte} — line ${rang + 1} of the page`)
+                    : v.texte}
+                  style={rang >= 0
+                    ? { ...boutonVers, width: 'calc(100% + 2 * var(--marge))', margin: '0 calc(-1 * var(--marge))', paddingInline: 'var(--marge)', background: 'var(--reve-ink)', color: 'var(--reve-bg)' }
+                    : boutonVers}
+                >
+                  <span aria-hidden style={{ ...rubrique, fontSize: 28, lineHeight: 0.86, minWidth: 26, flexShrink: 0 }}>{rang >= 0 ? rang + 1 : ''}</span>
+                  <span style={styleVers}>{v.texte}{source}</span>
+                </button>
+              ) : (
+                <button type="button" style={boutonVers} aria-expanded={ouvert === v.id} onClick={() => setOuvert(o => o === v.id ? null : v.id)}>
+                  <span style={styleVers}>{v.texte}{source}</span>
+                </button>
+              )}
 
-                {provenances && (
-                  <p style={{ ...mono, fontSize: 13, color: accent, opacity: 0.6, marginTop: 4 }}>
-                    {[
-                      v.signature ? signatureLue(v.signature) : null,
-                      v.datePoeme ? formatDate(v.datePoeme) : null,
-                      v.poemeTitre ? titreTraduit(v.poemeTitre) : null,
-                    ].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-
-                {regime === 'carnet' && (
-                // `wrap` : avec un cinquième geste, la ligne ne tient plus à
-                // 320 points — LE POÈME passe dessous plutôt que hors de l'écran.
-                <div className="flex items-center flex-wrap" style={{ columnGap: 14, marginTop: 4 }}>
-                  <button
-                    onClick={() => deplacer(v.id, -1)}
-                    disabled={i === 0}
-                    aria-label={tr('Monter ce vers', 'Move this line up')}
-                    style={{ ...mono, fontSize: 15, color: encre, opacity: i === 0 ? 0.15 : 0.55, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40, minWidth: 32 }}
-                  >↑</button>
-                  <button
-                    onClick={() => deplacer(v.id, 1)}
-                    disabled={i === vers.length - 1}
-                    aria-label={tr('Descendre ce vers', 'Move this line down')}
-                    style={{ ...mono, fontSize: 15, color: encre, opacity: i === vers.length - 1 ? 0.15 : 0.55, background: 'none', border: 'none', cursor: i === vers.length - 1 ? 'default' : 'pointer', minHeight: 40, minWidth: 32 }}
-                  >↓</button>
-                  {/* Le carnet avait gardé les flèches d'un cran quand la
-                      relecture gagnait son « EN TÊTE » : son ordre est pourtant
-                      celui que COPIER et FICHIER emportent, et le 280ᵉ vers y
-                      coûtait 279 appuis. */}
-                  <button
-                    onClick={() => enTete(v.id)}
-                    disabled={i === 0}
-                    aria-label={tr('Mettre ce vers en tête du carnet', 'Move this line to the top of the notebook')}
-                    style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: i === 0 ? 0.15 : 0.45, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40 }}
-                  >{tr('En tête', 'To the top')}</button>
-                  <button
-                    onClick={() => retirer(v.id)}
-                    aria-label={tr('Retirer ce vers du carnet', 'Remove this line from the notebook')}
-                    style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
-                  >{tr('Retirer', 'Remove')}</button>
+              {regime === 'carnet' && ouvert === v.id && (
+                <div className="gestes" style={{ margin: '-6px 0 8px', justifyContent: 'flex-start', gap: '0 20px' }}>
+                  <button type="button" className="geste" onClick={() => deplacer(v.id, -1)} disabled={i === 0} aria-label={tr('Monter ce vers', 'Move this line up')}>{tr('Monter', 'Up')}</button>
+                  <button type="button" className="geste" onClick={() => deplacer(v.id, 1)} disabled={i === vers.length - 1} aria-label={tr('Descendre ce vers', 'Move this line down')}>{tr('Descendre', 'Down')}</button>
+                  {/* Son ordre est celui que Copier et Fichier emportent, et le
+                      280ᵉ vers y coûtait 279 appuis. */}
+                  <button type="button" className="geste" onClick={() => enTete(v.id)} disabled={i === 0} aria-label={tr('Mettre ce vers en tête du carnet', 'Move this line to the top of the notebook')}>{tr('En tête', 'To the top')}</button>
                   {v.poemeId && (
-                    <button
-                      onClick={() => navigate(`/bibliotheque/${v.poemeId}`)}
-                      aria-label={tr('Revenir au poème', 'Back to the poem')}
-                      style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
-                    >{tr('Le poème', 'The poem')}</button>
+                    <button type="button" className="geste" onClick={() => navigate(`/bibliotheque/${v.poemeId}`)} aria-label={tr('Revenir au poème', 'Back to the poem')}>{tr('Le poème', 'The poem')}</button>
                   )}
+                  <button type="button" className="geste" onClick={() => retirer(v.id)} aria-label={tr('Retirer ce vers du carnet', 'Remove this line from the notebook')}>{tr('Retirer', 'Remove')}</button>
                 </div>
-                )}
-              </motion.div>
-              )
-            })}
-          </AnimatePresence>
-          {/* La barre du choix est posée sur le bas de l'écran : sans cette
-              cale, elle recouvrirait le dernier vers du carnet. */}
-          {regime === 'choix' && <div aria-hidden style={{ height: 96 }} />}
-        </div>
-        )}
+              )}
+            </div>
+          )
+        })}
 
         {/* ── LE FEUILLET — la relecture avant la reliure ── */}
         {regime === 'relecture' && (
-          <div className="flex-1">
-            <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.01em', marginBottom: 12 }}>
-              {tr('Le feuillet', 'The page')}
-            </div>
+          <>
             {choix.map((id, i) => {
               const v = vers.find(x => x.id === id)
               if (!v) return null
               return (
-                <div key={id} style={{ borderLeft: `2px solid ${accent}30`, paddingLeft: 12, marginBottom: 12 }}>
-                  <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 18, lineHeight: 1.45 }}>
-                    {v.texte}
+                <div key={id} className="ligne-galerie" style={{ paddingBottom: 4 }}>
+                  <p style={{ ...styleVers, margin: 0 }}>{v.texte}</p>
+                  {/* Ce qui deviendra la couture du vers : on la lit avant de
+                      relier, dans la langue courante et non telle qu'elle fut
+                      écrite. */}
+                  <p style={{ ...mono, fontSize: 15, lineHeight: 1.2, margin: '4px 0 0' }}>
+                    {[provenanceDuVers(v), v.signature && signatureLue(v.signature)].filter(Boolean).join(', ')}
                   </p>
-                  {/* Ce qui deviendra la couture du vers : on la lit avant de relier. */}
-                  <p style={{ ...mono, fontSize: 13, color: accent, opacity: 0.6, marginTop: 2 }}>
-                    {/* La signature relue comme le feuillet la relira — dans la
-                        langue courante, et non telle qu'elle fut écrite. */}
-                    {[provenanceDuVers(v), v.signature && signatureLue(v.signature)].filter(Boolean).join(' — ')}
-                  </p>
-                  <div className="flex items-center" style={{ gap: 14, marginTop: 2 }}>
+                  <div className="gestes" style={{ justifyContent: 'flex-start', gap: '0 20px' }}>
+                    <button type="button" className="geste" onClick={() => { jouer('clic'); setChoix(ch => deplacerChoix(ch, id, -1)) }} disabled={i === 0} aria-label={tr('Monter ce vers dans le feuillet', 'Move this line up the page')}>{tr('Monter', 'Up')}</button>
+                    <button type="button" className="geste" onClick={() => { jouer('clic'); setChoix(ch => deplacerChoix(ch, id, 1)) }} disabled={i === choix.length - 1} aria-label={tr('Descendre ce vers dans le feuillet', 'Move this line down the page')}>{tr('Descendre', 'Down')}</button>
+                    {/* Descendre et monter ne valent qu'un rang : sur un
+                        feuillet de trente vers, remonter le dernier coûtait
+                        vingt-neuf appuis. */}
+                    <button type="button" className="geste" onClick={() => { jouer('clic'); setChoix(ch => mettreEnTete(ch, id)) }} disabled={i === 0} aria-label={tr('Mettre ce vers en tête du feuillet', 'Move this line to the top of the page')}>{tr('En tête', 'To the top')}</button>
                     <button
-                      onClick={() => { jouer('clic'); setChoix(ch => deplacerChoix(ch, id, -1)) }}
-                      disabled={i === 0}
-                      aria-label={tr('Monter ce vers dans le feuillet', 'Move this line up the page')}
-                      style={{ ...mono, fontSize: 15, color: encre, opacity: i === 0 ? 0.15 : 0.55, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40, minWidth: 32 }}
-                    >↑</button>
-                    <button
-                      onClick={() => { jouer('clic'); setChoix(ch => deplacerChoix(ch, id, 1)) }}
-                      disabled={i === choix.length - 1}
-                      aria-label={tr('Descendre ce vers dans le feuillet', 'Move this line down the page')}
-                      style={{ ...mono, fontSize: 15, color: encre, opacity: i === choix.length - 1 ? 0.15 : 0.55, background: 'none', border: 'none', cursor: i === choix.length - 1 ? 'default' : 'pointer', minHeight: 40, minWidth: 32 }}
-                    >↓</button>
-                    {/* Les flèches ne déplacent que d'un rang : sur un feuillet de
-                        trente vers, remonter le dernier coûtait vingt-neuf appuis
-                        — le travers même que le mode COMPOSER venait corriger. */}
-                    <button
-                      onClick={() => { jouer('clic'); setChoix(ch => mettreEnTete(ch, id)) }}
-                      disabled={i === 0}
-                      aria-label={tr('Mettre ce vers en tête du feuillet', 'Move this line to the top of the page')}
-                      style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: i === 0 ? 0.15 : 0.45, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40 }}
-                    >{tr('En tête', 'To the top')}</button>
-                    <button
+                      type="button" className="geste"
                       onClick={() => {
                         jouer('clic')
                         const reste = choix.filter(x => x !== id)
@@ -385,108 +303,50 @@ export default function Recolte() {
                         if (reste.length < PLANCHER_FEUILLET) setRegime('choix')
                       }}
                       aria-label={tr('Ôter ce vers du feuillet — il reste au carnet', 'Leave this line out of the page — it stays in the notebook')}
-                      style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
                     >{tr('Ôter', 'Leave out')}</button>
                   </div>
                 </div>
               )
             })}
-
-            <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, marginTop: 6, marginBottom: 14 }}>
+            <p style={{ ...phrase, margin: '12px 0 22px' }}>
               {tr(
                 'Les vers restent au carnet. Le feuillet entre au recueil, leurs provenances pour coutures.',
                 'The lines stay in the notebook. The page enters the collection, their sources as its seams.',
               )}
             </p>
-            <button
-              onClick={relier}
-              disabled={reliure}
-              className="btn-primaire w-full"
-            >
-              {tr('Relier en feuillet', 'Bind into a page')}
-            </button>
-            {echecReliure && (
-              <p role="alert" style={{ ...mono, fontSize: 13, color: accent, marginTop: 8, textAlign: 'center' }}>
-                {tr('Le feuillet n’a pas pu être relié.', 'The page could not be bound.')}
-              </p>
-            )}
-            <button
-              onClick={() => { jouer('clic'); setRegime('choix') }}
-              style={{ ...boutonPlat, display: 'block', margin: '6px auto 0' }}
-            >
-              ← {tr('Choisir encore', 'Choose again')}
-            </button>
-            <button
-              onClick={abandonner}
-              style={{ ...boutonPlat, display: 'block', margin: '0 auto', opacity: 0.45, fontSize: 11 }}
-            >
-              {tr('Abandonner', 'Discard')}
-            </button>
-          </div>
-        )}
-
-        {/* ── EMPORTER ── */}
-        {regime === 'carnet' && vers.length > 0 && (
-          <>
-            <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.15, marginTop: 8 }} />
-            <div className="grid grid-cols-3">
-              <button onClick={copier} style={boutonPlat}>
-                {copie ? tr('Copié', 'Copied') : tr('Copier', 'Copy')}
-              </button>
-              <button onClick={telecharger} style={{ ...boutonPlat, borderLeft: `0.5px solid ${encre}1f`, borderRight: `0.5px solid ${encre}1f` }}>
-                {tr('Fichier', 'File')}
-              </button>
-              <button
-                onClick={() => setProvenances(p => !p)}
-                aria-pressed={provenances}
-                style={{ ...boutonPlat, color: provenances ? accent : encre, opacity: provenances ? 0.9 : 0.75 }}
-              >
-                {tr('Sources', 'Sources')}
-              </button>
-            </div>
-            <button
-              onClick={vider}
-              style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.28, background: 'none', border: 'none', cursor: 'pointer', padding: '14px 0', minHeight: 44 }}
-            >
-              {tr('Vider le carnet', 'Empty the notebook')}
-            </button>
+            {echecReliure && <p role="alert" style={{ ...phrase, margin: '0 0 18px' }}>{tr('Le feuillet n’a pas pu être relié.', 'The page could not be bound.')}</p>}
           </>
         )}
-      </div>
 
-      {/* ── LA BARRE DU CHOIX ──
-          Fixe, parce que le carnet peut compter trois cents vers : la
-          relecture doit rester à portée du pouce où que l'on soit descendu.
-          Elle reprend le fond de l'ambiance pour que les vers qui passent
-          dessous ne s'y lisent pas en transparence. */}
-      {regime === 'choix' && (
-        <div
-          style={{
-            position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20,
-            background: fond, borderTop: `0.5px solid ${encre}26`,
-            paddingTop: 8, paddingBottom: 'max(var(--sa-bottom), 10px)',
-            paddingLeft: 'max(var(--sa-left), 16px)', paddingRight: 'max(var(--sa-right), 16px)',
-          }}
-        >
-          <div className="grid grid-cols-2" style={{ gap: 12 }}>
-            <button onClick={abandonner} style={{ ...boutonPlat, opacity: 0.6 }}>
-              {tr('Annuler', 'Cancel')}
-            </button>
-            <button
-              onClick={() => { jouer('clic'); setRegime('relecture'); window.scrollTo({ top: 0 }) }}
-              disabled={choix.length < PLANCHER_FEUILLET}
-              style={{
-                ...mono, fontSize: 14, letterSpacing: '0.01em', color: accent,
-                background: 'none', border: `1px solid ${accent}${choix.length < PLANCHER_FEUILLET ? '33' : '99'}`,
-                borderRadius: 3, minHeight: 44, cursor: choix.length < PLANCHER_FEUILLET ? 'default' : 'pointer',
-                opacity: choix.length < PLANCHER_FEUILLET ? 0.45 : 1,
-              }}
-            >
-              {tr('Relire', 'Read over')} →
-            </button>
+        {/* ── L'EMPORTER ── */}
+        {regime === 'carnet' && vers.length > 0 && (
+          <div className="gestes" style={{ borderTop: '5px solid', marginTop: 4, padding: '6px 0 14px' }}>
+            <button type="button" className="geste" onClick={copier}>{copie ? tr('Copié', 'Copied') : tr('Copier', 'Copy')}</button>
+            <button type="button" className="geste" onClick={telecharger}>{tr('Fichier', 'File')}</button>
+            <button type="button" className="geste" onClick={vider}>{tr('Vider le carnet', 'Empty the notebook')}</button>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* ── L'ACTION ── collée sous le pouce : le carnet peut compter trois
+            cents vers, et la relecture reste à portée où que l'on soit. */}
+        {!chargement && (regime !== 'carnet' || vers.length >= PLANCHER_FEUILLET) && (
+          <BarreAction>
+            {regime === 'carnet' ? (
+              <Action onClick={composer} note={tr('un poème de tes vers', 'a poem from your lines')}>{tr('Composer', 'Compose')}</Action>
+            ) : regime === 'choix' ? (
+              <Action
+                onClick={() => { jouer('clic'); setRegime('relecture'); window.scrollTo({ top: 0 }) }}
+                disabled={choix.length < PLANCHER_FEUILLET}
+                note={compte.replace(/\.$/, '').toLowerCase()}
+              >
+                {tr('Relire', 'Read over')}
+              </Action>
+            ) : (
+              <Action onClick={relier} disabled={reliure} aria-label={tr('Relier en feuillet', 'Bind into a page')} note={tr('au recueil', 'into the collection')}>{tr('Relier', 'Bind')}</Action>
+            )}
+          </BarreAction>
+        )}
+      </div>
     </PageTransition>
   )
 }

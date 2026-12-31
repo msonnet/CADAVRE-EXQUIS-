@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { rubrique } from '../lib/typo'
+import { mono, phrase, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 
 /**
@@ -24,13 +24,12 @@ export function AideInline({
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         style={{
-          display: 'inline-flex', alignItems: 'center', gap: 5,
-          background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 40,
-          fontFamily: "'Raleway', sans-serif", fontSize: 14, fontWeight: 600, letterSpacing: '0.01em', color: accent,
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          background: 'none', border: 'none', cursor: 'pointer', padding: '8px 0', minHeight: 40,
+          ...mono, fontSize: 17, color: encre, textDecoration: 'underline', textDecorationThickness: 1.5, textUnderlineOffset: 4,
         }}
       >
         {libelle}
-        <span aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', display: 'inline-block' }}>⌄</span>
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -41,7 +40,7 @@ export function AideInline({
             transition={{ duration: 0.22, ease: 'easeOut' }}
             style={{ overflow: 'hidden' }}
           >
-            <div style={{ fontFamily: "'Raleway', sans-serif", fontSize: 15, letterSpacing: '0.01em', color: encre, opacity: 0.85, paddingTop: 2 }}>
+            <div style={{ ...phrase, color: encre, paddingTop: 2 }}>
               {children}
             </div>
           </motion.div>
@@ -81,10 +80,9 @@ export default function SectionAide({
             aria-expanded={open}
             aria-label={open ? tr('Masquer l’aide', 'Hide help') : tr('En savoir plus', 'Learn more')}
             style={{
-              width: 24, height: 24, padding: 0, flexShrink: 0,
-              borderRadius: '50%', cursor: 'pointer', lineHeight: 1,
-              fontFamily: "'Raleway', sans-serif", fontSize: 14, fontWeight: 700,
-              border: `1px solid ${open ? encre : `${encre}66`}`,
+              width: 24, height: 24, padding: 0, flexShrink: 0, cursor: 'pointer',
+              ...mono, fontSize: 15.5, lineHeight: 1,
+              border: `2px solid ${encre}`,
               background: open ? encre : 'transparent',
               color: open ? 'var(--reve-bg)' : encre,
             }}
@@ -103,8 +101,7 @@ export default function SectionAide({
             style={{ overflow: 'hidden' }}
           >
             <div style={{
-              fontFamily: "'Playfair Display', serif", fontSize: 17, lineHeight: 1.5,
-              color: encre, opacity: 0.78, paddingBottom: 10,
+              ...phrase, color: encre, paddingBottom: 10,
             }}>
               {aide}
             </div>

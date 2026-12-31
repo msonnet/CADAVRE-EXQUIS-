@@ -116,12 +116,12 @@ test('le poème entier finit par être écrit, et le rideau se saute', async ({ 
   await rideau.click()
   await expect(rideau).toBeHidden({ timeout: 4000 })
 
-  // ── Le poème s'écrit, puis il est là en entier ──
+  // ── La feuille s'ouvre seule au bout de huit secondes ; puis tout est là ──
   const carte = page.locator('.page-carnet')
   await expect.poll(async () => {
     const v = await volets(page)
     return v.length > 0 && v.every(e => e === 'plat')
-  }, { timeout: 12_000 }).toBe(true)
+  }, { timeout: 18_000 }).toBe(true)
   const texte = await carte.innerText()
   for (const v of VERS.slice(1)) expect(texte).toContain(v)
   // La lettrine a bien pris la première lettre du premier vers.
@@ -242,7 +242,7 @@ test('la feuille arrive fermée, et le doigt la déplie pli par pli', async ({ p
     return haut <= bande.top + 2 && bas >= bande.bottom - 2 && gauche <= bande.left + 2 && droite >= bande.right - 2
   })
   expect(couvre, 'le paquet couvre la première bande').toBe(true)
-  await expect(page.getByText(/^TIRER POUR DÉPLIER|(?:— )?TIRER POUR DÉPLIER(?: —)?/i)).toBeVisible()
+  await expect(page.getByText('Tire la feuille pour la déplier', { exact: true })).toBeVisible()
 
   const tirer = async (distance: number) => {
     await page.mouse.move(x, y); await page.mouse.down()
@@ -259,7 +259,7 @@ test('la feuille arrive fermée, et le doigt la déplie pli par pli', async ({ p
   expect(await ouvertes(), 'un pli de plus').toBe(2)
   // Un toucher : tout le reste se déplie, puis les actions arrivent.
   await page.mouse.click(x, y + 10)
-  await expect(page.getByRole('button', { name: /Sceller au recueil/i })).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByRole('button', { name: /^Garder/ })).toBeVisible({ timeout: 12_000 })
   expect(await ouvertes()).toBe(5)
   // Ouverte, la feuille n'a plus de paquet par-dessus.
   expect(await page.evaluate(() => document.querySelectorAll('#feuillet-fin [style*="preserve-3d"]').length)).toBe(0)

@@ -18,8 +18,8 @@ test('le carnet, de bout en bout', async ({ page }) => {
   await page.goto('/recolte')
   await page.waitForLoadState('networkidle')
   await entrer(page)
-  await expect(page.getByText(/LE CARNET|THE NOTEBOOK/i)).toBeVisible()
-  await expect(page.getByText(/aucun vers gardé|no line kept/)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le carnet' })).toBeVisible()
+  await expect(page.getByText(/Aucun vers gardé/)).toBeVisible()
 
   // ── On y met trois vers par l'API du dépôt ──
   // On écrit dans IndexedDB directement : l'aperçu sert le bundle construit,
@@ -54,8 +54,12 @@ test('le carnet, de bout en bout', async ({ page }) => {
   await expect(page.getByText('le tablier sèche mal')).toBeVisible()
 
   // ── On descend le premier vers ──
-  const lignes = () => page.locator('p').filter({ hasText: /abbé|lampe|tablier/ })
-  await page.getByLabel(/Descendre ce vers|Move this line down/).first().click()
+  const lignes = () => page.locator('.ligne-galerie').filter({ hasText: /abbé|lampe|tablier/ })
+  // Les gestes d'un vers paraissent quand on le touche : trois cents vers
+  // portaient chacun leur rang de flèches.
+  await expect(page.getByLabel('Descendre ce vers')).toHaveCount(0)
+  await page.getByRole('button', { name: /abbé/ }).click()
+  await page.getByLabel('Descendre ce vers').click()
   await page.waitForTimeout(400)
   const ordre = await lignes().allInnerTexts()
   expect(ordre[0]).toContain('lampe')
@@ -63,7 +67,8 @@ test('le carnet, de bout en bout', async ({ page }) => {
 
   // ── Le dernier en tête, d'un seul appui ──
   // Le carnet n'avait que les flèches d'un cran : le 280e vers coûtait 279 appuis.
-  await page.getByLabel(/Mettre ce vers en tête du carnet|Move this line to the top of the notebook/).last().click()
+  await page.getByRole('button', { name: /tablier/ }).click()
+  await page.getByLabel('Mettre ce vers en tête du carnet').click()
   await page.waitForTimeout(400)
   expect((await lignes().allInnerTexts())[0]).toContain('tablier')
   // Et il reste en tête au rechargement : l'ordre est écrit, pas affiché.
@@ -73,11 +78,12 @@ test('le carnet, de bout en bout', async ({ page }) => {
   expect((await lignes().allInnerTexts())[0]).toContain('tablier')
 
   // ── Les sources ──
-  await page.getByRole('button', { name: /SOURCES/i }).click()
-  await expect(page.getByText("L'insomniaque")).toBeVisible()
+  await page.getByRole('button', { name: 'Sources' }).click()
+  await expect(page.getByText(/^L.insomniaque$/)).toBeVisible()
 
   // ── On en retire un ──
-  await page.getByLabel(/Retirer ce vers du carnet|Remove this line/).first().click()
+  await page.getByRole('button', { name: /lampe/ }).click()
+  await page.getByLabel('Retirer ce vers du carnet').click()
   await expect(page.getByText(/2 vers gardés|2 lines kept/)).toBeVisible()
 
   // On ignore les échecs de chargement de ressources : ce sont les requêtes
@@ -129,25 +135,25 @@ test('le carnet compose un feuillet du recueil', async ({ page }) => {
   await page.waitForLoadState('networkidle')
   await entrer(page)
 
-  await page.getByRole('button', { name: /^(COMPOSER|COMPOSE)$/i }).click()
+  await page.getByRole('button', { name: /^Composer/ }).click()
   // On touche dans l'ordre du poème, qui n'est pas celui du carnet.
   await page.getByRole('button', { name: /le tablier sèche mal/ }).click()
   await page.getByRole('button', { name: /abbé presse ma main/ }).click()
   await expect(page.getByRole('button', { name: /le tablier sèche mal/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText(/2 vers choisis|2 lines chosen/)).toBeVisible()
+  await expect(page.getByText(/^2 vers choisis\.$/)).toBeVisible()
 
-  await page.getByRole('button', { name: /RELIRE|READ OVER/i }).click()
-  await expect(page.getByText(/^(Le feuillet|The page)$/i).first()).toBeVisible()
+  await page.getByRole('button', { name: /^Relire/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le feuillet' })).toBeVisible()
   // La provenance qui deviendra la couture se lit avant de relier.
-  await expect(page.getByText(/Le vernis — voix 2/)).toBeVisible()
+  await expect(page.getByText(/Le vernis.*voix 2/)).toBeVisible()
   // Puis on se ravise : le second vers ouvrira le poème, d'un seul appui.
-  const enTete = page.getByRole('button', { name: /Mettre ce vers en tête|Move this line to the top/ })
+  const enTete = page.getByRole('button', { name: 'Mettre ce vers en tête du feuillet' })
   await expect(enTete.first()).toBeDisabled()
   await enTete.nth(1).click()
 
-  await page.getByRole('button', { name: /RELIER EN FEUILLET|BIND INTO A PAGE/i }).click()
+  await page.getByRole('button', { name: 'Relier en feuillet' }).click()
   await page.waitForURL(/\/bibliotheque\/carnet-/)
-  await expect(page.getByText(/RECUEILLI PAR TOI|GATHERED BY YOU/i)).toBeVisible()
+  await expect(page.getByText(/^Recueilli par toi/)).toBeVisible()
 
   // Le poème est dans l'ordre du toucher, corrigé à la relecture.
   const poeme = await page.evaluate(async () => {

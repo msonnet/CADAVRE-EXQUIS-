@@ -102,17 +102,16 @@ test('en solo, aucun écran de passage à taper', async ({ page }) => {
   const champ = page.locator('textarea[aria-label="Ta contribution"]')
   await expect(champ).toBeVisible({ timeout: 8000 })
 
-  // Et cela vaut pour l'acte suivant : on scelle, l'acte II s'ouvre seul.
+  // Et cela vaut pour le morceau suivant : on plie, il s'ouvre seul.
   await champ.fill('le vernis craque')
-  await page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]').click()
+  await page.getByRole('button', { name: /^Plier/ }).click()
   await expect(champ).toBeVisible({ timeout: 8000 })
   await expect(champ).toHaveValue('', { timeout: 4000 })
 
   const vu = (await page.evaluate(() => (window as unknown as { __vu: string[] }).__vu)).join('\n')
-  expect(vu, 'aucun bouton de passage n’a été proposé').not.toMatch(/C'est parti|Let's go|C'est à moi|My turn/)
-  // Sans point final : en Bodoni d'affichage il se lit comme un disque.
-  expect(vu, 'le rideau a bien annoncé les actes').toMatch(/Acte I\b|Act I\b/)
-  expect(vu, 'et l’acte suivant aussi').toMatch(/Acte II\b|Act II\b/)
+  expect(vu, 'aucun bouton de passage n’a été proposé').not.toMatch(/C’est moi|It’s me/)
+    expect(vu, 'le rideau a bien annoncé les morceaux').toMatch(/Morceau 1 sur/)
+  expect(vu, 'et le suivant aussi').toMatch(/Morceau 2 sur/)
 })
 
 test('la promesse d’anonymat ne contredit plus les coutures', async ({ page }) => {

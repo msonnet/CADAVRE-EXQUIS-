@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
  *
  * Relevé avant, le 14 octobre : la voix écrivait deux fragments sur trois et
  * le joueur un seul ; et sous « Le cartographe », l'écran imprimait « elle
- * dépose son fragment ». Le joueur écrit désormais le premier et le
+ * dépose son morceau ». Le joueur écrit désormais le premier et le
  * dernier, la voix celui du milieu, et le pronom s'accorde au nom affiché.
  */
 
@@ -26,9 +26,9 @@ async function preparer(page: Page, appels: string[]) {
 }
 
 const champ = (page: Page) => page.locator('textarea[aria-label="Ta contribution"]')
-const sceller = (page: Page) => page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]')
+const sceller = (page: Page) => page.getByRole('button', { name: /^Plier/ })
 
-test('le joueur écrit le premier et le dernier fragment, la voix celui du milieu', async ({ page }) => {
+test('le joueur écrit le premier et le dernier morceau, la voix celui du milieu', async ({ page }) => {
   const appels: string[] = []
   await preparer(page, appels)
   await page.goto('/decouverte')
@@ -41,14 +41,14 @@ test('le joueur écrit le premier et le dernier fragment, la voix celui du milie
   await sceller(page).click()
 
   // Deuxième : la voix, et une seule fois.
-  await expect(page.getByText(/a déposé son fragment/).last()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/a déposé son morceau/).last()).toBeVisible({ timeout: 10000 })
   const guide = page.getByRole('dialog', { name: /Guide tutoriel/ })
   await expect(guide.getByText('La voix écrit en secret')).toBeVisible()
-  await guide.getByRole('button', { name: /Écrire la suite/ }).click()
+  await guide.getByRole('button').last().click()
 
   // Troisième : le joueur encore — c'est lui qui ferme.
   await expect(champ(page)).toBeVisible({ timeout: 8000 })
-  await expect(page.getByRole('dialog', { name: /Guide tutoriel/ }).getByText('Le dernier fragment')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /Guide tutoriel/ }).getByText('Le dernier morceau')).toBeVisible()
   await champ(page).fill('sous la pluie')
   await sceller(page).click()
 
@@ -82,21 +82,21 @@ test('la cartographe écrit : l’écran le dit, et rien ne presse', async ({ pa
   await preparer(page, [])
   await tourDeLaVoix(page, 'cartographe', 'fr', true)
   await expect(page.getByText('La cartographe', { exact: true })).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText(/^écrit…$/)).toBeVisible()
+  await expect(page.getByText('écrit', { exact: true })).toBeVisible()
 })
 
-test('le fossoyeur dépose son fragment, sans un « elle »', async ({ page }) => {
+test('le fossoyeur dépose son morceau, sans un « elle »', async ({ page }) => {
   await preparer(page, [])
   await tourDeLaVoix(page, 'fossoyeur', 'fr')
   await expect(page.getByText('Le fossoyeur', { exact: true })).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText(/a déposé son fragment/).last()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/a déposé son morceau/).last()).toBeVisible({ timeout: 10000 })
   await expect(page.getByText(/\belle\b/)).toHaveCount(0)
 })
 
-test('en anglais, « has laid down her fragment » sous la cartographe', async ({ page }) => {
+test('en anglais, « has laid down her part » sous la cartographe', async ({ page }) => {
   await preparer(page, [])
   await tourDeLaVoix(page, 'cartographe', 'en')
   await expect(page.getByText('The cartographer', { exact: true })).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText(/has laid down her fragment/).last()).toBeVisible({ timeout: 10000 })
-  await expect(page.getByText(/stays under the fold/)).toBeVisible()
+  await expect(page.getByText(/has laid down her part/).last()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/will stay under the fold/)).toBeVisible()
 })

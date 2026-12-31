@@ -34,8 +34,13 @@ describe('la silhouette', () => {
 
   it('les trois écrans de dessin l\'affichent', () => {
     const src = join(__dirname, '..')
-    for (const f of ['pages/JeuDessin.tsx', 'components/OnlineDrawingCanvas.tsx', 'pages/JeuOnline.tsx']) {
+    for (const f of ['pages/JeuDessin.tsx', 'components/OnlineDrawingCanvas.tsx']) {
       expect(readFileSync(join(src, f), 'utf8'), f).toMatch(/partieNue\(/)
+    }
+    // Avant de dessiner, l'affiche du tour la porte en grand titre, partout.
+    expect(readFileSync(join(src, 'components/OuvertureDeBande.tsx'), 'utf8')).toMatch(/partieDuCorps\(/)
+    for (const f of ['pages/JeuDessin.tsx', 'pages/JeuOnline.tsx']) {
+      expect(readFileSync(join(src, f), 'utf8'), f).toMatch(/<OuvertureDeBande/)
     }
   })
 })

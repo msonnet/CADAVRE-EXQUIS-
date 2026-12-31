@@ -2232,3 +2232,68 @@ Le piège de cette passe : `role: tr('SUJET', …)` dans `JeuAtelier.tsx` n'est
 pas un libellé, c'est la CLÉ dont `lib/formes.ts` tire la famille du vers.
 Passées en minuscules, l'Atelier ne reconnaissait plus aucune forme (vers
 inachevés à zéro). Les tests l'ont vu ; les capitales y restent.
+
+## L'affiche, dans tout le jeu — 31 décembre
+
+« La nouvelle d.a me plaît. Refais le jeu dans ce style. » Les huit maquettes
+(`scripts/temoins/affiches/`) étaient la règle ; tous les écrans la suivent.
+
+### Le système
+
+- **Un papier, une encre** (`src/reve/papiers.ts`). Sept papiers, trois de
+  nuit. Il n'y a plus de seconde couleur : ce qui compte est plus grand, ou
+  imprimé en négatif. Les couleurs des rubriques, les quatre pavés et les
+  nuances (`lib/nuances.ts`) sont supprimés.
+- **Les cahiers** : le papier change quand on change d'endroit (passage,
+  voix, recueil, galerie), sans jamais passer du jour à la nuit.
+- **Trois lettres** (`scripts/polices.py`) : Bodoni Moda pour les titres,
+  Bodoni Texte pour les phrases, League Gothic pour ce qu'on touche. Raleway
+  et Playfair ne sont plus embarquées. Le trait d'union et les tirets
+  manquants de la Bodoni sont ajoutés aux fontes.
+- **Les titres sont mesurés** (`lib/titre.ts`) : le plus grand corps où le
+  plus long mot tient. Le poème aussi (`lib/affichePoeme.ts`) : une lettre
+  différente par morceau, comme les poèmes Dada.
+- **Le cadavre gravé** (`src/reve/morceaux.ts`, `CadavreGrave.tsx`) : trois
+  têtes, deux corps, deux paires de jambes. Un poème a le sien, le même au
+  recueil, sur l'affiche et dans la vidéo. À l'accueil, toucher un morceau en
+  met un autre. Sources et licences : `resources/gravures/SOURCES.md`,
+  découpe : `scripts/gravures.py`.
+- **Les pièces communes** : `Interface.tsx` (`EnTete`, `Titre`, `Choix`,
+  `Action`, `BarreAction`), `Mains`, `LigneSommaire`, `QuestionBande`,
+  `PleinePage`, `ImagePleinEcran`, `AttenteReseau`, `TexteLegal`.
+
+### Ce qui a changé de forme, pas de règle
+
+- « fragment » se dit **morceau** ; plus de glyphe comme bouton (✦, ⚑, ⊘,
+  →) : des mots. « ✦ IA » en ligne se dit « Demander à une voix ».
+- Les réactions de la galerie sont des mots ; les gestes du carnet
+  paraissent quand on touche un vers.
+- Le salon et le poème du jour ont la feuille pliée de la fin de partie. Les
+  vers de l'Atelier sont des plis.
+- Le dessin fini se tient debout, le nom de chaque main en regard de sa
+  bande (`DessinEnPied.tsx`), à la fin et au recueil.
+- L'affiche partagée, la vidéo et le PDF sont l'affiche elle-même. La vidéo
+  rassemble des bandes décalées, sur la même bande sonore qu'avant.
+
+### Les défauts trouvés en vérifiant
+
+- **« Réduire les animations » sautait un morceau.** Le rabat se remontait
+  avec `plie` encore vrai et déposait une case vide. `Jeu.tsx` rouvre le pli
+  avant de changer de case, et un texte vide ne se dépose plus.
+- **La barre d'action ne collait pas.** Posée dans le bloc qui suit le
+  poème, elle ne pouvait pas remonter au-dessus de lui : « Publier » coupé,
+  « Garder » hors de vue sur un long poème. Elle est au niveau de la page
+  (poème, fin de partie, fin en ligne) ; `e2e/barre-action.spec.ts` le garde.
+- **Encre sur encre** : le dernier « s » de « vernis » se perdait dans la
+  queue du dodo. Le corps d'un mot suit la place que la gravure laisse à sa
+  hauteur (`placeLibre`), pour les douze cadavres possibles.
+- **La lecture d'un dessin débordait de l'affiche** quand elle était longue :
+  la dernière ligne se coupe au mot.
+- À 320 points de large, la consigne du dessin passait sous le choix du
+  papier.
+
+### À savoir
+
+- Les jambes d'écorché viennent d'une planche anatomique de 1568. À garder
+  en tête en remplissant le questionnaire d'âge d'Apple.
+- L'icône n'a pas été touchée : l'Œil cousu reste l'identité du jeu.

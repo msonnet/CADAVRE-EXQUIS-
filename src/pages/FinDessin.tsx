@@ -1,18 +1,21 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
+import RevealAssemblageTexte from '../components/RevealAssemblageTexte'
 import RevealDessin from '../components/RevealDessin'
-import { Decor, useReve } from '../reve'
+import { useReve, cadavreDuPoeme } from '../reve'
 import { sauvegarderDessin, chargerBandesDessin } from '../db'
 import { usePartage } from '../hooks/usePartage'
 import { vibrer } from '../utils/haptics'
 import type { BandeDessin, DessinCadavre } from '../types'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import DessinEnPied from '../components/DessinEnPied'
+import ImagePleinEcran from '../components/ImagePleinEcran'
+import { phrase, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { nomsDesBandes } from '../lib/table'
-import { partieNue } from '../lib/corps'
+import { partieDuCorps } from '../lib/corps'
 import { libelleMains } from '../lib/attribution'
 import MurAbonnement from '../components/MurAbonnement'
 import { lireLeDessin } from '../api/lectureDessin'
@@ -22,14 +25,13 @@ const RACCORD_H = 80
 const CANVAS_BG = '#fdf8f2'
 
 /**
- * ms — le temps, au moins, de l'écran « Le cadavre se reconstitue… ».
- * L'assemblage ne prend que quelques dixièmes de seconde : l'écran passait
- * à la révélation avant qu'on ait pu le lire (« il faut que l'écran de
- * chargement dure plus longtemps, 2-3 secondes, sinon on comprend rien »,
- * l'auteur, 11 novembre). Ce n'est PAS une attente de la lecture — elle
- * part pendant ce temps, et arrive quand elle arrive.
+ * ms — ce que « Le cadavre se reconstitue » garde sous les yeux une fois les
+ * trois bandes jointes : 2,8 s en tout (« il faut que l'écran de chargement
+ * dure plus longtemps, 2-3 secondes, sinon on comprend rien », l'auteur,
+ * 11 novembre). Ce n'est PAS une attente de la lecture — elle part pendant ce
+ * temps, et arrive quand elle arrive.
  */
-const DUREE_RECONSTITUTION = 2800
+const TENUE_RECONSTITUTION = 1050
 
 /**
  * Assemble les bandes, et dit où tombent les coutures — là où finissait ce
@@ -82,7 +84,7 @@ async function assemblerDessin(bandes: BandeDessin[]): Promise<{ url: string; co
   return { url: canvas.toDataURL('image/png'), coutures }
 }
 
-type Phase = 'assemblage' | 'vision' | 'revele' | 'sauvegarde'
+type Phase = 'assemblage' | 'revele' | 'sauvegarde'
 
 export default function FinDessin() {
   const navigate = useNavigate()
@@ -92,32 +94,28 @@ export default function FinDessin() {
   const [texteVision, setTexteVision] = useState<string>('')
   const [pleinEcran, setPleinEcran] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(false)
-  const partage = usePartage({ libelleTravail: tr('✦ Composition…', '✦ Composing…') })
+  const partage = usePartage({ libelleTravail: tr('Composition…', 'Composing…') })
   const [nbBandes, setNbBandes] = useState(0)
   const [erreurVision, setErreurVision] = useState(false)
   const [refus, setRefus] = useState<Refus | null>(null)
+  const [rideauJoue, setRideauJoue] = useState(false)
   const [revealJoue, setRevealJoue] = useState(false)
   const [coutures, setCoutures] = useState<number[]>([])
   // Qui a dessiné quoi, quand la table a donné des prénoms (sinon rien).
-  const [mainsBandes, setMainsBandes] = useState<Array<{ partie: string; nom: string }> | null>(null)
+  const [mainsBandes, setMainsBandes] = useState<Array<{ partie: string; nom?: string }>>([])
+  const [cadavre] = useState(() => cadavreDuPoeme(String(Date.now())))
   const [lectureEnCours, setLectureEnCours] = useState(false)
-  const escListener = useRef<((e: KeyboardEvent) => void) | null>(null)
   // Le dessin se déplie au doigt : le nom de chaque main est dans le coin de
   // sa bande, la feuille a son bas. Le partage, la sauvegarde ne changent pas.
   const [etiquettes, setEtiquettes] = useState<string[]>([])
   const [nbMains, setNbMains] = useState(0)
 
-  const c = seance?.colorSchema
-  const accent = c?.second ?? '#1d3a8c'
-  const encre = c?.encre ?? '#0f0805'
+  const encre = seance?.ambiance.ink ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name ?? ''
 
   useEffect(() => {
     let cancelled = false
     async function run() {
-      const debut = performance.now()
       let bandes: BandeDessin[]
       try {
         const enregistre = await chargerBandesDessin()
@@ -132,14 +130,12 @@ export default function FinDessin() {
       setNbMains(new Set(bandes.map(b => b.joueurNumero)).size)
       const noms = nomsDesBandes(bandes)
       const langue = langueActuelle()
-      const parties = bandes.map((_, i) => (partieNue(i, bandes.length, langue) ?? `${tr('bande', 'band')} ${i + 1}`).toUpperCase())
-      if (noms) {
-        setMainsBandes(bandes.map((b, i) => ({
-          partie: parties[i],
-          nom: noms[i] ?? `${tr('joueur', 'player')} ${b.joueurNumero}`,
-        })))
-      }
-      setEtiquettes(parties.map((p, i) => (noms?.[i] ? `${p} — ${noms[i]!}` : p)))
+      const parties = bandes.map((_, i) => partieDuCorps(i, bandes.length, langue) ?? `${tr('bande', 'band')} ${i + 1}`)
+      const signees = parties.map((partie, i) => ({
+        partie, nom: noms ? noms[i] ?? `${tr('Joueur', 'Player')} ${bandes[i].joueurNumero}` : undefined,
+      }))
+      setMainsBandes(signees)
+      setEtiquettes(signees.map(m => (m.nom ? `${m.nom}, ${m.partie}` : m.partie.charAt(0).toUpperCase() + m.partie.slice(1))))
 
       setPhase('assemblage')
       const { url: img, coutures: c } = await assemblerDessin(bandes)
@@ -147,15 +143,11 @@ export default function FinDessin() {
       setImageAssemblee(img)
       setCoutures(c)
 
-      // La lecture part tout de suite ; le dessin se découvre une fois l'écran
-      // « se reconstitue » lu (`DUREE_RECONSTITUTION`), sans attendre la
-      // lecture : on attendait sa réponse — jusqu'à vingt secondes — avant
-      // de montrer un dessin déjà prêt.
+      // La lecture part tout de suite ; le dessin se découvre dès que le rideau
+      // s'est écarté, sans l'attendre : on attendait sa réponse — jusqu'à
+      // vingt secondes — avant de montrer un dessin déjà prêt.
       setLectureEnCours(true)
       const lecture = lireLeDessin(img)
-      const reste = DUREE_RECONSTITUTION - (performance.now() - debut)
-      if (reste > 0) await new Promise(ok => setTimeout(ok, reste))
-      if (cancelled) return
       setPhase('revele')
       const { texte, refus: refuse } = await lecture
       if (cancelled) return
@@ -166,14 +158,6 @@ export default function FinDessin() {
     }
     run()
     return () => { cancelled = true }
-  }, [])
-
-  // Escape pour fermer plein écran
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setPleinEcran(false) }
-    escListener.current = handler
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
   }, [])
 
   // Plus de son à la révélation : le dessin se déplie en silence (« définitivement
@@ -195,14 +179,14 @@ export default function FinDessin() {
       titre: '',
       texte: texteVision,
       imageDataUrl: imageAssemblee,
-      accent, bg, ink: encre,
+      bg, ink: encre,
       date: Date.now(),
       seed: texteVision || 'dessin',
     }, 'cadavre-dessiné')
   }
 
   async function sauvegarder() {
-    if (!imageAssemblee) return
+    if (!imageAssemblee || sauvegarde) return
     const id = `dessin-${Date.now()}-${Math.random().toString(36).slice(2)}`
     const dessin: DessinCadavre = {
       id,
@@ -210,29 +194,37 @@ export default function FinDessin() {
       nbBandes,
       imageDataUrl: imageAssemblee,
       texteVision: texteVision || undefined,
+      bandes: planche,
       dateCreation: Date.now(),
       dateModification: Date.now(),
     }
     await sauvegarderDessin(dessin)
     setSauvegarde(true)
     setPhase('sauvegarde')
-    setTimeout(() => navigate('/'), 1800)
+    // Le dessin gardé s'ouvre à sa page : il est au recueil, on le voit.
+    setTimeout(() => navigate(`/bibliotheque/dessin/${id}`, { replace: true }), 900)
   }
 
-  const phaseLabel = {
-    assemblage: tr('Assemblage du dessin…', 'Assembling the drawing…'),
-    vision: tr('Le cadavre se reconstitue…', 'The cadavre is taking shape…'),
-    revele: '',
-    sauvegarde: tr('Sauvegardé.', 'Saved.'),
-  }[phase]
+  // Où chaque bande commence : la première en haut, les autres à leur couture.
+  const planche = mainsBandes.map((m, i) => ({ ...m, y: i ? coutures[i - 1] ?? i / mainsBandes.length : 0 }))
+  const revele = rideauJoue && phase !== 'assemblage'
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="fin-dessin" />
 
       {/* ── RÉVÉLATION PLEIN ÉCRAN — la même animation que la vidéo partagée ── */}
       <AnimatePresence>
-        {(phase === 'revele' || phase === 'sauvegarde') && imageAssemblee && !revealJoue && (
+        {!rideauJoue && nbBandes > 0 && (
+          <RevealAssemblageTexte
+            key="rideau"
+            cadavre={cadavre}
+            titre={tr('Le cadavre se reconstitue', 'The cadavre is taking shape')}
+            tenue={TENUE_RECONSTITUTION}
+            libelle={`${nbBandes} ${tr(nbBandes > 1 ? 'bandes' : 'bande', nbBandes > 1 ? 'bands' : 'band')}, ${libelleMains(nbMains || nbBandes)}`}
+            onTermine={() => setRideauJoue(true)}
+          />
+        )}
+        {revele && imageAssemblee && !revealJoue && (
           <RevealDessin
             imageUrl={imageAssemblee}
             texte={texteVision || null}
@@ -241,7 +233,6 @@ export default function FinDessin() {
             nbBandes={nbBandes}
             mains={etiquettes}
             pied={`${tr('Cadavre dessiné', 'Drawn cadavre')} · ${libelleMains(nbMains || nbBandes)} · ${new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' })}`}
-            accent={accent}
             encre={encre}
             bg={bg}
             onPliPose={() => vibrer('tick')}
@@ -250,257 +241,62 @@ export default function FinDessin() {
         )}
       </AnimatePresence>
 
+      <ImagePleinEcran
+        visible={pleinEcran} url={imageAssemblee}
+        alt={tr('Dessin en plein écran', 'Drawing in full screen')}
+        onFermer={() => setPleinEcran(false)}
+      />
+
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
+          <span>{new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long' })}</span>
+        </EnTete>
 
-        {/* ── HEADER ── */}
-        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
+        {/* ── LE DESSIN ENTIER ── */}
+        {revele && (
+          <div className="flex flex-col flex-1">
+            <Titre max={62}>{tr('Le cadavre dessiné', 'The cadavre, drawn')}</Titre>
 
-
-        {/* ── TITRE ── */}
-        <h1 className="titre-page"style={{ color: encre, marginBottom: 20 }}>
-          {tr('Le cadavre', 'The cadavre,')} <span style={{ color: accent }}>{tr('dessiné', 'drawn')}</span>
-        </h1>
-
-        {/* ── PHASES DE CHARGEMENT ── elles s'effacent pendant que la
-            révélation arrive par-dessus, au lieu de disparaître d'un coup ;
-            la page révélée attend qu'elles soient parties (`mode="wait"`) :
-            montée trop tôt, elle poussait le texte vers le haut. */}
-        <AnimatePresence mode="wait">
-        {phase !== 'revele' && phase !== 'sauvegarde' && (
-          <motion.div
-            key="reconstitution"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.5, ease: 'easeInOut' } }}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, flex: 1, justifyContent: 'center', textAlign: 'center' }}
-          >
-            <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
-              <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em', marginBottom: 20, opacity: 0.8 }}>
-                {nbBandes} {tr(nbBandes > 1 ? 'bandes' : 'bande', nbBandes > 1 ? 'bands' : 'band')}
-              </div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(1.5rem, 7vw, 2.2rem)', color: encre, lineHeight: 1.3 }}>
-                {tr('Le cadavre', 'The cadavre')}
-              </div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(1.5rem, 7vw, 2.2rem)', color: encre, lineHeight: 1.3, marginBottom: 20 }}>
-                {tr('se reconstitue', 'is taking shape')}<motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}>…</motion.span>
-              </div>
-              <motion.div
-                style={{ fontSize: 18, color: accent }}
-                animate={{ opacity: [0.4, 1, 0.4] }}
-                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                ✦
-              </motion.div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ── RÉVÉLÉ ── */}
-        {(phase === 'revele' || phase === 'sauvegarde') && (
-          <motion.div
-            key="revele"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            style={{ display: 'flex', flexDirection: 'column', gap: 20 }}
-          >
-            {/* Dessin assemblé */}
             {imageAssemblee && (
-              <div>
-                <button
-                  onClick={() => setPleinEcran(true)}
-                  aria-label={tr('Agrandir le dessin en plein écran', 'Enlarge the drawing to full screen')}
-                  style={{
-                    display: 'block', width: '100%',
-                    padding: 0, border: `0.5px solid ${encre}20`,
-                    background: 'none', cursor: 'zoom-in', borderRadius: 3,
-                  }}
-                >
-                  <motion.img
-                    src={imageAssemblee}
-                    alt={tr('Cadavre exquis dessiné', 'Drawn exquisite corpse')}
-                    initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.5 }}
-                    animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }}
-                    transition={{ duration: 2, ease: [0.3, 0, 0.2, 1] }}
-                    style={{ display: 'block', width: '100%', maxHeight: '45vh', objectFit: 'contain' }}
-                  />
-                </button>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-                  <button
-                    onClick={() => setPleinEcran(true)}
-                    style={{ ...mono, fontSize: 15, color: `${encre}50`, background: 'none', border: 'none', cursor: 'pointer' }}
-                  >
-                    ↗ {tr('Agrandir', 'Enlarge')}
-                  </button>
-                </div>
-                {/* Les mains, bande par bande, au registre des coutures du
-                    cadavre écrit : « TÊTE — Nadja ». L'intro et le rideau
-                    appelaient la main par son prénom, puis l'écran de fin
-                    l'oubliait — au moment même où l'on se demande qui a
-                    dessiné les pieds. */}
-                {mainsBandes && (
-                  <ol aria-label={tr('Les mains, bande par bande', 'The hands, band by band')} style={{ listStyle: 'none', padding: 0, margin: '6px 0 0' }}>
-                    {mainsBandes.map((m, i) => (
-                      <li key={i} style={{ ...mono, fontSize: 13, color: accent, opacity: 0.75, lineHeight: 1.7 }}>
-                        {m.partie}
-                        <span style={{ color: encre, opacity: 0.45, margin: '0 6px' }}>—</span>
-                        <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 14, letterSpacing: 0, color: encre }}>{m.nom}</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
+              <DessinEnPied
+                url={imageAssemblee} alt={tr('Cadavre exquis dessiné', 'Drawn exquisite corpse')}
+                bandes={planche} onAgrandir={() => setPleinEcran(true)}
+              />
             )}
 
-            <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12 }} />
+            <section style={{ padding: '14px 0 22px' }}>
+              <h2 style={{ ...rubrique, margin: '0 0 6px' }}>{tr('Lecture surréaliste', 'Surrealist reading')}</h2>
+              {texteVision ? (
+                <p style={{ ...phrase, fontSize: 21, lineHeight: 1.35, margin: 0, whiteSpace: 'pre-line' }}>{texteVision}</p>
+              ) : lectureEnCours ? (
+                <p role="status" style={{ ...phrase, margin: 0 }}>{tr('La lecture se fait', 'The reading is under way')}<span className="points-attente" aria-hidden /></p>
+              ) : erreurVision ? (
+                <>
+                  <p style={{ ...phrase, margin: 0 }}>{tr("La lecture surréaliste n'a pas pu avoir lieu.", 'The surrealist reading could not take place.')}</p>
+                  <button type="button" className="geste" onClick={reessayerVision}>{tr('Réessayer', 'Retry')}</button>
+                </>
+              ) : (
+                <p style={{ ...phrase, margin: 0 }}>{tr('Le dessin se passe de lecture.', 'The drawing goes without a reading.')}</p>
+              )}
+            </section>
 
-            {/* Texte Vision */}
-            {texteVision ? (
-              <div>
-                <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
-                  {tr('Lecture surréaliste', 'Surrealist reading')}
-                </div>
-                <div style={{
-                  fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.7,
-                  color: encre,
-                  whiteSpace: 'pre-line',
-                }}>
-                  {texteVision}
-                </div>
-              </div>
-            ) : erreurVision ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.8 }}>
-                  {tr("La lecture surréaliste n'a pas pu avoir lieu.", 'The surrealist reading could not take place.')}
-                </div>
-                <button
-                  onClick={reessayerVision}
-                  style={{
-                    alignSelf: 'flex-start',
-                    ...mono, fontSize: 15,
-                    background: 'transparent', color: accent,
-                    border: `0.5px solid ${accent}50`,
-                    borderRadius: 3,
-                    padding: '7px 14px', cursor: 'pointer',
-                  }}
-                >
-                  ↺ {tr('Réessayer', 'Retry')}
+            <div style={{ marginTop: 'auto' }}>
+              <div className="gestes">
+                <button type="button" className="geste" onClick={partager} disabled={partage.enCours}>
+                  {partage.libelle(tr('Partager', 'Share'))}
                 </button>
-              </div>
-            ) : lectureEnCours ? (
-              <div style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6 }}>
-                {tr('La lecture se fait', 'The reading is under way')}
-              </div>
-            ) : (
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75 }}>
-                {tr('(lecture indisponible)', '(reading unavailable)')}
-              </div>
-            )}
-
-            <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.10 }} />
-
-            {/* Actions */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <button
-                onClick={sauvegarder}
-                disabled={sauvegarde}
-                style={{
-                  width: '100%',
-                  ...mono, fontSize: 17,
-                  background: sauvegarde ? `${accent}20` : accent,
-                  color: sauvegarde ? accent : btnText,
-                  border: `0.5px solid ${accent}`,
-                  borderRadius: 3,
-                  padding: '10px 8px',
-                  cursor: sauvegarde ? 'default' : 'pointer',
-                  transition: 'all 0.2s',
-                }}
-              >
-                {sauvegarde ? tr('✓ Sauvegardé', '✓ Saved') : tr('↓ Sauvegarder', '↓ Save')}
-              </button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  onClick={partager}
-                  disabled={partage.enCours}
-                  style={{
-                    flex: 1,
-                    ...mono, fontSize: 15,
-                    background: 'transparent',
-                    color: partage.actif ? accent : `${encre}70`,
-                    border: `0.5px solid ${partage.actif ? accent : `${encre}25`}`,
-                    borderRadius: 3,
-                    padding: '10px 8px',
-                    cursor: partage.enCours ? 'default' : 'pointer',
-                  }}
-                >
-                  {partage.libelle(tr('↗ Partager', '↗ Share'))}
-                </button>
-                <button
-                  onClick={() => navigate('/')}
-                  style={{
-                    flex: 1,
-                    ...mono, fontSize: 15,
-                    background: 'transparent',
-                    color: `${encre}70`,
-                    border: `0.5px solid ${encre}25`,
-                    borderRadius: 3,
-                    padding: '10px 8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  ← {tr('Accueil', 'Home')}
-                </button>
+                <button type="button" className="geste" onClick={() => setPleinEcran(true)}>{tr('Agrandir', 'Enlarge')}</button>
+                <button type="button" className="geste" onClick={() => navigate('/config-dessin')}>{tr('Redessiner', 'Draw again')}</button>
               </div>
             </div>
-          </motion.div>
+            <BarreAction>
+              <Action onClick={sauvegarder} disabled={sauvegarde} note={sauvegarde ? tr('c’est gardé', 'it’s kept') : tr('au recueil', 'in the collection')}>
+                {tr('Garder', 'Keep')}
+              </Action>
+            </BarreAction>
+          </div>
         )}
-        </AnimatePresence>
-
-        <div style={{ flex: 1 }} />
       </div>
-
-      {/* ── PLEIN ÉCRAN ── */}
-      <AnimatePresence>
-        {pleinEcran && imageAssemblee && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setPleinEcran(false)}
-            role="dialog"
-            aria-modal="true"
-            aria-label={tr('Dessin en plein écran', 'Drawing in full screen')}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 200,
-              background: 'rgba(15,8,5,0.94)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: 16,
-            }}
-          >
-            <img
-              src={imageAssemblee}
-              alt={tr('Cadavre exquis dessiné — plein écran', 'Drawn exquisite corpse — full screen')}
-              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-              onClick={e => e.stopPropagation()}
-            />
-            <button
-              onClick={() => setPleinEcran(false)}
-              aria-label={tr('Fermer le plein écran', 'Close full screen')}
-              style={{
-                position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))',
-                background: 'none', border: `0.5px solid rgba(232,212,184,0.4)`,
-                borderRadius: 3,
-                color: '#e8d4b8',
-                ...mono, fontSize: 15, padding: '8px 12px',
-                cursor: 'pointer',
-              }}
-            >
-              ✕ {tr('Fermer', 'Close')}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <MurAbonnement
         visible={refus !== null}
@@ -509,12 +305,8 @@ export default function FinDessin() {
         plafond={refus?.plafond}
         onFermer={() => setRefus(null)}
         onEncrierRempli={() => { setRefus(null); reessayerVision() }}
-        accent={accent} encre={encre} bg={bg}
       />
 
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
-      `}</style>
     </PageTransition>
   )
 }

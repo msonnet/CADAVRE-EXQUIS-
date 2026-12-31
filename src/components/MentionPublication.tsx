@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { LienPublication } from '../types'
-import { mono } from '../lib/typo'
+import { phrase } from '../lib/typo'
 import { tr } from '../i18n'
 import { dateSignature, libelleEchos, type Echos } from '../lib/galerie'
 import { lireEchos } from '../lib/echos'
@@ -22,11 +22,9 @@ import { lireEchos } from '../lib/echos'
  * auteur ou par la modération —, `onRetiree` détache le feuillet, et le
  * bouton revient : on peut republier ce qui n'est plus publié.
  */
-export default function MentionPublication({ lien, onRetiree, accent, encre }: {
+export default function MentionPublication({ lien, onRetiree }: {
   lien: LienPublication
   onRetiree: () => void
-  accent: string
-  encre: string
 }) {
   const [echos, setEchos] = useState<Echos | null>(null)
   const id = lien.id
@@ -44,21 +42,9 @@ export default function MentionPublication({ lien, onRetiree, accent, encre }: {
 
   const ligne = echos ? libelleEchos(echos) : ''
   return (
-    <div
-      data-publication
-      style={{
-        padding: '0.85em', textAlign: 'center',
-        border: `0.5px solid ${encre}25`, borderRadius: 3,
-      }}
-    >
-      <div style={{ ...mono, fontSize: 15, letterSpacing: '0.01em', color: accent }}>
-        ✓ {tr('Publié en galerie le', 'Published to the gallery on')} {dateSignature(lien.date)}
-      </div>
-      {echos && (
-        <div data-echos style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.65, marginTop: 4 }}>
-          {ligne || tr('Pas encore lu', 'Not read yet')}
-        </div>
-      )}
-    </div>
+    <p data-publication style={{ ...phrase, margin: 0 }}>
+      {tr('Publié en galerie le', 'Published to the gallery on')} {dateSignature(lien.date)}.
+      {echos && <span data-echos> {ligne || tr('Pas encore lu', 'Not read yet')}.</span>}
+    </p>
   )
 }

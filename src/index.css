@@ -1,7 +1,10 @@
 /* ════════════════════════════════════════════════
-   index.css — Cadavre Exquis
-   Système : Tailwind + CSS vars dynamiques du rêve + animations Q v3
-   Ambiances : Minuit / Encre / Argile / Lin / Aube
+   index.css — Cadavre Exquis, « L'affiche »
+   (docs/direction-artistique.md)
+
+   Un papier de couleur, une encre. Des lettres très inégales, des filets
+   épais, des angles vifs. Ni ombre, ni coin rond, ni dégradé — les plis de
+   la feuille exceptés. Ce qui compte est plus grand, ou imprimé en négatif.
    ════════════════════════════════════════════════ */
 
 @import './polices.css';
@@ -12,29 +15,21 @@
 
 /* ── Variables (valeurs par défaut · ReveProvider les écrase) ── */
 :root {
-  --reve-bg: #15110d;
-  --reve-ink: #e6d4b8;
-  --reve-ink-soft: #c8b89a;
-  --reve-ink-faint: #887458;
-  --reve-rule: rgba(230, 212, 184, 0.16);
-  --reve-accent: #b22c20;
-  --reve-accent-hover: #c83c30;
-  --reve-button-text: #15110d;
-  --reve-halo: none;
+  --reve-bg: #0e0c0a;
+  --reve-ink: #f0e4cc;
+  --reve-ink-soft: var(--reve-ink);
+  --reve-ink-faint: var(--reve-ink);
+  --reve-rule: var(--reve-ink);
+  --reve-accent: var(--reve-ink);
+  --reve-accent-hover: var(--reve-ink);
+  --reve-button-text: var(--reve-bg);
+  --feuille: #1e1a16;
+  --feuille-dos: #181410;
+  --feuille-ombre: none;
+  --feuille-grain: none;
 
-  /* Compat legacy */
-  --reve-papier: var(--reve-bg);
-  --reve-encre: var(--reve-ink);
-  --papier: #ede2c8;
-  --papier-fonce: #d9c9a5;
-  --encre: #1a1410;
-  --encre-claire: #3a302a;
-  --gris: #6b5d4f;
-  --gris-clair: #a08e7a;
-  --rouge: #a8332a;
-  --rouge-fonce: #7a2620;
-  --or: #9a7d3a;
-  --or-clair: #c9a85d;
+  /* La marge de la page. Les aplats la traversent, d'un bord à l'autre. */
+  --marge: clamp(15px, 4.6vw, 28px);
 }
 
 /* ── Base ─────────────────────────────────────── */
@@ -82,23 +77,14 @@
     margin: 0;
     background-color: var(--reve-bg);
     color: var(--reve-ink);
-    font-family: 'Raleway', system-ui, sans-serif;
+    font-family: 'Bodoni Texte', Georgia, serif;
     font-size: 17px;
-    line-height: 1.55;
-    font-variant-numeric: lining-nums;
+    line-height: 1.45;
+    /* Une graisse ou une italique que la fonte n'a pas ne s'invente pas. */
+    font-synthesis: none;
     min-height: 100dvh;
     overflow-x: hidden;
-    transition: background-color 0.5s ease, color 0.5s ease;
-  }
-  /* Halo d'ambiance fixé au viewport : peint sur le document entier il créerait
-     une frontière claire/sombre qui se déplace au scroll des pages longues. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image: var(--reve-halo);
-    pointer-events: none;
-    z-index: 0;
+    transition: background-color 0.28s ease;
   }
   #root {
     min-height: 100dvh;
@@ -106,363 +92,20 @@
     flex-direction: column;
     position: relative;
   }
-  ::selection {
-    background-color: rgba(168, 51, 42, 0.2);
-    color: var(--reve-ink);
-  }
+  ::selection { background-color: var(--reve-ink); color: var(--reve-bg); }
 }
 
-/* ── Typographie ───────────────────────────────── */
 @layer components {
 
-  /* DISPLAY */
-  .titre-principal {
-    font-family: 'Bodoni Moda', serif;
-    font-weight: 900;
-    font-style: italic;
-    font-size: clamp(3.5rem, 13vw, 5.5rem);
-    line-height: 0.92;
-    letter-spacing: -0.02em;
-    color: var(--reve-ink);
-  }
-  .titre-rouge, .titre-accent {
-    font-family: 'Bodoni Moda', serif;
-    font-weight: 900;
-    font-style: italic;
-    line-height: 0.92;
-    color: var(--reve-accent);
-  }
-  /* Extrême display — posters, révélation, manchettes choc */
-  .titre-poster {
-    font-family: 'Bodoni Moda', serif;
-    font-weight: 900;
-    font-style: italic;
-    font-size: clamp(5rem, 24vw, 10rem);
-    line-height: 0.88;
-    letter-spacing: -0.03em;
-    color: var(--reve-accent);
-  }
-  .h-section, .titre-section {
-    font-family: 'Bodoni Moda', serif;
-    font-weight: 700;
-    font-style: italic;
-    font-size: clamp(2rem, 7vw, 3rem);
-    line-height: 1.0;
-    letter-spacing: -0.01em;
-    color: var(--reve-ink);
-  }
-
-  /* Vers du poème */
-  .vers-jeu, .vers-grand {
-    font-family: 'Playfair Display', serif;
-    font-weight: 500;
-    font-style: italic;
-    font-size: clamp(1.4rem, 5vw, 1.85rem);
-    line-height: 1.6;
-    color: var(--reve-ink);
-  }
-
-  /* Citation / sous-titre */
-  .sous-titre, .citation, .lead {
-    font-family: 'Playfair Display', serif;
-    font-weight: 500;
-    font-style: italic;
-    font-size: 1.25rem;
-    line-height: 1.62;
-    color: var(--reve-ink-soft);
-  }
-
-  /* UI */
-  .lien-texte {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 500;
-    font-size: 17px;
-    color: var(--reve-ink);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    background: transparent;
-    cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease;
-  }
-  .lien-texte:hover { border-bottom-color: var(--reve-accent); color: var(--reve-accent); }
-
-  .nav-discrete {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 500;
-    font-size: 14px;
-    letter-spacing: 0.01em;
-    color: var(--reve-ink-faint);
-  }
-
-  /* Folios et petites mentions */
-  .folio {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 600;
-    font-size: 14px;
-    letter-spacing: 0.01em;
-    color: var(--reve-ink-faint);
-  }
-
-  .petite-cap {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.01em;
-    color: var(--reve-ink-soft);
-  }
-
-  .petite-cap-rouge {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.01em;
-    color: var(--reve-accent);
-  }
-
-  .consigne-grammaticale {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 500;
-    font-size: 17px;
-    letter-spacing: 0.01em;
-    color: var(--reve-ink-soft);
-  }
-
-  /* Bouton principal — utilisé par l'écran de jeu (Jeu.tsx) */
-  .btn-primaire {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 700;
-    font-size: 17px;
-    letter-spacing: 0.01em;
-    min-height: 56px;
-    padding: 0.95em 1.4em;
-    border: none;
-    border-radius: 4px;
-    background: var(--reve-accent);
-    color: var(--reve-button-text);
-    cursor: pointer;
-  }
-  .btn-primaire:disabled { opacity: 0.45; cursor: not-allowed; }
-  /* Le bouton qui attend un texte : creux, lisible, sans tranche. Il se
-     remplit dès le premier mot. */
-  .btn-primaire.btn-attente:disabled {
-    opacity: 1;
-    background: transparent;
-    color: var(--reve-ink-soft);
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--reve-ink) 32%, transparent);
-  }
-
-  /* La tranche : un bouton plein a une épaisseur, et s'enfonce sous le doigt.
-     L'ombre est dessinée dedans (`inset`) : rien ne bouge dans la page. */
-  .pave, .btn-primaire {
-    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    transition: transform 0.09s ease, box-shadow 0.09s ease, opacity 0.2s ease;
-  }
-  .pave:active:not(:disabled), .btn-primaire:active:not(:disabled) {
-    transform: translateY(2px);
-    box-shadow: inset 0 0 0 rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(0, 0, 0, 0.24);
-  }
-
-  /* ── L'en-tête d'un écran : le retour, et ce que la page a de propre ── */
-  .entete {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 44px;
-  }
-  .entete-retour {
-    font-family: 'Raleway', sans-serif;
-    font-weight: 600;
-    font-size: 16px;
-    line-height: 1.3;
-    color: var(--reve-ink);
-    background: none;
-    border: none;
-    padding: 10px 12px 10px 0;
-    cursor: pointer;
-    transition: opacity 0.12s ease;
-  }
-  .entete-retour:active { opacity: 0.5; }
-
-  /* ── Le titre d'un écran ── */
-  .titre-page {
-    font-family: 'Bodoni Moda', serif;
-    font-weight: 900;
-    font-size: clamp(2.1rem, 10.4vw, 3.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-    margin-top: 10px;
-  }
-
-  /* ── Une option parmi deux ou trois ──
-     L'option retenue est pleine, les autres se lisent sans effort. */
-  .choix {
-    display: flex;
-    gap: 3px;
-    padding: 3px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--reve-ink) 9%, transparent);
-  }
-  .choix-option {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px 4px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    font-family: 'Raleway', sans-serif;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 1.2;
-    font-variant-numeric: lining-nums;
-    color: var(--reve-ink);
-    cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease;
-  }
-  .choix-option.choix-retenue {
-    background: var(--reve-ink);
-    color: var(--reve-bg);
-    font-weight: 700;
-  }
-  .choix-option:disabled { opacity: 0.5; cursor: default; }
-
-  /* ── L'action de l'écran, toujours sous le pouce ──
-     Collée au bas de la fenêtre ; le texte qui défile s'efface dessous. */
-  .barre-action {
-    position: sticky;
-    bottom: 0;
-    z-index: 12;
-    margin-top: auto;
-    padding: 22px 0 max(14px, var(--sa-bottom));
-    background: linear-gradient(to bottom, transparent, var(--reve-bg) 20px);
-  }
-
-  .choix-ligne {
-    width: 100%; min-height: 48px; padding: 0 14px; text-align: left;
-    font-family: 'Raleway', sans-serif; font-weight: 600; font-size: 16px;
-    color: var(--reve-ink); background: transparent; cursor: pointer;
-    border: 1px solid color-mix(in srgb, var(--reve-ink) 24%, transparent); border-radius: 4px;
-  }
-  .choix-ligne[aria-pressed='true'] { background: var(--reve-ink); color: var(--reve-bg); border-color: var(--reve-ink); }
-
-  /* ── Le second geste : à côté de l'action, jamais à sa place ── */
-  .btn-second {
-    display: flex; align-items: center; justify-content: center; gap: 0.5em;
-    width: 100%; min-height: 52px; padding: 0 1.2em;
-    font-family: 'Raleway', sans-serif; font-weight: 600; font-size: 16px; line-height: 1.25;
-    color: var(--reve-ink); background: transparent;
-    border: 1px solid color-mix(in srgb, var(--reve-ink) 34%, transparent);
-    border-radius: 4px; cursor: pointer;
-    transition: transform 0.09s ease-out, background 0.15s;
-  }
-  .btn-second:active:not(:disabled) { transform: translateY(1px); background: color-mix(in srgb, var(--reve-ink) 7%, transparent); }
-  .btn-second:disabled { color: var(--reve-ink-soft); opacity: 0.7; cursor: not-allowed; }
-
-  /* ── Une feuille posée sur la table ── */
-  .feuille {
-    background-color: var(--feuille);
-    background-image: var(--feuille-grain);
-    box-shadow: var(--feuille-ombre);
-    border-radius: 2px;
-    color: var(--reve-ink);
-  }
-  button.feuille { border: none; text-align: left; cursor: pointer; transition: transform 0.12s ease-out; }
-  button.feuille:active { transform: translateY(1px) scale(0.995); }
-
-  /* ── Une ligne de liste ── le texte tient la marge de la page ; c'est la
-     surface touchée qui déborde, pas le contraire. */
-  .ligne-liste { position: relative; margin-inline: -12px; padding-inline: 12px; }
-  .ligne-liste::after {
-    content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px;
-    background: color-mix(in srgb, var(--reve-ink) 13%, transparent);
-  }
-
-  /* ── Le champ d'une ligne : chercher, un code, un nom ── */
-  .champ-net {
-    width: 100%; min-height: 50px; padding: 0 14px;
-    font-family: 'Raleway', sans-serif; font-weight: 500; font-size: 17px;
-    color: var(--reve-ink); caret-color: var(--reve-accent);
-    background: var(--feuille);
-    border: 1px solid color-mix(in srgb, var(--reve-ink) 22%, transparent);
-    border-radius: 4px; outline: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .champ-net::placeholder { color: var(--reve-ink-soft); opacity: 0.8; }
-  .champ-net:focus { border-color: var(--reve-accent); box-shadow: 0 0 0 1px var(--reve-accent); }
-
-  .bandeau-reseau {
-    display: flex; align-items: center; gap: 9px;
-    margin: 2px 0 10px; padding: 9px 12px;
-    font-family: 'Raleway', sans-serif; font-weight: 600; font-size: 14px;
-    color: var(--reve-ink);
-    background: color-mix(in srgb, var(--reve-ink) 8%, transparent);
-    border-radius: 4px;
-  }
-  .bandeau-point { width: 8px; height: 8px; border-radius: 50%; background: #c8861a; flex-shrink: 0; }
-
-
-  /* Champ d'écriture */
-  .champ-carnet {
-    font-family: 'Playfair Display', serif;
-    font-weight: 500;
-    font-style: italic;
-    font-size: 1.5rem;
-    line-height: 1.5;
-    color: var(--reve-ink);
-    width: 100%;
-    background: rgba(128,128,128,0.06);
-    border: none;
-    border-left: 2px solid var(--reve-ink);
-    outline: none;
-    padding: 12px 16px;
-    caret-color: var(--reve-accent);
-    resize: none;
-    border-radius: 0 3px 3px 0;
-    transition: border-color 0.2s ease;
-  }
-  .champ-carnet::placeholder { color: var(--reve-ink-faint); opacity: 0.85; font-style: italic; }
-  .champ-carnet:focus { border-left-color: var(--reve-accent); }
-  /* La case du cadavre écrit, posée sur la bande de papier : plus de boîte
-     dans la boîte. Le « cadre rouge arrondi » relevé par l'audit était
-     l'anneau de focus global — un champ de texte le porte toujours, même
-     focalisé par le script. Sur la bande, le focus se dit autrement : le
-     filet d'écriture s'épaissit et prend l'accent, là où le texte ira. Le
-     padding compense le pixel gagné, pour que rien ne saute. */
-  .champ-carnet.champ-bande {
-    background: transparent;
-    border-left: none;
-    border-bottom: 1px solid var(--reve-rule);
-    border-radius: 0;
-    padding: 6px 2px 10px;
-  }
-  .champ-carnet.champ-bande:focus,
-  .champ-carnet.champ-bande:focus-visible {
-    outline: none;
-    border-bottom: 2px solid var(--reve-accent);
-    padding-bottom: 9px;
-  }
-
-  /* Filets typographiques */
-  .filet-double {
-    border: none;
-    border-top: 1px solid var(--reve-ink);
-    border-bottom: 1px solid var(--reve-ink);
-    height: 3px;
-  }
-  .filet-simple { border: none; border-top: 1px solid var(--reve-rule); height: 0; }
-  .filet-rouge, .filet-accent { border: none; border-top: 1.5px solid var(--reve-accent); height: 0; }
-  .filet-fin { border: none; border-top: 0.5px solid var(--reve-rule); opacity: 0.6; margin: 0; }
-  .separateur-or { @apply filet-accent; margin: 1.5rem auto; max-width: 6rem; }
-
-  /* Cadre page */
+  /* ── La page ──
+     Une colonne d'affiche : au-delà d'un téléphone elle ne s'étire pas. */
   .page-carnet {
     position: relative;
     margin-inline: auto;
     width: 100%;
+    max-width: 620px;
     min-height: 100dvh;
-    padding: 1.25rem clamp(1rem, 5vw, 3rem);
+    padding: 1.25rem var(--marge) calc(1.25rem + var(--coach, 0px));
     /* `clip` et non `hidden` : `hidden` fait de la page un cadre qui défile
        en propre, et la barre d'action collait alors au bas de ce cadre —
        sous le pli de l'écran — au lieu du bas de la fenêtre. */
@@ -470,142 +113,379 @@
     overflow: clip;
   }
 
-  /* Grain du papier — la matérialité que la métaphore du carnet promettait.
-     Bruit SVG statique, multiplié à 5 % : perceptible au toucher de l'œil,
-     jamais lisible comme un effet. Sous le contenu (z-index 10 des pages). */
+  /* Le grain de l'encre d'imprimerie, à 5 % : une affiche n'est jamais tout à
+     fait plate. Sous le contenu (z-index 10 des pages). */
   .page-carnet::after {
     content: '';
     position: fixed;
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    opacity: 0.05;
+    opacity: 0.06;
     mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
   }
 
-  /* Lettrine — Bodoni Moda (cohérent avec les lettrines inline du poème) */
+  /* ── L'en-tête d'un écran : le retour, ce que la page a de propre, le filet ──
+     Le filet est aussi la progression d'une partie : `--avance`. */
+  .entete {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    min-height: 41px;
+    padding-bottom: 7px;
+    font-family: 'League Gothic', sans-serif;
+    font-size: 16px;
+    line-height: 1.1;
+    background:
+      linear-gradient(var(--reve-ink), var(--reve-ink)) left bottom / var(--avance, 100%) 5px no-repeat,
+      linear-gradient(color-mix(in srgb, var(--reve-ink) 26%, transparent), color-mix(in srgb, var(--reve-ink) 26%, transparent)) left bottom / 100% 5px no-repeat;
+    transition: background-size 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .entete-retour {
+    font: inherit;
+    text-align: left;
+    color: var(--reve-ink);
+    background: none;
+    border: none;
+    padding: 6px 12px 6px 0;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .entete-retour:active { opacity: 0.5; }
+
+  /* ── Le titre d'un écran ── le corps vient de `lib/titre.ts`. */
+  .titre-page {
+    font-family: 'Bodoni Moda', serif;
+    font-weight: 900;
+    font-size: 60px;
+    line-height: 0.86;
+    letter-spacing: -0.045em;
+    margin: 18px 0 0 -0.045em;
+    text-wrap: balance;
+  }
+
+  /* ── L'action : un aplat d'encre, d'un bord à l'autre ── */
+  .action {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: calc(100% + 2 * var(--marge));
+    margin-inline: calc(-1 * var(--marge));
+    min-height: 78px;
+    padding: 4px var(--marge) 6px;
+    border: none;
+    text-align: left;
+    background: var(--reve-ink);
+    color: var(--reve-bg);
+    cursor: pointer;
+  }
+  .action-mot {
+    font-family: 'Bodoni Moda', serif;
+    font-weight: 900;
+    font-size: 54px;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    margin-left: -0.03em;
+    white-space: nowrap;
+  }
+  .action-note {
+    font-family: 'Bodoni Texte', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 17px;
+    line-height: 1.2;
+    text-align: right;
+    text-wrap: balance;
+  }
+  .action:active:not(:disabled) { background: var(--reve-bg); color: var(--reve-ink); box-shadow: inset 0 0 0 5px var(--reve-ink); }
+  /* En attente d'un mot : l'aplat n'est pas encore imprimé. */
+  .action:disabled {
+    background: transparent;
+    color: var(--reve-ink);
+    box-shadow: inset 0 5px 0 var(--reve-ink);
+    cursor: not-allowed;
+  }
+  .action:disabled .action-mot { opacity: 0.38; }
+
+  /* ── L'action de l'écran, toujours sous le pouce ── */
+  .barre-action {
+    position: sticky;
+    bottom: var(--coach, 0px);
+    z-index: 12;
+    margin-top: auto;
+    margin-inline: calc(-1 * var(--marge));
+    margin-bottom: calc(-1 * max(var(--sa-bottom), 1rem));
+    padding-inline: var(--marge);
+    background: var(--reve-bg);
+  }
+  .barre-monte { animation: fondu 0.25s ease-out; }
+  .barre-action .action { min-height: calc(92px + var(--sa-bottom)); padding-bottom: calc(6px + var(--sa-bottom)); }
+
+  /* ── Un bouton plein dans la page ── */
+  .btn-primaire {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5em;
+    font-family: 'League Gothic', sans-serif;
+    font-weight: 400;
+    font-size: 21px;
+    line-height: 1.1;
+    text-align: left;
+    min-height: 56px;
+    padding: 8px 16px 9px;
+    border: none;
+    border-radius: 0;
+    background: var(--reve-ink);
+    color: var(--reve-bg);
+    cursor: pointer;
+  }
+  .btn-primaire:active:not(:disabled) { background: var(--reve-bg); color: var(--reve-ink); box-shadow: inset 0 0 0 3px var(--reve-ink); }
+  .btn-primaire:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primaire.btn-attente:disabled {
+    opacity: 1;
+    background: transparent;
+    color: color-mix(in srgb, var(--reve-ink) 62%, transparent);
+    box-shadow: inset 0 0 0 2px var(--reve-ink);
+  }
+
+  /* ── Le second geste : un mot sous un filet ── */
+  .btn-second {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 0 9px;
+    font-family: 'League Gothic', sans-serif;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.1;
+    text-align: left;
+    color: var(--reve-ink);
+    background: transparent;
+    border: 0 solid var(--reve-ink);
+    border-top-width: 2px;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .btn-second:active:not(:disabled) { background: var(--reve-ink); color: var(--reve-bg); box-shadow: calc(-1 * var(--marge)) 0 0 var(--reve-ink), var(--marge) 0 0 var(--reve-ink); }
+  .btn-second:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Des gestes sur une ligne : des mots, rien autour ── */
+  .gestes { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+  .geste {
+    display: inline-flex; align-items: center;
+    min-height: 44px; padding: 4px 0 6px;
+    font-family: 'League Gothic', sans-serif; font-weight: 400;
+    font-size: clamp(17px, 5.2vw, 21px); line-height: 1.05; text-align: left; white-space: nowrap;
+    color: var(--reve-ink); background: none; border: none; border-radius: 0; cursor: pointer;
+  }
+  .geste[aria-expanded='true'], .geste[aria-pressed='true'] { background: linear-gradient(var(--reve-ink), var(--reve-ink)) left bottom 5px / 100% 4px no-repeat; }
+  .geste:active:not(:disabled) { opacity: 0.5; }
+  .geste:disabled { opacity: 0.38; cursor: default; }
+
+  /* ── Des options nombreuses : une grille imprimée ── */
+  .choix-grille { display: grid; grid-template-columns: 1fr 1fr; border: solid var(--reve-ink); border-width: 2px 0 0 2px; }
+  .choix-grille > button {
+    min-height: 50px; padding: 6px 10px 8px; text-align: left;
+    font-family: 'League Gothic', sans-serif; font-size: 17px; line-height: 1.1;
+    color: var(--reve-ink); background: transparent; border: solid var(--reve-ink); border-width: 0 2px 2px 0; border-radius: 0; cursor: pointer;
+  }
+  .choix-grille > button[aria-pressed='true'], .choix-grille > button[aria-checked='true'] { background: var(--reve-ink); color: var(--reve-bg); }
+
+  /* ── Une option parmi deux ou trois ── */
+  .choix { display: flex; border: 2px solid var(--reve-ink); }
+  .choix-option {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 5px 4px 7px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    font-family: 'League Gothic', sans-serif;
+    font-size: 16.5px;
+    line-height: 1.1;
+    color: var(--reve-ink);
+    cursor: pointer;
+  }
+  .choix-option + .choix-option { border-left: 2px solid var(--reve-ink); }
+  .choix-option.choix-retenue { background: var(--reve-ink); color: var(--reve-bg); }
+  .choix-option:disabled { opacity: 0.5; cursor: default; }
+
+  /* ── Une option dans une liste : l'aplat prend toute la largeur ── */
+  .choix-ligne {
+    display: block;
+    width: calc(100% + 2 * var(--marge));
+    margin-inline: calc(-1 * var(--marge));
+    min-height: 48px;
+    padding: 7px var(--marge) 9px;
+    text-align: left;
+    font-family: 'League Gothic', sans-serif;
+    font-size: 21px;
+    line-height: 1.1;
+    color: var(--reve-ink);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .choix-ligne[aria-pressed='true'], .choix-ligne[aria-checked='true'] { background: var(--reve-ink); color: var(--reve-bg); }
+
+  /* ── Une feuille collée sur l'affiche ── */
+  .feuille {
+    background-color: var(--feuille);
+    background-image: var(--feuille-grain);
+    box-shadow: var(--feuille-ombre);
+    color: var(--reve-ink);
+  }
+  button.feuille { border: none; border-radius: 0; text-align: left; cursor: pointer; }
+  button.feuille:active { background-image: none; background-color: var(--feuille-dos); }
+
+  /* ── Le double filet : le sommaire de la revue de 1924 ── */
+  .double-filet { border: 3px solid var(--reve-ink); outline: 1px solid var(--reve-ink); outline-offset: 3px; margin: 4px; }
+
+  .sommaire { position: relative; padding: 12px 14px 2px; background: var(--reve-bg); }
+  .sommaire-titre { font-family: 'League Gothic', sans-serif; font-weight: 400; font-size: 20px; line-height: 1.1; text-align: center; margin: 0 0 4px; }
+  .sommaire-ligne { display: flex; gap: 12px; padding: 13px 0 14px; }
+  .sommaire-ligne + .sommaire-ligne { border-top: 1px solid var(--reve-ink); }
+  .sommaire-ligne > button:first-child { flex: 1; min-width: 0; display: block; padding: 0; text-align: left; background: none; border: none; color: inherit; cursor: pointer; }
+
+  /* ── Une publication : un filet au-dessus, comme au sommaire ── */
+  .ligne-galerie { border-top: 2px solid var(--reve-ink); padding: 11px 0 16px; }
+
+  /* ── Une ligne de liste ── */
+  .ligne-liste { position: relative; }
+  .ligne-liste::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: var(--reve-ink);
+  }
+
+  /* ── Les champs : on écrit sur une ligne, pas dans une boîte ── */
+  .champ-net {
+    width: 100%;
+    min-height: 50px;
+    padding: 0;
+    font-family: 'Bodoni Texte', serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 22px;
+    color: var(--reve-ink);
+    caret-color: var(--reve-ink);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--reve-ink);
+    border-radius: 0;
+    outline: none;
+  }
+  .champ-net::placeholder { color: var(--reve-ink); opacity: 0.55; }
+  .champ-net:focus, .champ-net:focus-visible { outline: none; border-bottom-width: 5px; padding-top: 3px; }
+
+  .champ-carnet {
+    font-family: 'Bodoni Texte', serif;
+    font-weight: 600;
+    font-style: italic;
+    font-size: 34px;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    color: var(--reve-ink);
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--reve-ink);
+    border-radius: 0;
+    outline: none;
+    padding: 4px 0 10px;
+    caret-color: var(--caret, var(--reve-ink));
+    resize: none;
+  }
+  .champ-carnet::placeholder { color: var(--reve-ink); opacity: 0.42; font-style: italic; }
+  .champ-carnet:focus, .champ-carnet:focus-visible { outline: none; border-bottom-width: 5px; padding-bottom: 7px; }
+
+  .bandeau-reseau {
+    display: flex; align-items: center; gap: 9px;
+    margin: 0 calc(-1 * var(--marge)) 10px; padding: 8px var(--marge) 10px;
+    font-family: 'League Gothic', sans-serif; font-size: 15.5px; line-height: 1.15;
+    color: var(--reve-bg);
+    background: var(--reve-ink);
+  }
+  .bandeau-point { width: 8px; height: 8px; background: currentColor; flex-shrink: 0; }
+
+  /* ── Le pli de la feuille ── le seul dégradé de l'affiche. */
+  .pli {
+    position: absolute; left: 0; right: 0; height: 26px; margin-top: -13px;
+    pointer-events: none;
+    background: linear-gradient(transparent 0, rgba(0, 0, 0, 0.13) 12px, rgba(0, 0, 0, 0.4) 12px 13px, rgba(255, 255, 255, 0.4) 13px 14px, rgba(255, 255, 255, 0.1) 14px, transparent 26px);
+  }
+
   .lettrine {
     font-family: 'Bodoni Moda', serif;
     font-weight: 900;
-    font-style: italic;
     font-size: 3.6rem;
     line-height: 0.85;
-    color: var(--reve-accent);
+    color: var(--reve-ink);
     float: left;
     margin: 6px 8px 0 0;
   }
-
-  /* Animation */
-  .vers-apparition { animation: fadeInSlow 1.2s ease-in forwards; opacity: 0; }
 }
 
 /* ── Utilities ─────────────────────────────────── */
 @layer utilities {
   .safe-top { padding-top: calc(var(--sa-top) + 0.5rem); }
-  .safe-bottom { padding-bottom: max(var(--sa-bottom), 1rem); }
-  .safe-x {
-    padding-left: var(--sa-left);
-    padding-right: var(--sa-right);
-  }
+  .safe-bottom { padding-bottom: calc(max(var(--sa-bottom), 1rem) + var(--coach, 0px)); }
 }
 
-/* ── Keyframes ─────────────────────────────────── */
-@keyframes fadeInSlow { from { opacity: 0; } to { opacity: 1; } }
-@keyframes fadeInQ { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes inkBloomQ { from { opacity: 0; filter: blur(2.5px); } to { opacity: 1; filter: blur(0); } }
-@keyframes inkBloomFaint { from { opacity: 0; filter: blur(2.5px); } to { opacity: 0.10; filter: blur(0); } }
-@keyframes inkBloom { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: blur(0); } }
-@keyframes symbolDrop { from { opacity: 0; transform: translateY(-22px) rotate(-15deg) scale(0.88); } to { opacity: 1; transform: translateY(0) rotate(0) scale(1); } }
+/* ── L'accueil : la couverture ──
+   La planche est dessinée pour 354 × 562 points (un écran de 390 × 844) ;
+   `--u` vaut un point de la maquette. Le titre et les gravures rétrécissent
+   ensemble quand l'écran est plus étroit ou plus court. */
+.accueil-scene { flex: 1 1 0; min-height: 250px; position: relative; container-type: size; z-index: 5; }
+.accueil-planche {
+  --u: min(calc(100cqw / 354), calc(100cqh / 562));
+  position: absolute; inset: 0 calc(-1 * var(--marge)); padding: 0 var(--marge);
+  overflow: hidden; overflow: clip;
+}
+.accueil-cadavre {
+  display: block; padding-top: calc(17 * var(--u)); margin-left: calc(-5 * var(--u));
+  font: 900 calc(92 * var(--u)) / 0.88 'Bodoni Moda', serif; letter-spacing: -0.045em;
+}
+.accueil-exquis {
+  display: block; padding-top: calc(20 * var(--u)); margin-left: calc(-2 * var(--u));
+  font: 400 calc(92 * var(--u)) / 0.95 'League Gothic', sans-serif; letter-spacing: -0.01em;
+}
+/* Le cou du cadavre : tout part de lui, à droite. */
+.accueil-cou { position: absolute; top: calc(8 * var(--u)); right: calc(var(--marge) + 82 * var(--u)); width: 0; height: 0; }
+.accueil-pli { height: 26px; }
+.accueil-modes, .accueil-pied { display: flex; justify-content: space-between; align-items: center; position: relative; }
+.accueil-modes { padding: 6px 0 2px; }
+.accueil-pied { margin-bottom: -6px; }
 
-/* ── Le phénakistiscope — le décor vivant (docs/direction-artistique.md) ──
-   Un douzième de tour par image, 7,5 images par seconde (ralenti à la
-   demande de l'auteur, le 7 novembre — 10 au départ) : l'animation
-   d'origine du disque viennois (vers 1830), chaque figure prenant la place de
-   sa voisine. Sens inverse des aiguilles d'une montre — vérifié : à
-   l'endroit, le chat saute EN AVANT par-dessus le tabouret. Sous mouvement
-   réduit, le disque reste posé, immobile. ── */
-.phenakistiscope { animation: phenakistiscope 1.6s steps(12) infinite; }
-@keyframes phenakistiscope { to { transform: rotate(-360deg); } }
+/* ── Le cadavre de l'accueil (src/components/CadavreGrave.tsx) ──
+   La tête hoche à peine, d'elle-même ; touché, un morceau s'en va de côté et
+   un autre le remplace. Sous mouvement réduit, tout est posé. */
+.cadavre-tete { animation: cadavre-hoche 5.2s ease-in-out infinite; }
+@keyframes cadavre-hoche { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .phenakistiscope { animation: none; }
+  .cadavre-tete { animation: none; }
 }
-
-/* ── Les autres motifs du jour (src/reve/collages.tsx) ──
-   Un mouvement subtil, qui vit de lui-même ; au toucher (classe `touche`),
-   une réaction qui dit la référence. Sous mouvement réduit, tout est posé. */
-
-/* Le Poisson soluble — il nage sur place ; au toucher, il se dissout puis se reforme. */
-.motif-carpe { animation: carpe-nage 2.8s ease-in-out infinite; transform-origin: 78% 50%; }
-@keyframes carpe-nage { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateX(2px); } }
-.motif-carpe.touche { animation: carpe-dissout 2s ease-in-out 1; }
-@keyframes carpe-dissout {
-  0% { opacity: 1; filter: none; }
-  40%, 60% { opacity: .12; filter: blur(2.5px); transform: scale(1.04, .96) skewX(5deg); }
-  100% { opacity: 1; filter: none; }
-}
-
-/* La Lune et le nuage — le filet de nuée traverse la lune ; au toucher, il passe vite. */
-.motif-lune .lune-astre { animation: lune-libration 16s ease-in-out infinite; }
-@keyframes lune-libration { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-.motif-lune .lune-nuage { animation: lune-nuage 15s linear infinite; }
-@keyframes lune-nuage {
-  0% { transform: translateX(-105%); opacity: 0; }
-  8%, 92% { opacity: 1; }
-  100% { transform: translateX(110%); opacity: 0; }
-}
-/* Un NOM propre pour la traversée rapide : sous le même nom, le navigateur
-   ne relance pas l'animation, il raccourcit celle qui tourne — passé 1,3 s de
-   la traversée lente, la rapide était finie avant d'avoir commencé. */
-.motif-lune.touche .lune-nuage { animation: lune-nuage-vite 1.3s ease-in-out 1; }
-@keyframes lune-nuage-vite {
-  0% { transform: translateX(-105%); opacity: 0; }
-  8%, 92% { opacity: 1; }
-  100% { transform: translateX(110%); opacity: 0; }
-}
-
-/* La Clef des songes — elle se balance ; au toucher, un quart de tour, comme dans une serrure. */
-.motif-clef-scene { perspective: 500px; }
-.motif-clef { transform-origin: 50% 2%; animation: clef-balance 3.8s ease-in-out infinite; }
-@keyframes clef-balance { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-.motif-clef.touche { animation: clef-tourne 1.4s ease-in-out 1; }
-@keyframes clef-tourne { 0% { transform: rotateY(0); } 40%, 65% { transform: rotateY(88deg); } 100% { transform: rotateY(0); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .motif-carpe, .motif-carpe.touche, .motif-clef, .motif-clef.touche,
-  .motif-lune .lune-astre, .motif-lune .lune-nuage, .motif-lune.touche .lune-nuage { animation: none; }
-  /* Posé : le nuage en travers de la lune, comme dans le plan du film. */
-  .motif-lune .lune-nuage { transform: translateX(3%); }
-}
-@keyframes collageDrop { 0% { opacity: 0; transform: translateY(-30px) rotate(-20deg) scale(0.85); } 60% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); } }
-@keyframes etiqDrop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; } }
-@keyframes stripesIn { from { opacity: 0; clip-path: polygon(50% 50%, 50% 50%, 50% 50%); } to { opacity: 0.72; } }
-@keyframes blinkCaret { 50% { opacity: 0; } }
-@keyframes cursorBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes pulseQ { 0%, 100% { opacity: 0.3; transform: scale(1); } 50% { opacity: 1; transform: scale(1.4); } }
-@keyframes plume { 0%, 100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-4px); } }
-@keyframes sceneDrift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(0, -1.2%, 0) scale(1.015); } }
 
 /* ── Focus clavier (accessibilité) ── */
-:focus-visible { outline: 2px solid var(--reve-accent); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--reve-ink); outline-offset: 3px; }
 button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 
 /* ── Scrollbar discrète ── */
 ::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--reve-ink-faint); border-radius: 3px; }
-
-/* ── La gravure de l'accueil — à l'échelle de la hauteur ──
-   Elle occupe la page entre l'en-tête et le titre. Sur un écran court, elle
-   se réduit (transform) plutôt que de chevaucher « Exquis » : la séparation
-   outer/inner dans Decor.tsx garantit que l'animation de chute ne réécrase
-   pas ce scale. ── */
-.decor-symbol-accueil { transform-origin: top center; }
-@media (max-height: 800px) { .decor-symbol-accueil { transform: scale(0.86); } }
-@media (max-height: 740px) { .decor-symbol-accueil { transform: scale(0.70); } }
-@media (max-height: 680px) { .decor-symbol-accueil { transform: scale(0.56); } }
-@media (max-height: 619px) { .decor-symbol-accueil { transform: scale(0.44); } }
-@media (max-height: 569px) { .decor-symbol-accueil { transform: scale(0.34); } }
+::-webkit-scrollbar-thumb { background: var(--reve-ink); }
 
 /* ── Liens-actions « — X — » : le tap répond visiblement ──
    L'opacité de repos vient du style inline ; !important ne s'applique
@@ -662,18 +542,24 @@ a.lien-signature::after {
 .appui { transition: opacity 0.12s ease, transform 0.12s ease; }
 .appui:active { opacity: 1 !important; transform: scale(0.96); }
 
-/* ── Tutoriel : halo pulsant sur l'élément cible ──
-   Anneau permanent (accent plein) + onde qui s'étend et se dissout.
-   Couleurs posées inline par la page : --tut-ring et --tut-glow. ── */
-@keyframes tutPulse {
-  0%   { box-shadow: 0 0 0 2.5px var(--tut-ring, #b22c20), 0 0 0 2.5px var(--tut-glow, rgba(178, 44, 32, 0.55)); }
-  70%  { box-shadow: 0 0 0 2.5px var(--tut-ring, #b22c20), 0 0 0 17px rgba(0, 0, 0, 0); }
-  100% { box-shadow: 0 0 0 2.5px var(--tut-ring, #b22c20), 0 0 0 0 rgba(0, 0, 0, 0); }
+/* ── Le guide ── un papillon collé au bord ; ce qu'il désigne se cerne. */
+.papillon {
+  position: fixed; left: 0; right: 0; z-index: 500;
+  margin-inline: auto; max-width: 620px;
+  padding-inline: var(--marge);
+  background-color: var(--feuille);
+  background-image: var(--feuille-grain);
+  color: var(--reve-ink);
+  border: 0 solid var(--reve-ink);
 }
-.tut-cible {
-  animation: tutPulse 1.5s ease-out infinite;
-  border-radius: 3px;
-}
+@keyframes fondu { from { opacity: 0; } }
+@keyframes cerner { 50% { outline-color: transparent; } }
+.tut-cible { outline: 4px solid var(--reve-ink); outline-offset: 3px; animation: cerner 1.1s steps(1) infinite; }
+
+/* ── Quelqu'un écrit ── trois points, l'un après l'autre. */
+@keyframes points { 0% { width: 0; } 33% { width: 0.24em; } 66% { width: 0.48em; } 100% { width: 0.72em; } }
+.points-attente { display: inline-block; vertical-align: bottom; overflow: hidden; width: 0.72em; animation: points 1.4s steps(1) infinite; }
+.points-attente::before { content: '...'; }
 
 /* ── Accessibilité : réduction de mouvement ── */
 @media (prefers-reduced-motion: reduce) {
@@ -694,16 +580,13 @@ a.lien-signature::after {
    lisent `content` — mais hors du texte de la page. */
 .lu-seul::before { content: attr(data-lu); }
 
-/* Le nuancier : la piste porte le dégradé du canal, le curseur est un
-   anneau blanc (comme Freeform), assez grand pour le pouce. */
-.curseur-couleur::-webkit-slider-thumb {
+/* Les curseurs du dessin : une piste d'encre, une tirette carrée. Au
+   nuancier, la piste porte le dégradé du canal. */
+.curseur { width: 100%; height: 36px; margin: 0; background: linear-gradient(var(--reve-ink), var(--reve-ink)) center / 100% 2px no-repeat; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.curseur::-webkit-slider-thumb, .curseur-couleur::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
-  width: 28px; height: 28px; border-radius: 50%;
-  background: transparent; border: 4px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  width: 16px; height: 30px; border-radius: 0; background: var(--reve-ink); border: 2px solid var(--reve-bg);
 }
-.curseur-couleur::-moz-range-thumb {
-  width: 20px; height: 20px; border-radius: 50%;
-  background: transparent; border: 4px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+.curseur::-moz-range-thumb, .curseur-couleur::-moz-range-thumb {
+  width: 12px; height: 26px; border-radius: 0; background: var(--reve-ink); border: 2px solid var(--reve-bg);
 }

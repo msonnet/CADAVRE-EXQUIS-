@@ -590,7 +590,7 @@ son moment.
 - **La vidéo de présentation** : elle existe (v18) ; à mettre à jour quand
   l'appli aura changé.
 
-## « L'affiche » — 31 décembre 2026, en attente de validation
+## « L'affiche » — 31 décembre 2026, validée et intégrée
 
 L'auteur, en revoyant le jeu : « changer ce qui rend le jeu moche », puis
 « prends des références sur Pinterest ou autre, je ne veux pas un style IA
@@ -614,5 +614,16 @@ Les règles qu'on en tire :
 - des gravures détourées aux ciseaux, grandes, coupées par le bord ;
 - à l'accueil, un vrai cadavre exquis tête, corps, jambes.
 
-Maquettes : `scripts/temoins/affiches/`. **Rien n'est intégré** : les
-références et huit écrans ont été montrés à l'auteur, sa réponse décide.
+Maquettes : `scripts/temoins/affiches/`. L'auteur, sur les huit écrans : « La
+nouvelle d.a me plaît. Refais le jeu dans ce style. » **Tout le jeu est
+refait** ; le détail est au journal, « L'affiche, dans tout le jeu ».
+
+Ce que cette direction remplace, dans ce document :
+- **Le décor vivant** (chantier 1) : les quatre motifs animés de l'accueil
+  (carpe, clef, phénakistiscope, lune) laissent la place au cadavre gravé de
+  la maquette, qui hoche à peine et dont chaque morceau se change au doigt.
+- **La matière de l'interface** (chantier 4) : plus de carte, d'ombre portée
+  ni de coin rond. Le relief est celui du papier plié, là où il y a un pli.
+- **L'ouverture** (chantier 6) : trois bandes de papier.
+- **La vitrine** (chantier 7) : aperçu des liens et captures d'installation
+  refaits par `scripts/vitrine.mjs`. L'icône, l'Œil cousu, n'a pas changé.

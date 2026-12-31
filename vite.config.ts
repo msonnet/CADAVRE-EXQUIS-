@@ -59,7 +59,7 @@ export default defineConfig({
           Sans elles, Android affiche une invite d'installation minimale —
           une ligne de titre et un bouton. Avec, il ouvre une vraie fiche à
           vignettes. Ce sont de VRAIES captures de l'application, prises au
-          540 × 960 par le script de `e2e`, jamais des maquettes : une fiche
+          540 × 960 par `scripts/vitrine.mjs`, jamais des maquettes : une fiche
           qui montre autre chose que le jeu est un mensonge commercial,
           et Play Console le refuse.
 
@@ -72,21 +72,21 @@ export default defineConfig({
             sizes: '540x960',
             type: 'image/png',
             form_factor: 'narrow',
-            label: 'L’entrée du jeu — le cadavre écrit, dessiné, ou à plusieurs',
+            label: 'L’entrée du jeu : écrire, dessiner, ou jouer en ligne',
           },
           {
-            src: '/screenshots/atelier.png',
+            src: '/screenshots/poeme.png',
             sizes: '540x960',
             type: 'image/png',
             form_factor: 'narrow',
-            label: 'L’Atelier — écrire un poème avec les voix, sans jamais relire',
+            label: 'Le poème déplié : cinq morceaux écrits sans se voir',
           },
           {
-            src: '/screenshots/galerie.png',
+            src: '/screenshots/table.png',
             sizes: '540x960',
             type: 'image/png',
             form_factor: 'narrow',
-            label: 'La galerie — les poèmes et les dessins des autres mains',
+            label: 'La table : combien de mains, quel poème',
           },
         ],
 
@@ -123,9 +123,9 @@ export default defineConfig({
         // sont du JSON, que le premier motif ne prend pas : sans le second,
         // le jeu dans le train retombait sur l'étoile de repli. Le dossier
         // seulement — pas `**/*.json`, qui embarquerait n'importe quoi.
-        // Le décor vivant : ses gravures sont en WebP (`public/decor/`), que le
+        // Les gravures de l'affiche sont en WebP (`public/gravures/`), que le
         // premier motif ne prend pas non plus — le dossier seul, là aussi.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,mp3,ogg,wav}', 'animations/*.json', 'decor/*.webp'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,mp3,ogg,wav}', 'animations/*.json', 'gravures/*.webp'],
         // Les captures de la fiche d'installation ne servent qu'au magasin
         // et à l'invite du navigateur : elles n'ont rien à faire dans le
         // cache hors ligne du joueur. L'aperçu de lien (`og-image.png`) non

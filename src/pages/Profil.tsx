@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { useReve } from '../reve'
 import { useAuth } from '../hooks/useAuth'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import AttenteReseau from '../components/AttenteReseau'
+import QuestionBande from '../components/QuestionBande'
+import { mono, phrase, rubrique } from '../lib/typo'
 import { api } from '../lib/apiBase'
 import { jetonOuIdentite } from '../lib/acces'
 import { tr } from '../i18n'
@@ -18,7 +19,7 @@ const AVATAR_STYLES = [
   { id: 'fusain',          label: tr('Fusain', 'Charcoal') },
   { id: 'art_nouveau',     label: 'Art Nouveau' },
   { id: 'encre',           label: tr('Encre', 'Ink') },
-  { id: 'expressionniste', label: tr('Expression.', 'Expression.') },
+  { id: 'expressionniste', label: tr('Expressionniste', 'Expressionist') },
 ]
 
 async function genererAvatar(prompt: string, style: string): Promise<string | null> {
@@ -43,11 +44,7 @@ async function genererAvatar(prompt: string, style: string): Promise<string | nu
 
 export default function Profil() {
   const navigate = useNavigate()
-  const seance = useReve()
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
+  const encre = useReve()?.ambiance.ink ?? '#0f0805'
 
   const { user, profile, loading, saveProfile, deleteAccount } = useAuth()
 
@@ -94,7 +91,7 @@ export default function Profil() {
     setGeneratingAvatar(false)
   }
 
-  async function handleSave(e: React.FormEvent) {
+  async function handleSave(e: FormEvent) {
     e.preventDefault()
     if (!pseudo.trim()) return
     setSaving(true)
@@ -125,175 +122,81 @@ export default function Profil() {
     return () => { annule = true }
   }, [user])
 
-  if (loading) return null
+  if (loading) return <AttenteReseau />
+
+  const nue = !!profile && estAnonyme(profile.pseudo)
+  const filet = `2px solid ${encre}`
 
   return (
-    <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="aide" />
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+      <form onSubmit={handleSave} className="flex flex-col flex-1" style={{ position: 'relative', zIndex: 10 }}>
+        <EnTete retour={tr('En ligne', 'Online')} onRetour={() => navigate('/online')} />
+        <Titre max={88} style={{ marginBottom: 14 }}>{tr('Mon profil', 'My profile')}</Titre>
 
-      <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate('/online')} />
+        {/* ── LE NOM ── */}
+        <label htmlFor="profil-nom" style={{ ...mono, fontSize: 19 }}>{tr('Pseudonyme', 'Pen name')}</label>
+        <input
+          id="profil-nom" type="text" value={pseudo} onChange={e => setPseudo(e.target.value)}
+          placeholder={tr('Ton nom de plume', 'Your pen name')} maxLength={30} required
+          className="champ-carnet w-full" style={{ fontSize: 34 }}
+        />
 
-        <h1 className="titre-page" style={{ color: encre, marginBottom: 6 }}>{tr('Mon profil', 'My profile')}</h1>
-
-      <motion.form
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        onSubmit={handleSave}
-        style={{ display: 'flex', flexDirection: 'column', gap: 24 }}
-      >
-        {/* Avatar */}
-        <div>
-          <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
-            {tr('Image de profil', 'Profile picture')}
-          </div>
-          <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85, lineHeight: 1.55, marginBottom: 14 }}>
-            {tr("Décris en quelques mots le personnage qui te représente. L'IA générera ton portrait surréaliste.", 'Describe in a few words the character who represents you. The AI will generate your surrealist portrait.')}
-          </p>
-
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 12 }}>
-            {/* Aperçu */}
-            <div style={{
-              width: 72, height: 72, flexShrink: 0,
-              border: `1px solid ${accent}40`,
-              background: avatarUrl ? 'transparent' : `${accent}15`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              overflow: 'hidden', borderRadius: 3,
-            }}>
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : generatingAvatar ? (
-                <motion.span
-                  style={{ fontSize: 22, color: accent }}
-                  animate={{ opacity: [0.3, 1, 0.3] }}
-                  transition={{ repeat: Infinity, duration: 1.2 }}
-                >✦</motion.span>
-              ) : (
-                <span style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 28, color: `${accent}50` }}>
-                  {pseudo[0]?.toUpperCase() || '?'}
-                </span>
-              )}
+        {/* ── LE PORTRAIT ── */}
+        <section style={{ marginTop: 26 }}>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'stretch' }}>
+            <div style={{ width: 132, height: 132, flexShrink: 0, border: filet, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              {avatarUrl && !generatingAvatar
+                ? <img src={avatarUrl} alt={tr('Ton portrait', 'Your portrait')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : <span aria-hidden className="titre-page" style={{ fontSize: 104, margin: 0, lineHeight: 0.8 }}>{pseudo[0]?.toUpperCase() || '?'}</span>}
             </div>
-
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <textarea
-                value={avatarPrompt}
-                onChange={e => setAvatarPrompt(e.target.value)}
-                placeholder={tr('ex: un alchimiste aux yeux verts avec une barbe de brume…', 'e.g. an alchemist with green eyes and a beard of mist…')}
-                aria-label={tr('Description de ton avatar', 'Description of your avatar')}
-                rows={2}
-                style={{
-                  fontFamily: "'Playfair Display', serif", fontSize: 17,
-                  color: encre, background: 'rgba(255,253,247,0.5)',
-                  border: 'none', borderLeft: `2px solid ${encre}`, padding: '8px 12px',
-                  borderRadius: '0 3px 3px 0',
-                  outline: 'none', caretColor: accent, resize: 'none', width: '100%',
-                }}
-              />
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {AVATAR_STYLES.map(s => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setAvatarStyle(s.id)}
-                    style={{
-                      ...mono, fontSize: 15, padding: '4px 9px',
-                      background: avatarStyle === s.id ? `${accent}20` : 'transparent',
-                      color: avatarStyle === s.id ? accent : encre,
-                      border: `0.5px solid ${avatarStyle === s.id ? accent : `${encre}25`}`,
-                      borderRadius: 3,
-                      cursor: 'pointer',
-                    }}
-                  >{s.label}</button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={handleGenerateAvatar}
-                disabled={generatingAvatar || !avatarPrompt.trim()}
-                style={{
-                  ...mono, fontSize: 15, background: 'none', color: accent,
-                  border: `0.5px solid ${accent}60`, padding: '6px 12px',
-                  borderRadius: 3,
-                  cursor: generatingAvatar || !avatarPrompt.trim() ? 'not-allowed' : 'pointer',
-                  opacity: generatingAvatar || !avatarPrompt.trim() ? 0.5 : 1,
-                }}
-              >
-                {generatingAvatar ? tr('Génération…', 'Generating…') : tr('✦ Générer', '✦ Generate')}
-              </button>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ ...rubrique, margin: '0 0 4px' }}>{tr('Le portrait', 'The portrait')}</h2>
+              <p style={{ ...phrase, fontSize: 17, lineHeight: 1.25, margin: 0 }}>
+                {tr('Décris en quelques mots le personnage qui te représente. L’IA le peint.', 'Describe in a few words the character who represents you. The AI paints it.')}
+              </p>
             </div>
           </div>
-        </div>
-
-        {/* Pseudo */}
-        <div>
-          <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
-            {tr('Pseudonyme', 'Pen name')}
-          </div>
-          <input
-            type="text"
-            value={pseudo}
-            onChange={e => setPseudo(e.target.value)}
-            placeholder={tr('Ton nom de plume…', 'Your pen name…')}
-            aria-label={tr('Pseudonyme', 'Pen name')}
-            maxLength={30}
-            required
-            style={{
-              fontFamily: "'Playfair Display', serif", fontSize: 18,
-              color: encre, background: 'rgba(255,253,247,0.5)',
-              border: 'none', borderLeft: `2px solid ${encre}`, padding: '10px 14px',
-              borderRadius: '0 3px 3px 0',
-              outline: 'none', caretColor: accent, width: '100%',
-            }}
+          <textarea
+            value={avatarPrompt} onChange={e => setAvatarPrompt(e.target.value)} rows={2}
+            placeholder={tr('un alchimiste aux yeux verts, une barbe de brume', 'an alchemist with green eyes, a beard of mist')}
+            aria-label={tr('Description de ton avatar', 'Description of your avatar')}
+            className="champ-carnet w-full" style={{ display: 'block', fontSize: 21, lineHeight: 1.25, marginTop: 12, resize: 'none' }}
           />
-        </div>
+          <div className="choix-grille" style={{ marginTop: 16 }}>
+            {AVATAR_STYLES.map(s => (
+              <button key={s.id} type="button" aria-pressed={avatarStyle === s.id} onClick={() => setAvatarStyle(s.id)}>{s.label}</button>
+            ))}
+          </div>
+          <button type="button" className="geste" onClick={handleGenerateAvatar} disabled={generatingAvatar || !avatarPrompt.trim()}>
+            {generatingAvatar ? <span role="status">{tr('On le peint', 'Painting it')}<span className="points-attente" aria-hidden /></span> : tr('Peindre le portrait', 'Paint the portrait')}
+          </button>
+        </section>
 
-        {error && (
-          <p style={{ ...mono, fontSize: 17, color: '#b22c20' }}>{error}</p>
-        )}
+        {error && <p role="alert" style={{ ...phrase, fontSize: 19, margin: '4px 0 0' }}>{error}</p>}
 
-        <button
-          type="submit"
-          disabled={saving || !pseudo.trim()}
-          className="btn-primaire btn-attente w-full"
-          style={{ marginTop: 8 }}
-        >
-          {saving ? tr('Enregistrement…', 'Saving…') : profile ? tr('Sauvegarder', 'Save') : tr('Créer mon profil', 'Create my profile')}
-        </button>
-
-        {profile && publications && (publications.length > 0 || !estAnonyme(profile.pseudo)) && (
-          <section aria-labelledby="titre-publications">
-            <h2 id="titre-publications" style={{ ...rubrique, color: encre, marginBottom: 6 }}>
-              {tr('Tes publications', 'Your publications')}
-            </h2>
+        {/* ── CE QU'ON A PUBLIÉ ── */}
+        {profile && publications && (publications.length > 0 || !nue) && (
+          <section aria-labelledby="titre-publications" style={{ borderTop: filet, marginTop: 18, paddingTop: 10 }}>
+            <h2 id="titre-publications" style={{ ...rubrique, margin: '0 0 6px' }}>{tr('Tes publications', 'Your publications')}</h2>
             {publications.length === 0 && (
-              <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: encre, opacity: 0.7, lineHeight: 1.5 }}>
-                {tr('Rien encore en galerie. Un poème se publie depuis son feuillet, au recueil.', 'Nothing in the gallery yet. A poem is published from its page, in the collection.')}
+              <p style={{ ...phrase, lineHeight: 1.3, margin: '0 0 6px' }}>
+                {tr('Rien encore en galerie. Un poème se publie depuis sa page, au recueil.', 'Nothing in the gallery yet. A poem is published from its page, in the collection.')}
               </p>
             )}
             {publications.map(it => {
-              const e = echosPub[it.id] ?? { lectures: it.views_count ?? 0, reactions: {} }
-              const l = libelleEchos(e)
+              const l = libelleEchos(echosPub[it.id] ?? { lectures: it.views_count ?? 0, reactions: {} })
               return (
-                <div key={it.id} data-publication style={{ borderBottom: `0.5px solid ${encre}18`, padding: '9px 0' }}>
-                  <p style={{
-                    fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 17, lineHeight: 1.35, color: encre,
-                    display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                  } as React.CSSProperties}>
+                <div key={it.id} data-publication style={{ borderTop: `1px solid ${encre}`, padding: '8px 0 11px' }}>
+                  <p style={{ ...phrase, fontSize: 19, lineHeight: 1.2, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {tetePublication(it)}
                   </p>
-                  <p style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.6, marginTop: 2 }}>
-                    {dateSignature(it.created_at)}{l ? ` · ${l}` : ''}
-                  </p>
+                  <p style={{ ...mono, fontSize: 16, margin: '3px 0 0' }}>{dateSignature(it.created_at)}{l ? ` · ${l}` : ''}</p>
                 </div>
               )
             })}
-            {!estAnonyme(profile.pseudo) && (
-              <button
-                type="button"
-                onClick={() => navigate(`/u/${encodeURIComponent(profile.pseudo)}`)}
-                style={{ ...mono, fontSize: 15, letterSpacing: '0.01em', color: accent, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44 }}
-              >
-                {tr('Ta page en galerie →', 'Your gallery page →')}
+            {!nue && (
+              <button type="button" className="geste" onClick={() => navigate(`/u/${encodeURIComponent(profile.pseudo)}`)}>
+                {tr('Ta page en galerie', 'Your gallery page')}
               </button>
             )}
           </section>
@@ -301,45 +204,28 @@ export default function Profil() {
 
         {/* ── SUPPRESSION DE COMPTE (exigence App Store 5.1.1) ── */}
         {profile && (
-          <div style={{ marginTop: 28, paddingTop: 16, borderTop: `0.5px solid ${encre}20`, textAlign: 'center' }}>
+          <div style={{ borderTop: filet, margin: '14px 0 18px' }}>
             {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                style={{ ...mono, fontSize: 15, color: encre, opacity: 0.6, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44 }}
-              >
-                {tr('Supprimer mon compte', 'Delete my account')}
-              </button>
+              <button type="button" className="geste" onClick={() => setConfirmDelete(true)}>{tr('Supprimer mon compte', 'Delete my account')}</button>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: encre, opacity: 0.85, lineHeight: 1.5 }}>
-                  {tr('Ton profil et ton compte seront définitivement supprimés. Tes publications dans la galerie deviendront anonymes.', 'Your profile and your account will be permanently deleted. Your gallery publications will become anonymous.')}
-                </p>
-                {deleteError && (
-                  <p role="alert" style={{ ...mono, fontSize: 15, color: '#b22c20' }}>{deleteError}</p>
-                )}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    onClick={supprimerCompte}
-                    disabled={deleting}
-                    style={{ flex: 1, padding: '0.85em', background: '#7B0000', color: '#e8d4b8', ...mono, fontSize: 15, border: 'none', cursor: deleting ? 'wait' : 'pointer', borderRadius: 3 }}
-                  >
-                    {deleting ? tr('Suppression…', 'Deleting…') : tr('Supprimer définitivement', 'Delete permanently')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setConfirmDelete(false); setDeleteError(null) }}
-                    style={{ padding: '0.85em 1em', background: 'transparent', color: encre, ...mono, fontSize: 15, border: `0.5px solid ${encre}30`, cursor: 'pointer', borderRadius: 3 }}
-                  >
-                    {tr('Annuler', 'Cancel')}
-                  </button>
-                </div>
-              </div>
+              <QuestionBande
+                libelle={tr('Supprimer le compte', 'Delete the account')}
+                question={deleteError ?? tr('Ton profil et ton compte seront définitivement supprimés. Tes publications dans la galerie deviendront anonymes.', 'Your profile and your account will be permanently deleted. Your gallery publications will become anonymous.')}
+                partir={deleting ? tr('Suppression…', 'Deleting…') : tr('Supprimer définitivement', 'Delete permanently')}
+                rester={tr('Annuler', 'Cancel')}
+                onPartir={supprimerCompte}
+                onRester={() => { setConfirmDelete(false); setDeleteError(null) }}
+              />
             )}
           </div>
         )}
-      </motion.form>
+
+        <BarreAction>
+          <Action type="submit" disabled={saving || !pseudo.trim()} note={profile ? tr('ces changements', 'these changes') : tr('sous ce nom', 'under this name')}>
+            {profile ? tr('Garder', 'Keep') : tr('Entrer', 'Enter')}
+          </Action>
+        </BarreAction>
+      </form>
     </PageTransition>
   )
 }

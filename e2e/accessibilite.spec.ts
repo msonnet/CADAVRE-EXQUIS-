@@ -159,7 +159,7 @@ test('chaque bascule dit quel panneau elle ouvre', async ({ page }) => {
   await expect(posees.first()).toBeVisible()
 
   // Et les deux panneaux restent exclusifs — ce que l'audit croyait cassé.
-  const image = page.getByRole('button', { name: /^IMAGE$/i })
+  const image = page.getByRole('button', { name: 'Illustrer', exact: true })
   await image.click()
   await expect(page.locator('#panneau-image')).toBeVisible()
   await expect(posees).toHaveCount(0)
@@ -173,12 +173,12 @@ test('chaque écran porte son titre', async ({ page }) => {
   // maintenant des `h1`, au style inchangé.
   await preparer(page)
   const TITRES: [string, RegExp][] = [
-    ['/config', /Préparer la/],
-    ['/reglages', /Préférences de séance/],
-    ['/config-dessin', /Préparer le rituel/],
+    ['/config', /Combien de\s+mains/],
+    ['/reglages', /Réglages/],
+    ['/config-dessin', /Combien de\s+mains/],
     ['/atelier', /Écrire avec les voix/],
     ['/aide', /Comment jouer/],
-    ['/online', /Jouer à plusieurs/],
+    ['/online', /Chacun son téléphone|Il te faut un nom/],
   ]
   for (const [url, nom] of TITRES) {
     await page.goto(url)

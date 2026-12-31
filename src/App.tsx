@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { ReveProvider } from './reve'
 import { tr } from './i18n'
+import { Action, BarreAction } from './components/Interface'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null }
@@ -17,38 +18,20 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   render() {
     if (this.state.error) {
       return (
-        <div style={{
-          minHeight: '100dvh',
-          background: 'var(--reve-bg, #15110d)',
-          display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center',
-          gap: 18, padding: '32px 28px', textAlign: 'center',
+        <div className="page-carnet" style={{
+          minHeight: '100dvh', background: 'var(--reve-bg, #eb5f2c)', color: 'var(--reve-ink, #0b0a08)',
+          display: 'flex', flexDirection: 'column', paddingTop: 'max(24px, var(--sa-top))',
         }}>
-          <div style={{ fontSize: 24, color: 'var(--reve-accent, #b22c20)' }} aria-hidden>✦</div>
-          <div style={{
-            fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
-            fontSize: 'clamp(1.5rem, 7vw, 2rem)', lineHeight: 1.15,
-            color: 'var(--reve-ink, #e8d4b8)',
-          }}>
+          <h1 className="titre-page" style={{ fontSize: 'min(76px, 17vw)' }}>
             {tr("Le carnet s'est déchiré.", 'The notebook tore.')}
-          </div>
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 17,
-            color: 'var(--reve-ink, #e8d4b8)', opacity: 0.8, maxWidth: 320, lineHeight: 1.5,
-          }}>
+          </h1>
+          <p style={{ fontFamily: "'Bodoni Texte', serif", fontStyle: 'italic', fontSize: 24, lineHeight: 1.22, margin: '22px 0 0' }}>
             {tr('Une page a manqué. Tes poèmes sont intacts.', 'A page went missing. Your poems are safe.')}
           </p>
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              marginTop: 6, padding: '0.9em 2em', cursor: 'pointer', border: 'none', borderRadius: 3,
-              background: 'var(--reve-accent, #b22c20)', color: 'var(--reve-bg, #15110d)',
-              fontFamily: "'Raleway', sans-serif", fontSize: 13,
-              letterSpacing: '0.18em', textTransform: 'uppercase',
-            }}
-          >
-            {tr('Rouvrir le carnet', 'Reopen the notebook')}
-          </button>
+          <div style={{ flex: 1 }} />
+          <BarreAction>
+            <Action onClick={() => window.location.reload()} note={tr('le carnet', 'the notebook')}>{tr('Rouvrir', 'Reopen')}</Action>
+          </BarreAction>
         </div>
       )
     }
@@ -86,30 +69,19 @@ const PoemeDuJour = React.lazy(() => import('./pages/PoemeDuJour'))
 const Privacy = React.lazy(() => import('./pages/Privacy'))
 const Conditions = React.lazy(() => import('./pages/Conditions'))
 
+/** Le temps d'une page qu'on charge : le papier, et trois points. */
 const PageFallback = () => (
-  <div style={{
-    minHeight: '100dvh',
-    background: 'var(--reve-bg, #15110d)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  }}>
-    <span style={{
-      fontSize: 18,
-      color: 'var(--reve-accent, #b22c20)',
-      fontFamily: "'Raleway', sans-serif",
-      letterSpacing: '0.18em',
-      opacity: 0.7,
-    }}>✦</span>
+  <div style={{ minHeight: '100dvh', background: 'var(--reve-bg, #eb5f2c)', display: 'flex', alignItems: 'center', padding: '0 var(--marge)', fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 60, color: 'var(--reve-ink, #0b0a08)' }}>
+    <span className="points-attente" aria-hidden />
   </div>
 )
 
 export default function App() {
   return (
     <ErrorBoundary>
-    <ReveProvider>
-      <SplashScreen />
-      <BrowserRouter>
+    <BrowserRouter>
+      <ReveProvider>
+        <SplashScreen />
         <AndroidBackHandler />
         <AnimatePresence mode="wait">
           <Suspense fallback={<PageFallback />}>
@@ -147,8 +119,8 @@ export default function App() {
             </Routes>
           </Suspense>
         </AnimatePresence>
-      </BrowserRouter>
-    </ReveProvider>
+      </ReveProvider>
+    </BrowserRouter>
     </ErrorBoundary>
   )
 }

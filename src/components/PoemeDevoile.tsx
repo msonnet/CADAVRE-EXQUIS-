@@ -3,6 +3,9 @@ import Depli, { type VoletPapier } from './Depli'
 import VersEncre from './VersEncre'
 import FeuillePliee from './FeuillePliee'
 import { partitionDuPoeme, finDuDepli, DUREE_DEPLI } from '../lib/rythme'
+import { CADAVRE_DROITE, composerAffiche, compositionDe, enCapitale, placeLibre } from '../lib/affichePoeme'
+import type { Cadavre } from '../reve'
+import CadavreGrave from './CadavreGrave'
 import { tr } from '../i18n'
 
 /**
@@ -17,8 +20,8 @@ import { tr } from '../i18n'
  * attendait que le volet soit presque à plat. L'auteur : « le mot met trop de
  * temps à apparaître quand le papier se déplie ». Les fragments d'un cadavre
  * exquis sont écrits AVANT d'être pliés ; le mot est donc déjà sur le volet
- * (`finDuDepli`, `rythme.ts`). `VersEncre` garde la mise en page du vers, sa
- * lettrine et sa copie pour le lecteur d'écran, sans son masque.
+ * (`finDuDepli`, `rythme.ts`). `VersEncre` garde la mise en page du vers et sa
+ * copie pour le lecteur d'écran, sans son masque.
  *
  * Avec `papier` — la fin de partie — c'est la FEUILLE PLIÉE (`FeuillePliee`,
  * maquette validée par l'auteur le 11 novembre) : le poème arrive en paquet
@@ -51,24 +54,18 @@ import { tr } from '../i18n'
 interface Props {
   /** Les vers du poème, un par ligne, dans l'ordre. */
   lignes: string[]
-  /** La couleur d'accent, celle de la lettrine. */
-  accent: string
   /** Tant que c'est faux, rien n'est rendu : le rideau n'est pas levé. */
   actif: boolean
-  /** Poser une lettrine sur la première lettre du premier vers. */
-  lettrine?: boolean
-  /** Appelé quand la lettrine se pose — le son et l'haptique. */
-  onLettrine?: () => void
+  /** Appelé quand le premier volet se pose — l'haptique (sans feuille). */
+  onPremierVolet?: () => void
   /** Appelé une fois le dernier mot posé, ou dès que le dévoilement est sauté. */
   onFini?: () => void
-  /** Le style typographique des vers. */
+  /** Le style de la feuille : sa couleur d'encre. */
   style?: React.CSSProperties
-  /** La taille de la lettrine. */
-  tailleLettrine?: string
   /** Rendu sous le vers d'indice i — les coutures, une fois le poème posé. */
   apres?: (i: number) => React.ReactNode
-  /** La feuille de papier (`lib/papier.ts`). Absent : les volets transparents d'avant. */
-  papier?: VoletPapier
+  /** La feuille de papier (`lib/papier.ts`). Absent : les volets d'avant. */
+  papier?: VoletPapier & { grainDos?: string }
   /** Posé d'avance : la feuille arrive ouverte, rien à déplier (la page du poème, au recueil). */
   pose?: boolean
   /** Le pied de la feuille, porté par le dernier volet : il arrive avec lui. */
@@ -77,18 +74,31 @@ interface Props {
   entete?: React.ReactNode
   /** Un pli de la feuille s'est posé — la vibration (feuille pliée seulement). */
   onPliPose?: () => void
+  /** Le cadavre gravé, à droite du poème : chaque bande en découvre sa tranche. */
+  cadavre?: Cadavre
+  /** Ce qui est imprimé au dos du paquet fermé. */
+  couverture?: React.ReactNode
+  /** La feuille s'ouvre d'elle-même : on vient de toucher le feuillet fermé. */
+  lance?: boolean
+}
+
+/** La tranche du cadavre qui revient à une bande (`--haut`, posé par `FeuillePliee`). */
+function Tranche({ cadavre }: { cadavre: Cadavre }) {
+  return (
+    <div aria-hidden style={{ position: 'absolute', inset: '0 -18px', overflow: 'hidden', pointerEvents: 'none' }}>
+      <div style={{ position: 'absolute', right: `${CADAVRE_DROITE}cqw`, width: 0, top: 'calc(14px - var(--haut, 0px))', ['--u' as string]: 'min(0.86px, 0.225cqw, calc(var(--feuille-h, 540px) / 620))' }}>
+        <CadavreGrave cadavre={cadavre} />
+      </div>
+    </div>
+  )
 }
 
 const mouvementReduit = () =>
   typeof window !== 'undefined' &&
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Les guillemets ouvrants ne font pas une lettrine. */
-const OUVRANTS = /^[«»"'“”‘’]+/
-
 export default function PoemeDevoile({
-  lignes, accent, actif, lettrine, onLettrine, onFini, style,
-  tailleLettrine = 'clamp(2.8rem, 10vw, 3.4rem)', apres, papier, pied, entete, onPliPose, pose,
+  lignes, actif, onPremierVolet, onFini, style, apres, papier, pied, entete, onPliPose, pose, cadavre, couverture, lance,
 }: Props) {
   // La feuille pliée, qu'on déplie au doigt ; sans papier, l'ancien dépli.
   const paquet = !!papier
@@ -96,15 +106,13 @@ export default function PoemeDevoile({
   const reduit = useMemo(mouvementReduit, [])
   const immediat = !!pose || saute || reduit
 
-  // Le premier vers cède sa première lettre à la lettrine.
-  const ligne0 = (lignes[0]?.trim() ?? '').replace(OUVRANTS, '')
-  // Une lettrine est une CAPITALE. Les fragments se cousent en minuscule, et
-  // un « l » bas-de-casse en Bodoni, à cette taille, se lisait comme un
-  // trait rouge — « | a balance rouillée ».
-  const capitale = lettrine ? ligne0.charAt(0).toLocaleUpperCase() : ''
-  const affichees = useMemo(
-    () => (capitale ? [ligne0.slice(1), ...lignes.slice(1)] : lignes),
-    [lignes, capitale, ligne0],
+  const affichees = useMemo(() => lignes.map((l, i) => (i === 0 ? enCapitale(l) : l.trim())), [lignes])
+  // Chaque morceau dans sa lettre (`lib/affichePoeme.ts`).
+  const composition = compositionDe(affichees)
+  const grave = composition === 'grand' && affichees.length >= 3 ? cadavre : undefined
+  const lettres = useMemo(
+    () => composerAffiche(affichees, { composition, part: grave ? (i => placeLibre(grave, i, affichees.length)) : 0.9 }),
+    [affichees, composition, grave],
   )
 
   const partition = useMemo(() => partitionDuPoeme(affichees), [affichees])
@@ -136,15 +144,14 @@ export default function PoemeDevoile({
     // séquence : le premier appui sur COUTURES ou sur le guide « abrégeait »
     // un poème déjà écrit, et le feuillet se remontait sous le doigt.
     const finie = setTimeout(() => { retirer(); onFini?.() }, Math.max(0, fin + 240 - ecoule))
-    // Le son et l'haptique de la lettrine : quand le premier volet se pose.
-    const lettrinePosee = capitale && onLettrine && nPanneaux > 0
-      ? setTimeout(onLettrine, Math.max(0, partition.panneaux[0].ouverture + DUREE_DEPLI - ecoule))
+    const premierPose = onPremierVolet && nPanneaux > 0
+      ? setTimeout(onPremierVolet, Math.max(0, partition.panneaux[0].ouverture + DUREE_DEPLI - ecoule))
       : undefined
     window.addEventListener('pointerdown', sauter, { capture: true })
     window.addEventListener('keydown', sauter, { capture: true })
     return () => {
       clearTimeout(finie)
-      clearTimeout(lettrinePosee)
+      clearTimeout(premierPose)
       retirer()
     }
   }, [actif, immediat, fin]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,58 +192,44 @@ export default function PoemeDevoile({
       <React.Fragment key={i}>
         <VersEncre
           texte={affichees[i] || ''}
-          // Le lecteur d'écran lit le vers ENTIER : sans cela il
-          // entendait la lettrine à part, puis « e marche ».
-          lu={i === 0 && capitale ? ligne0 : undefined}
+          lu={lignes[i]?.trim()}
           debut={t.debut / 1000}
           duree={t.duree / 1000}
           // Le mot est déjà sur le volet : c'est le pli qui le montre.
           immediat
-          avant={i === 0 && capitale ? (
-            // Imprimée avec le reste : elle ne tombe plus, elle est là
-            // quand le premier volet se couche.
-            <span
-              style={{
-                display: 'inline-block',
-                fontFamily: "'Bodoni Moda', serif",
-                fontWeight: 900,
-                // Une lettrine est DROITE. Elle héritait de l'italique
-                // du poème, et un « L » de Bodoni penché se lisait
-                // comme une barre oblique rouge — « / e vernis ».
-                fontStyle: 'normal',
-                fontSize: tailleLettrine,
-                lineHeight: 0.85,
-                color: accent,
-                // Le flottement est porté par `VersEncre`, qui la loge
-                // dans le retrait des débords.
-                marginRight: 6,
-                marginTop: 4,
-              }}
-            >
-              {capitale}
-            </span>
-          ) : undefined}
+          style={lettres[i]?.style}
         />
         {apres?.(i)}
       </React.Fragment>
     )
   }
+  // En grand, chaque morceau a sa bande, haute comme une part de la feuille.
+  const bande = (contenu: React.ReactNode, p: number) => (
+    <div style={composition === 'grand'
+      ? { position: 'relative', minHeight: `clamp(84px, ${Math.round(128 / nPanneaux)}cqw, ${Math.round(500 / nPanneaux)}px)`, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 0 10px' }
+      : { position: 'relative', padding: p === 0 ? '6px 0 8px' : '16px 0 8px' }}
+    >
+      {grave && <Tranche cadavre={grave} />}
+      {/* Le cadavre tient la droite : un mot ne s'imprime pas sur lui. */}
+      <div style={{ position: 'relative', maxWidth: grave ? '65%' : undefined }}>{contenu}</div>
+    </div>
+  )
 
   if (paquet && papier) {
     return (
       // La clé change à l'appui qui abrège : la feuille se remonte, posée.
-      <div key={immediat ? 'pose' : 'paquet'} style={style}>
+      <div key={immediat ? 'pose' : 'paquet'} style={{ containerType: 'inline-size', ...style }}>
         <FeuillePliee
           bandes={partition.panneaux.map((panneau, p) => (
             <React.Fragment key={p}>
               {p === 0 && entete}
-              {panneau.lignes.map(unVers)}
+              {bande(panneau.lignes.map(unVers), p)}
               {p === nPanneaux - 1 && pied}
             </React.Fragment>
           ))}
           papier={{
             couleur: papier.couleur, dos: papier.dos ?? papier.couleur, sombre: papier.sombre,
-            ombre: papier.ombreFeuille ?? 'none', ombreVolet: papier.ombre, grain: papier.grain,
+            ombre: papier.ombreFeuille ?? 'none', ombreVolet: papier.ombre, grain: papier.grain, grainDos: papier.grainDos,
           }}
           bord={papier.bord}
           encre={(style?.color as string) ?? '#000000'}
@@ -244,7 +237,9 @@ export default function PoemeDevoile({
           onOuvert={() => onFini?.()}
           onSauter={parAppuiAuDoigt => { parAppui.current = parAppuiAuDoigt; setSaute(true) }}
           onPliPose={onPliPose}
-          invite={tr('Tirer pour déplier', 'Pull to unfold')}
+          couverture={couverture}
+          lance={lance}
+          invite={tr('Tire la feuille pour la déplier', 'Pull the sheet to unfold it')}
         />
       </div>
     )
@@ -258,7 +253,7 @@ export default function PoemeDevoile({
     // restaient couchés. Seul un appui avant le premier mot marchait, et
     // c'est le seul que la mesure faisait. On remonte donc le feuillet
     // déjà ouvert, d'un coup.
-    <div key={immediat ? 'pose' : 'encre'} style={style}>
+    <div key={immediat ? 'pose' : 'encre'} style={{ containerType: 'inline-size', ...style }}>
       {partition.panneaux.map((panneau, p) => (
         <Depli
           key={p}
@@ -271,7 +266,7 @@ export default function PoemeDevoile({
           papier={papier}
           rang={p}
         >
-          {panneau.lignes.map(unVers)}
+          {bande(panneau.lignes.map(unVers), p)}
           {p === nPanneaux - 1 && pied}
         </Depli>
       ))}

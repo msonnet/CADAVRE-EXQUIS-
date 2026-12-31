@@ -8,12 +8,12 @@ import { test, expect, type Page } from '@playwright/test'
  * système, et toute l'identité visuelle avec. Sur une PWA installable, c'est
  * l'état normal du jeu dans un train.
  *
- * Les quatre familles sont désormais servies depuis `/fonts`. Ce test coupe
+ * Les trois familles sont désormais servies depuis `/fonts`. Ce test coupe
  * tout ce qui n'est pas l'origine du site et vérifie qu'elles s'affichent
  * quand même.
  */
 
-const FAMILLES = ['Playfair Display', 'Bodoni Moda', 'Raleway']
+const FAMILLES = ['Bodoni Moda', 'Bodoni Texte', 'League Gothic']
 
 async function franchir(page: Page) {
   const s = page.getByLabel(/Entrer dans le jeu|Enter the game/)
@@ -37,7 +37,7 @@ test('aucune requête ne part vers un tiers', async ({ page }) => {
   expect([...new Set(tiers)].filter(h => /google|gstatic/.test(h)), 'appels à Google').toEqual([])
 })
 
-test('hors réseau, Playfair et Bodoni s’affichent quand même', async ({ page }) => {
+test('hors réseau, la Bodoni et la Gothic s’affichent quand même', async ({ page }) => {
   test.setTimeout(60_000)
   await page.addInitScript(() => localStorage.setItem('cadavre-onboarding-done', '1'))
 

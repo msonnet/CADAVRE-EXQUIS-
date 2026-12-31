@@ -103,10 +103,10 @@ export function useAuth() {
       })
       if (!res.ok) {
         const d = await res.json().catch(() => null)
-        return d?.error ?? 'Suppression impossible — réessaie.'
+        return d?.error ?? 'Suppression impossible. Réessaie.'
       }
     } catch {
-      return 'Connexion impossible — vérifie ton réseau.'
+      return 'Connexion impossible. Vérifie ton réseau.'
     }
     await supabase.auth.signOut()
     setProfile(null)

@@ -49,17 +49,14 @@ export default function RegleVisible({ regle, onChange }: Props) {
       style={{
         position: 'absolute', left: cx - L / 2, top: cy - E / 2, width: L, height: E, zIndex: 12,
         transform: `rotate(${angle}rad)`, transformOrigin: '50% 50%', touchAction: 'none', cursor: 'grab',
-        background: 'linear-gradient(rgba(255,253,248,0.86), rgba(246,241,231,0.8))',
-        border: '1px solid rgba(120,104,82,0.35)', borderRadius: 6,
-        boxShadow: '0 8px 22px rgba(40,28,16,0.18), inset 0 1px 0 rgba(255,255,255,0.9)',
-        backdropFilter: 'blur(1.5px)', WebkitBackdropFilter: 'blur(1.5px)',
+        background: 'color-mix(in srgb, var(--reve-bg) 84%, transparent)', border: '2px solid var(--reve-ink)',
       }}
     >
       <svg width={L} height={E} aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {graduations.map(i => {
           const x = i * 8, l = i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6
           return (
-            <g key={i} stroke="#6d6250" strokeWidth={0.8} opacity={0.75}>
+            <g key={i} stroke="var(--reve-ink)" strokeWidth={1}>
               <line x1={x} x2={x} y1={0} y2={l} /><line x1={x} x2={x} y1={E} y2={E - l} />
             </g>
           )
@@ -67,8 +64,7 @@ export default function RegleVisible({ regle, onChange }: Props) {
       </svg>
       <span style={{
         position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', pointerEvents: 'none',
-        fontFamily: "'Raleway', sans-serif", fontSize: 13, fontWeight: 700, color: '#4b4236', letterSpacing: '0.01em',
-        opacity: tourne ? 1 : 0.55, transition: 'opacity 0.2s',
+        fontFamily: "'League Gothic', sans-serif", fontSize: 20, color: 'var(--reve-ink)',
       }}>{degres}°</span>
     </div>
   )

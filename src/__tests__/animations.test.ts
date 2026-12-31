@@ -5,7 +5,7 @@ import {
   REPERES, hexVersLottie, repereDe, recolorer, couleursDe, parcourir,
   reperesDe, segmentAJouer, imagePose, proportions,
 } from '../lib/animation'
-import { composerSeance } from '../reve/Decor'
+import { composerSeance } from '../reve/seance'
 
 /**
  * Les animations du chantier EffectCraft — `docs/chantier-effectcraft.md`.

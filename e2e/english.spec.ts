@@ -49,9 +49,10 @@ test.describe('Parcours anglais', () => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.locator('button', { hasText: 'Written Cadavre' })).toBeVisible({ timeout: 5000 })
-    await expect(page.locator('button', { hasText: 'Drawn Cadavre' })).toBeVisible()
-    await expect(page.locator('button', { hasText: 'Online mode' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Write an exquisite corpse/ })).toBeVisible({ timeout: 5000 })
+    for (const nom of ['Draw', 'Online', 'The Workshop', 'Collection', 'Settings']) {
+      await expect(page.getByRole('button', { name: nom, exact: true })).toBeVisible()
+    }
   })
 
   test('les règles sont en anglais', async ({ page }) => {
@@ -121,6 +122,6 @@ test.describe('Parcours anglais', () => {
     await page.waitForLoadState('networkidle')
 
     await expect(page.locator('text=LANGUAGE')).toBeVisible({ timeout: 5000 })
-    await expect(page.locator('h1:has-text("Session preferences")')).toBeVisible()
+    await expect(page.locator('h1:has-text("Settings")')).toBeVisible()
   })
 })

@@ -1,11 +1,11 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../i18n'
 import { motion, AnimatePresence } from 'framer-motion'
 import { bornes, couturesRegulieres } from '../lib/devoilementDessin'
 import { REGLAGES_DESSIN as D, lenteurDe, perspectiveDe, echelleEnsemble } from '../lib/paquet'
 import { papierDuDessin } from '../lib/papier'
-import { mono, rubrique } from '../lib/typo'
-import { garantirContraste } from '../reve'
+import { mono, phrase, rubrique } from '../lib/typo'
+import CouvertureDuPli from './CouvertureDuPli'
 import FeuillePliee from './FeuillePliee'
 
 interface Props {
@@ -17,11 +17,10 @@ interface Props {
   /** Où tombent les coutures, en fractions de la hauteur du dessin. */
   coutures?: number[]
   nbBandes: number
-  /** Le nom de chaque main, dans le coin de sa bande : « TÊTE — NADJA ». */
+  /** Le nom de chaque main, dans le coin de sa bande : « Nadja, la tête ». */
   mains?: string[]
-  /** Le bas de la feuille : « CADAVRE DESSINÉ · 2 MAINS · 11 NOVEMBRE 2026 ». */
+  /** Le bas de la feuille : « Cadavre dessiné · 2 mains · 11 novembre 2026 ». */
   pied: string
-  accent: string
   encre: string
   bg: string
   onTermine: () => void
@@ -79,7 +78,7 @@ function couleurDuPapier(img: HTMLImageElement): string {
  * déplier.
  */
 export default function RevealDessin({
-  imageUrl, texte, lectureAttendue, coutures, nbBandes, mains, pied, accent, encre, bg, onTermine, onPliPose,
+  imageUrl, texte, lectureAttendue, coutures, nbBandes, mains, pied, encre, bg, onTermine, onPliPose,
 }: Props) {
   const reduit = useMemo(mouvementReduit, [])
   const zone = useRef<HTMLDivElement>(null)
@@ -169,11 +168,8 @@ export default function RevealDessin({
     setPose(true); setOuvert(true); setEnsemble(true)
   }
 
-  // Le nom des mains est écrit SUR le papier : l'accent de l'ambiance, ramené
-  // au contraste du papier (un accent de nuit, pâle, s'y lisait à peine).
-  const encreMain = garantirContraste(accent, papier.couleur, 4.5)
-  const encrePied = papier.sombre ? 'rgba(232,228,220,0.72)' : '#5a5040'
-  const filetPied = papier.sombre ? 'rgba(232,228,220,0.2)' : 'rgba(58,44,24,0.2)'
+  // Les mots écrits SUR le papier à dessin prennent l'encre de ce papier-là.
+  const encrePapier = papier.sombre ? '#e8e4dc' : '#0f0805'
 
   const bandes = geo ? [
     ...geo.hs.map((h, i) => (
@@ -186,9 +182,8 @@ export default function RevealDessin({
         />
         {mains?.[i] && (
           <span style={{
-            position: 'absolute', left: 10, top: 10, zIndex: 3,
-            ...mono, fontSize: 13, letterSpacing: '0.01em', color: encreMain,
-            background: `${papier.couleur}e0`, padding: '3px 6px', borderRadius: 2, whiteSpace: 'nowrap',
+            position: 'absolute', left: 0, top: 0, zIndex: 3,
+            ...mono, fontSize: 19, lineHeight: 1.1, color: papier.couleur, background: encrePapier, padding: '4px 12px 6px', whiteSpace: 'nowrap',
           }}>
             {mains[i]}
           </span>
@@ -196,7 +191,7 @@ export default function RevealDessin({
       </div>
     )),
     <div key="pied" style={{ height: geo.hPied }}>
-      <div style={{ margin: '0 14px', paddingTop: 12, borderTop: `0.5px solid ${filetPied}`, ...mono, fontSize: 13, color: encrePied }}>
+      <div style={{ margin: '0 12px', paddingTop: 8, borderTop: `2px solid ${encrePapier}`, ...mono, fontSize: 16, color: encrePapier }}>
         {pied}
       </div>
     </div>,
@@ -249,7 +244,8 @@ export default function RevealDessin({
               onOuvert={() => setOuvert(true)}
               onSauter={abreger}
               onPliPose={onPliPose}
-              invite={tr('Tirer pour déplier', 'Pull to unfold')}
+              invite={tr('Tire vers toi', 'Pull it toward you')}
+              couverture={<CouvertureDuPli titre={tr('Le cadavre est exquis', 'The corpse is exquisite')} />}
             />
           </div>
         )}
@@ -257,8 +253,8 @@ export default function RevealDessin({
 
       {/* La lecture, sous le dessin entier ; puis l'invitation à poursuivre. */}
       <div style={{
-        position: 'absolute', left: 28, right: 28, top: hautLecture,
-        bottom: 'calc(12px + var(--sa-bottom))', overflowY: 'auto', textAlign: 'center',
+        position: 'absolute', left: 'var(--marge)', right: 'var(--marge)', top: hautLecture,
+        bottom: 'calc(12px + var(--sa-bottom))', overflowY: 'auto',
         pointerEvents: ensemble ? 'auto' : 'none',
         transition: reduit ? undefined : 'top 0.9s cubic-bezier(0.16, 0.84, 0.24, 1)',
       }}>
@@ -271,7 +267,7 @@ export default function RevealDessin({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduit ? 0 : 0.7 }}
             >
-              <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+              <div style={{ ...rubrique, color: encre, borderTop: '2px solid', paddingTop: 8, marginBottom: 8 }}>
                 {tr('Lecture', 'Reading')}
               </div>
               {/* Entière, jamais coupée : quatre lignes au plus tronquaient
@@ -279,10 +275,7 @@ export default function RevealDessin({
                   d'un cran quand elle est longue, et la place défile en dernier
                   recours plutôt que de rogner le texte. */}
               <div style={{
-                fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                fontSize: texte.length > 110 ? 'clamp(0.95rem, 4.1vw, 1.2rem)' : 'clamp(1.05rem, 4.6vw, 1.35rem)',
-                lineHeight: 1.5,
-                color: encre, opacity: 0.92,
+                ...phrase, fontSize: texte.length > 110 ? 19 : 22, lineHeight: 1.3, color: encre,
               }}>
                 {tr('«', '“')} {texte.replace(/\n+/g, ' ').trim()} {tr('»', '”')}
               </div>
@@ -291,17 +284,13 @@ export default function RevealDessin({
             <motion.div
               key="attente"
               initial={{ opacity: 0 }}
-              animate={{ opacity: reduit ? 0.6 : [0.3, 0.7, 0.3] }}
-              // La sortie a sa propre durée. Elle héritait de la pulsation
-              // (`repeat: Infinity`) : sous `mode="wait"`, une sortie qui ne
-              // finit jamais retient la suivante, et la lecture arrivée après
-              // l'attente — le cas ordinaire, le modèle met plusieurs
-              // secondes — ne s'affichait jamais sur la révélation.
+              animate={{ opacity: 1 }}
+              // Sa sortie est brève : sous `mode="wait"`, une sortie qui ne
+              // finit jamais retient la lecture arrivée après l'attente.
               exit={{ opacity: 0, transition: { duration: reduit ? 0 : 0.25 } }}
-              transition={reduit ? { duration: 0 } : { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre }}
+              style={{ ...phrase, fontSize: 22, color: encre }}
             >
-              {tr('La lecture se fait', 'The reading is under way')}
+              {tr('La lecture se fait', 'The reading is under way')}<span className="points-attente" aria-hidden />
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -311,9 +300,8 @@ export default function RevealDessin({
         {hint && (
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: [0.35, 0.75, 0.35] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ marginTop: 34, ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, pointerEvents: 'none' }}
+            animate={{ opacity: 1 }}
+            style={{ marginTop: 20, ...mono, fontSize: 18, color: encre, pointerEvents: 'none' }}
           >
             {tr('Toucher pour continuer', 'Tap to continue')}
           </motion.div>

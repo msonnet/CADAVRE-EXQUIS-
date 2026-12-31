@@ -25,8 +25,8 @@
  * secondes, sept bandes comprises : plus lent, un grand salon devenait une
  * attente ; plus vite, deux bandes ne se regardaient pas.
  *
- * La vidéo partagée garde sa propre partition (`REVEAL_DESSIN`) : elle est
- * cadrée pour un format fixe, et un fichier n'a pas de coutures à lire.
+ * La vidéo partagée garde sa propre partition (`DEPARTS_DESSIN`, dans
+ * `utils/partager.ts`) : un fichier n'a pas de coutures à lire.
  *
  * Aucune importation : se mesure seul.
  */

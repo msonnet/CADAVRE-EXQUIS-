@@ -1,25 +1,15 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { useReve } from '../reve'
 import { useSound } from '../hooks/useSound'
 import { VOICE_IDS } from '../data/voiceIds'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
-import { groupeRadio, optionRadio } from '../lib/a11y'
+import { Action, BarreAction, Choix, EnTete, Titre } from '../components/Interface'
+import { mono, phrase, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 import MurAbonnement from '../components/MurAbonnement'
 import SoldeEncrier from '../components/SoldeEncrier'
 import { ouvrirPartieIA, nouvellePartieId, deposerRecu, type Refus } from '../lib/acces'
-
-function toRomain(n: number): string {
-  const map: [number, string][] = [
-    [1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
-    [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I'],
-  ]
-  return map.reduce((r, [v, s]) => { while (n >= v) { r += s; n -= v } return r }, '')
-}
 
 export interface PlanAtelier {
   totalVers: number          // 5–37, tiré au sort (plancher relevé par le nombre de voix)
@@ -289,12 +279,9 @@ export default function Atelier() {
   const [refus, setRefus] = useState<Refus | null>(null)
   const [ouverture, setOuverture] = useState(false)
 
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const colorLabel = c?.name ?? ''
-
+  const encre = seance?.ambiance.ink ?? '#0f0805'
+  const [mini, maxi] = fourchetteVers(nbVoix)
+  const [retourMin, retourMax] = cadenceRetour(nbVoix)
   const toutes = nbVoix === VOICE_IDS.length
 
   async function ouvrirSeance() {
@@ -319,136 +306,65 @@ export default function Atelier() {
 
   return (
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="atelier" />
-
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
+          <span>{tr('L’Atelier', 'The Workshop')}</span>
+        </EnTete>
+        <Titre>{tr('Écrire avec les voix', 'Writing with the voices')}</Titre>
 
-        {/* ── HEADER ── */}
-        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
+        {/* ── LES VOIX ── le nombre en grand, le curseur dessous. */}
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, margin: '18px 0 0' }}>
+          <span className="titre-page" style={{ fontSize: nbVoix === 0 ? 84 : 128, lineHeight: 0.8, margin: '0 0 0 -0.04em', minHeight: 102, display: 'flex', alignItems: 'flex-end' }}>
+            {nbVoix === 0 ? tr('Seul', 'Alone') : nbVoix}
+          </span>
+          <span style={{ ...mono, fontSize: 25, lineHeight: 1, paddingBottom: 1 }}>
+            {nbVoix === 0 ? tr('ta main, rien d’autre', 'your hand, nothing else') : toutes ? tr('voix, toutes', 'voices, all of them') : nbVoix === 1 ? tr('voix', 'voice') : tr('voix', 'voices')}
+          </span>
+        </div>
+        <input
+          type="range" className="curseur"
+          min={0} max={VOICE_IDS.length} value={nbVoix}
+          onChange={e => setNbVoix(Number(e.target.value))}
+          style={{ width: '100%', margin: '12px 0 0' }}
+          aria-label={tr('Nombre de voix', 'Number of voices')}
+        />
+        <p style={{ ...phrase, fontSize: 19, lineHeight: 1.3, margin: '6px 0 0' }}>
+          {tr(`Le sort fixe la longueur, de ${mini} à ${maxi} vers.`, `Fate sets the length, from ${mini} to ${maxi} lines.`)}{' '}
+          {nbVoix === 0
+            ? tr('Tu les écris tous, sans jamais te relire.', 'You write them all, without ever rereading.')
+            : tr(
+                `Tu ouvres, tu refermes, et la main te revient tous les ${retourMin} à ${retourMax} vers.${nbVoix > 1 ? ' Toutes les voix convoquées parleront ; leurs noms ne te seront rendus qu’au dernier vers.' : ' Son nom ne te sera rendu qu’au dernier vers.'}`,
+                `You open, you close, and the pen returns to you every ${retourMin} to ${retourMax} lines.${nbVoix > 1 ? ' Every voice you summon will speak; their names are given back to you at the last line.' : ' Its name is given back to you at the last line.'}`,
+              )}
+        </p>
 
-
-        {/* ── TITRE ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          style={{ marginBottom: 18 }}
-        >
-          <h1
-            className="titre-page"style={{ color: encre, marginBottom: 6 }}
-          >
-            {tr('Écrire avec', 'Writing with')} <span style={{ color: accent }}>{tr('les voix', 'the voices')}</span>
-          </h1>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75, fontStyle: 'italic', lineHeight: 1.5 }}>
-            {nbVoix === 0
-              ? <>{tr(`Le sort fixera la longueur du poème — de ${fourchetteVers(nbVoix)[0]} à ${fourchetteVers(nbVoix)[1]} vers. Tu les écriras tous, seul, sans jamais relire : le cadavre exquis se joue contre ta propre mémoire.`,
-                  `Fate will set the length of the poem — from ${fourchetteVers(nbVoix)[0]} to ${fourchetteVers(nbVoix)[1]} lines. You will write them all, alone, without ever rereading: the exquisite corpse is played against your own memory.`)}</>
-              : <>{tr(`Le sort fixera la longueur du poème — de ${fourchetteVers(nbVoix)[0]} à ${fourchetteVers(nbVoix)[1]} vers.${nbVoix > 1 ? ' Toutes les voix convoquées y parleront.' : ''} Tu l'ouvriras, tu le refermeras, et la main te reviendra tous les`, `Fate will set the length of the poem — from ${fourchetteVers(nbVoix)[0]} to ${fourchetteVers(nbVoix)[1]} lines.${nbVoix > 1 ? ' Every voice you summon will speak.' : ''} You will open it, you will close it, and the pen will return to you every`)} {cadenceRetour(nbVoix)[0]} {tr('à', 'to')} {cadenceRetour(nbVoix)[1]} {tr('vers — plus les voix sont nombreuses, plus tes retours se font fragments.', 'lines — the more voices there are, the more your turns shrink to fragments.')}</>
-            }
-          </div>
-        </motion.div>
-
-        <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12, marginBottom: 22 }} />
-
-        {/* ── VOIX ── */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.25 }}
-          style={{ marginBottom: 26 }}
-        >
-          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
-            {tr('Voix convoquées', 'Summoned voices')}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
-            <span className="font-fraunces font-black" style={{ fontSize: 44, color: accent, lineHeight: 1 }}>
-              {nbVoix === 0 ? tr('Seul', 'Alone') : nbVoix}
-            </span>
-            <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, }}>
-              {nbVoix === 0 ? tr('ta main uniquement', 'your hand only') : toutes ? tr('Toutes les voix', 'All the voices') : nbVoix === 1 ? tr('une seule voix', 'a single voice') : tr(`${nbVoix} voix`, `${nbVoix} voices`)}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={VOICE_IDS.length}
-            value={nbVoix}
-            onChange={e => setNbVoix(Number(e.target.value))}
-            style={{ width: '100%', accentColor: accent }}
-            aria-label={tr('Nombre de voix', 'Number of voices')}
+        {/* ── CE QU'ON ENTEND ── */}
+        <div style={{ borderTop: `2px solid ${encre}`, margin: '22px 0 20px', paddingTop: 10 }}>
+          <h2 style={{ ...rubrique, margin: '0 0 10px' }}>{tr('Ce qu’on entend', 'What you hear')}</h2>
+          <Choix
+            libelle={tr('Visibilité', 'Visibility')}
+            valeur={echo ? 'echo' : 'obscurite'}
+            options={[
+              { id: 'echo', label: tr("L'écho", 'The echo') },
+              { id: 'obscurite', label: tr('Rien', 'Nothing') },
+            ]}
+            onChoix={v => setEcho(v === 'echo')}
           />
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.7, marginTop: 8 }}>
-            {nbVoix === 0
-              ? tr('Aucune voix ne parlera — la dernière main se passe le papier à elle-même.', 'No voice will speak — the last hand passes the paper to itself.')
-              // La promesse disait « tu ne sauras JAMAIS lesquelles parlent »,
-              // et le panneau COUTURES du même poème les nomme toutes. Les
-              // deux sont défendables, pas ensemble. La révélation est trop
-              // belle pour être supprimée : c'est la promesse qui se
-              // reformule, et la contradiction devient une récompense.
-              : tr('Les voix sont tirées au sort — leurs noms ne te seront rendus qu’au dernier vers.', 'The voices are drawn at random — their names are given back to you at the last line.')}
-          </div>
-        </motion.div>
-
-        {/* ── VISIBILITÉ ── */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          style={{ marginBottom: 28 }}
-        >
-          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
-            {tr('Visibilité', 'Visibility')}
-          </div>
-          <div className="choix mb-3" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
-            {[
-              { id: true,  label: tr("L'écho", 'The echo') },
-              { id: false, label: tr('Obscurité', 'Darkness') },
-            ].map(opt => {
-              const active = echo === opt.id
-              return (
-                <button
-                  key={String(opt.id)}
-                  {...optionRadio(active)}
-                  onClick={() => setEcho(opt.id)}
-                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
-                >
-                  {opt.label}
-                </button>
-              )
-            })}
-          </div>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.8 }}>
+          <p style={{ ...phrase, fontSize: 17, lineHeight: 1.3, margin: '10px 0 0' }}>
             {echo
-              ? (nbVoix === 0
-                ? tr('Tu n’entendras que le dernier mot de ton propre vers précédent.', 'You will hear only the last word of your own previous line.')
-                : tr('Chaque main — la tienne comme celles des voix — n’entend que le dernier mot du vers précédent.', 'Each hand — yours and the voices’ alike — hears only the last word of the previous line.'))
-              : (nbVoix === 0
-                ? tr('Tu ne reliras rien. Le poème se coud dans le noir, vers après vers.', 'You will reread nothing. The poem is stitched in the dark, line after line.')
-                : tr('Personne ne voit rien. Le poème se coud dans le noir absolu.', 'No one sees anything. The poem is stitched in absolute darkness.'))}
-          </div>
-        </motion.div>
+              ? tr('Le dernier mot du vers précédent, et lui seul.', 'The last word of the previous line, and that alone.')
+              : tr('Le poème se coud dans le noir, vers après vers.', 'The poem is stitched in the dark, line after line.')}
+          </p>
+        </div>
 
-        <div style={{ flex: 1 }} />
+        {/* « Seul » n'appelle rien et ne coûte rien : pas de réserve à annoncer. */}
+        {nbVoix > 0 && <SoldeEncrier acte="partie_ia" encre={encre} style={{ marginBottom: 14 }} />}
 
-        {/* ── CTA ── */}
-        <button
-          onClick={ouvrirSeance}
-          disabled={ouverture}
-          className="btn-primaire w-full"
-          style={{ marginBottom: 10 }}
-        >
-          {tr('Ouvrir la séance', 'Open the séance')}
-        </button>
-
-        {/*
-          Le solde sous le bouton, et seulement quand des voix sont
-          convoquées : une séance « Seul » n'appelle rien et ne coûte rien,
-          y annoncer une réserve inventerait une limite.
-        */}
-        {nbVoix > 0 && (
-          <SoldeEncrier acte="partie_ia" encre={encre} accent={accent} style={{ marginBottom: 10 }} />
-        )}
-
+        <BarreAction>
+          <Action onClick={ouvrirSeance} disabled={ouverture} note={nbVoix === 0 ? tr('seul', 'alone') : tr('avec les voix', 'with the voices')}>
+            {tr('Ouvrir', 'Open')}
+          </Action>
+        </BarreAction>
       </div>
 
       <MurAbonnement
@@ -458,7 +374,6 @@ export default function Atelier() {
         plafond={refus?.plafond}
         onFermer={() => setRefus(null)}
         onEncrierRempli={() => { setRefus(null); ouvrirSeance() }}
-        accent={accent} encre={encre} bg={bg}
       />
     </PageTransition>
   )

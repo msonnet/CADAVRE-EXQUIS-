@@ -1,10 +1,21 @@
-import { Fragment, useState, useEffect } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useReve } from '../reve'
+import { corpsDuTitre } from '../lib/titre'
+import { mono, phrase } from '../lib/typo'
 import { tr } from '../i18n'
 import { destinationEntree, type Destination } from '../lib/invitation'
 
-const LINE1 = tr('Chaque fragment ignore les autres.', 'Each fragment is blind to the others.')
+const LINE1 = tr('Chaque morceau ignore les autres.', 'Each piece is blind to the others.')
+
+// La phrase en trois bandes, chacune dans sa lettre : elles arrivent chacune de
+// leur côté et se rejoignent, comme les morceaux d'une feuille pliée.
+const BODONI: CSSProperties = { fontFamily: "'Bodoni Moda', serif", fontWeight: 900, letterSpacing: '-0.045em', lineHeight: 0.88 }
+const BANDES: { texte: string; style: CSSProperties; corps: number }[] = [
+  { texte: tr('Chaque morceau', 'Each piece'), style: BODONI, corps: 92 },
+  { texte: tr('ignore', 'is blind'), style: { fontFamily: "'League Gothic', sans-serif", lineHeight: 0.9 }, corps: 124 },
+  { texte: tr('les autres.', 'to the others.'), style: { ...BODONI, fontStyle: 'italic' }, corps: 78 },
+]
 
 const reduced =
   typeof window !== 'undefined' &&
@@ -43,10 +54,8 @@ export default function SplashScreen() {
     return () => clearTimeout(t)
   }, [])
 
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const bg = c?.bg ?? '#0f0805'
-  const encre = c?.encre ?? '#e8d4b8'
+  const bg = seance?.ambiance.bg ?? '#eb5f2c'
+  const encre = seance?.ambiance.ink ?? '#0b0a08'
 
   return (
     <AnimatePresence>
@@ -67,114 +76,43 @@ export default function SplashScreen() {
           }}
           style={{
             position: 'fixed', inset: 0, zIndex: 10000,
-            background: bg,
+            background: bg, color: encre, overflow: 'hidden',
             display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center',
+            padding: 'max(18px, var(--sa-top)) 0 max(26px, var(--sa-bottom))',
             cursor: 'pointer',
           }}
         >
-          {/* Étoile — éclosion avec rebond */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0, rotate: -30 }}
-            animate={{ opacity: [0, 1, 0.88], scale: [0, 1.28, 1], rotate: [-30, 8, 0] }}
-            transition={{ delay: 0.12, duration: 0.95, ease: [0.22, 1.6, 0.36, 1] }}
-            style={{
-              fontSize: 'clamp(2.4rem, 9vw, 3.2rem)',
-              color: accent,
-              marginBottom: 32,
-              lineHeight: 1,
-              userSelect: 'none',
-            }}
-          >
-            ✦
-          </motion.div>
-
-          {/* Ligne 1 : encre qui s'imprègne lettre par lettre */}
-          <div
-            style={{
-              textAlign: 'center', padding: '0 40px',
-              fontFamily: "'Playfair Display', serif",
-              fontSize: 'clamp(1.15rem, 4.8vw, 1.6rem)',
-              lineHeight: 1.75,
-            }}
-          >
-            <span aria-label={LINE1}>
-              {reduced ? (
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.3, duration: 0.4 }}
-                  style={{ color: encre }}
-                >
-                  {LINE1}
-                </motion.span>
-              ) : (
-                // Les lettres sont groupées par mot, et le mot est insécable.
-                // Chaque lettre étant un inline-block autonome, le navigateur
-                // ne voyait plus de mots du tout et coupait où il voulait :
-                // « Chaque fragment ignore les autr / es. » sur un écran de
-                // 320 px. L'espace entre deux mots reste un nœud de texte
-                // ordinaire — c'est lui qui rend le retour à la ligne possible.
-                (() => {
-                  let n = 0
-                  const mots = LINE1.split(' ')
-                  return mots.map((mot, wi) => (
-                    <Fragment key={wi}>
-                      {wi > 0 ? ' ' : null}
-                      <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
-                        {[...mot].map(char => {
-                          const i = n++
-                          return (
-                            <motion.span
-                              key={i}
-                              aria-hidden
-                              initial={{ opacity: 0, filter: 'blur(7px)', y: 4 }}
-                              animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                              transition={{ delay: 0.3 + i * 0.018, duration: 0.35, ease: 'easeOut' }}
-                              style={{ display: 'inline-block', color: encre }}
-                            >
-                              {char}
-                            </motion.span>
-                          )
-                        })}
-                      </span>
-                    </Fragment>
-                  ))
-                })()
-              )}
-            </span>
-
-            {/* Ligne 2 : simple fade — le contraste est le message */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.15, duration: 0.45 }}
-              style={{
-                fontStyle: 'italic',
-                color: accent,
-                marginTop: 2,
-              }}
-            >
-              {tr('Ensemble, ils rêvent.', 'Together, they dream.')}
-            </motion.div>
+          <p className="sr-only">{LINE1} {tr('Ensemble, ils rêvent.', 'Together, they dream.')}</p>
+          <div aria-hidden style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+            {BANDES.map((b, i) => (
+              <motion.div
+                key={i}
+                initial={reduced ? false : { x: i % 2 ? '100%' : '-100%' }}
+                animate={{ x: 0 }}
+                transition={{ delay: 0.1 + i * 0.16, duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+                style={{ position: 'relative', flex: '1 1 0', display: 'flex', alignItems: 'center', padding: '0 var(--marge)' }}
+              >
+                <span style={{ ...b.style, fontSize: corpsDuTitre(b.texte, Math.min(b.corps, Math.round(window.innerHeight * 0.108))) }}>{b.texte}</span>
+                {i > 0 && <span className="pli" style={{ top: 0 }} />}
+              </motion.div>
+            ))}
           </div>
+          <motion.p
+            aria-hidden
+            initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ delay: 1, duration: 0.4 }}
+            style={{ ...phrase, fontSize: 24, margin: '18px var(--marge) 26px' }}
+          >
+            {tr('Ensemble, ils rêvent.', 'Together, they dream.')}
+          </motion.p>
 
-          {/* Invite discrète — ou, arrivé par un lien, la destination */}
-          <motion.div
+          {/* L'invite, ou, arrivé par un lien, la destination. */}
+          <div
             data-destination={destination?.genre}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: destination ? 0.9 : 0.75 }}
-            transition={{ delay: destination ? 0.3 : 0.7, duration: 0.4 }}
-            style={{
-              position: 'absolute',
-              bottom: 'max(48px, var(--sa-bottom))',
-              fontFamily: "'Raleway', sans-serif", fontSize: 15, fontWeight: 600,
-              letterSpacing: '0.01em',
-              color: encre,
-            }}
+            style={{ ...mono, fontSize: destination ? 25 : 19, margin: '0 var(--marge)', ...(destination ? { alignSelf: 'flex-start', background: encre, color: bg, padding: '4px 12px 7px' } : {}) }}
           >
             {destination ? libelleDestination(destination) : tr('Toucher pour entrer', 'Tap to enter')}
-          </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

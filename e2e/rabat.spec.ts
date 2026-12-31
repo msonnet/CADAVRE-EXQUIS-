@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 /**
  * Le pli à l'écriture — le papier de l'écran d'écriture, et le rabat de
- * « SCELLER ».
+ * « Plier ».
  *
  * Relevé avant : la case s'écrasait (`scaleY: 0`, `brightness(0.7)`) en
  * 400 ms puis l'écran était coupé — l'écran suivant arrivait 460 à 600 ms
@@ -12,13 +12,16 @@ import { test, expect, type Page } from '@playwright/test'
  * plusieurs n'était que du texte.
  *
  * On reprend la partie au milieu grâce au brouillon : deux cases déjà
- * scellées, l'acte III à écrire.
+ * scellées, le troisième morceau à écrire.
  */
 
 const CASES = [
   { numero: 1, fonction: 'sujet', consigne: 'c', auteur: 'humain', moi: true, texte: 'le cadavre', ts: 1 },
   { numero: 2, fonction: 'adjectif', consigne: 'c', auteur: 'humain', moi: true, texte: 'exquis', ts: 1 },
 ]
+
+/** L'appel de l'écran de passage, tel qu'il est dessiné. */
+const PASSAGE = (page: Page) => page.locator('p[aria-hidden] , div[aria-hidden] p').filter({ hasText: /^Passe le\s*téléphone à$/ })
 
 async function reprendre(page: Page, visibilite: string, joueursHumains = 1) {
   await page.addInitScript(([visibilite, joueursHumains, cases]) => {
@@ -30,13 +33,13 @@ async function reprendre(page: Page, visibilite: string, joueursHumains = 1) {
         joueursHumains, voixIA: 0, ...(joueursHumains > 1 ? { noms: ['Nadja', 'Léa'] } : {}),
       },
     }))
-    // La sonde : dès l'appui sur SCELLER (phase de capture, avant React),
+    // La sonde : dès l'appui sur « Plier » (phase de capture, avant React),
     // on relève à chaque trame l'angle de la bande, ses filtres, ce qui
     // reste sur la tranche, et l'instant où l'écran suivant arrive.
     const w = window as unknown as { __rabat: Record<string, unknown> }
     document.addEventListener('click', e => {
-      const b = (e.target as Element).closest?.('button[aria-label^="Sceller"]')
-      if (!b || w.__rabat) return
+      const b = (e.target as Element).closest?.('button')
+      if (!b || !/^Plier/.test(b.textContent ?? '') || w.__rabat) return
       const t0 = performance.now()
       const r: Record<string, unknown> = { angleMax: 0, filtres: [] as string[], restes: [] as string[], suivant: null }
       w.__rabat = r
@@ -65,7 +68,7 @@ async function reprendre(page: Page, visibilite: string, joueursHumains = 1) {
   await page.goto('/jeu')
   const seuil = page.getByLabel(/Entrer dans le jeu|Enter the game/)
   await seuil.click({ timeout: 4000 }).catch(() => {})
-  if (joueursHumains > 1) await page.getByRole('button', { name: /C'est à moi/ }).click({ timeout: 8000 })
+  if (joueursHumains > 1) await page.getByRole('button', { name: /C’est moi/ }).click({ timeout: 8000 })
   const champ = page.locator('textarea[aria-label="Ta contribution"]')
   await expect(champ).toBeVisible({ timeout: 8000 })
   await page.waitForTimeout(700)
@@ -94,11 +97,11 @@ test('la feuille s’épaissit, et l’écho est en vedette sur la lèvre du pli
   expect(decrit).toContain('jeu-echo')
 })
 
-test('SCELLER rabat la bande, et ne laisse que le dernier mot sur la tranche', async ({ page }) => {
+test('« Plier » rabat la bande, et ne laisse que le dernier mot sur la tranche', async ({ page }) => {
   const champ = await reprendre(page, 'dernier-mot')
   await champ.fill('le vin rouge')
-  await page.locator('button[aria-label^="Sceller"]').click()
-  await expect(page.getByText('Acte IV', { exact: true })).toBeVisible({ timeout: 4000 })
+  await page.getByRole('button', { name: /^Plier/ }).click()
+  await expect(page.getByText('Morceau 4 sur 5', { exact: true })).toBeVisible({ timeout: 4000 })
   const r = await sonde(page)
   expect(r.angleMax, 'la bande tourne sur sa charnière').toBeGreaterThan(45)
   expect(r.filtres, 'aucun filtre animé').toEqual([])
@@ -109,7 +112,7 @@ test('SCELLER rabat la bande, et ne laisse que le dernier mot sur la tranche', a
   expect(r.suivant).not.toBeNull()
   expect(r.suivant!).toBeLessThan(650)
 
-  // L'acte IV : trois tranches, et sur la lèvre, le mot resté sur la tranche.
+  // Le quatrième morceau : trois tranches, et sur la lèvre, le mot resté sur la tranche.
   await expect(page.locator('textarea')).toHaveValue('', { timeout: 6000 })
   await expect(page.locator('[data-feuillet="3"]')).toHaveCount(1)
   await expect(page.locator('[data-levre] [data-echo]')).toHaveText('rouge')
@@ -119,8 +122,8 @@ test('en aveugle, le pli ne laisse rien', async ({ page }) => {
   const champ = await reprendre(page, 'aveugle')
   await expect(page.locator('[data-levre]')).toHaveCount(0)
   await champ.fill('le vin rouge')
-  await page.locator('button[aria-label^="Sceller"]').click()
-  await expect(page.getByText('Acte IV', { exact: true })).toBeVisible({ timeout: 4000 })
+  await page.getByRole('button', { name: /^Plier/ }).click()
+  await expect(page.getByText('Morceau 4 sur 5', { exact: true })).toBeVisible({ timeout: 4000 })
   const r = await sonde(page)
   expect(r.angleMax).toBeGreaterThan(45)
   for (const t of r.restes) expect(t).toBe('')
@@ -132,8 +135,8 @@ test('en aveugle, le pli ne laisse rien', async ({ page }) => {
 test('en dernière case, la case entière reste', async ({ page }) => {
   const champ = await reprendre(page, 'derniere-case')
   await champ.fill('le vin rouge')
-  await page.locator('button[aria-label^="Sceller"]').click()
-  await expect(page.getByText('Acte IV', { exact: true })).toBeVisible({ timeout: 4000 })
+  await page.getByRole('button', { name: /^Plier/ }).click()
+  await expect(page.getByText('Morceau 4 sur 5', { exact: true })).toBeVisible({ timeout: 4000 })
   const r = await sonde(page)
   expect(r.restes.length).toBeGreaterThan(0)
   for (const t of r.restes) expect(t).toBe('le vin rouge')
@@ -142,9 +145,9 @@ test('en dernière case, la case entière reste', async ({ page }) => {
 test('un appui abrège le rabat : la suite vient tout de suite', async ({ page }) => {
   const champ = await reprendre(page, 'dernier-mot')
   await champ.fill('le vin rouge')
-  await page.locator('button[aria-label^="Sceller"]').click()
+  await page.getByRole('button', { name: /^Plier/ }).click()
   await page.mouse.click(20, 600)
-  await expect(page.getByText('Acte IV', { exact: true })).toBeVisible({ timeout: 4000 })
+  await expect(page.getByText('Morceau 4 sur 5', { exact: true })).toBeVisible({ timeout: 4000 })
   const r = await sonde(page)
   expect(r.suivant!).toBeLessThan(250)
 })
@@ -154,8 +157,8 @@ test.describe('sous mouvement réduit', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const champ = await reprendre(page, 'dernier-mot')
     await champ.fill('le vin rouge')
-    await page.locator('button[aria-label^="Sceller"]').click()
-    await expect(page.getByText('Acte IV', { exact: true })).toBeVisible({ timeout: 4000 })
+    await page.getByRole('button', { name: /^Plier/ }).click()
+    await expect(page.getByText('Morceau 4 sur 5', { exact: true })).toBeVisible({ timeout: 4000 })
     const r = await sonde(page)
     // L'écrasement, lui, ne lisait pas le réglage : 460 ms quand même.
     expect(r.suivant!).toBeLessThan(200)
@@ -163,16 +166,17 @@ test.describe('sous mouvement réduit', () => {
   })
 })
 
-test('à plusieurs, on se passe une feuille pliée, une tranche par case', async ({ page }) => {
+test('à plusieurs, on se passe le téléphone, et jamais un mot de ce qui est dessous', async ({ page }) => {
   const champ = await reprendre(page, 'aveugle', 2)
+  const papier = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--reve-bg').trim())
+  const avant = await papier()
   await champ.fill('le vin rouge')
-  await page.locator('button[aria-label^="Sceller"]').click()
-  await expect(page.getByText('Passe le téléphone à', { exact: true })).toBeVisible({ timeout: 4000 })
-  const feuille = page.locator('[data-feuillet-ferme="3"]')
-  await expect(feuille).toBeVisible()
-  await expect(feuille).toHaveText(/3 FRAGMENTS SOUS LE PLI/i)
-  // Et jamais un mot de ce qui est dessous.
-  await expect(feuille).not.toContainText('rouge')
+  await page.getByRole('button', { name: /^Plier/ }).click()
+  await expect(PASSAGE(page)).toBeVisible({ timeout: 4000 })
+  // Le prénom de la main suivante, en titre ; le papier a changé.
+  await expect(page.getByText('Léa', { exact: true })).toBeVisible()
+  await expect.poll(papier).not.toBe(avant)
+  await expect(page.locator('body')).not.toContainText('rouge')
 })
 
 /**
@@ -200,19 +204,19 @@ test.describe('au doigt', () => {
   // L'appui qui abrège le rabat ne doit pas traverser l'écran de passage.
   // On l'abrégeait sur `pointerdown` : l'écran changeait entre le toucher et
   // le relâcher, et le clic que le navigateur synthétise ensuite tombait sur
-  // « C'EST À MOI → », déjà sous le doigt. La main qui venait d'écrire
+  // « C’est moi », déjà sous le doigt. La main qui venait d'écrire
   // ouvrait la case de la suivante. À la souris rien de tel — la cible du
   // clic est alors l'ancêtre commun —, d'où ce test au toucher.
-  /** Deux tours à deux mains ; au second, on touche là où « C'EST À MOI »
-   *  va paraître, `apres` ms après SCELLER — ou dès que l'écran de passage
+  /** Deux tours à deux mains ; au second, on touche là où « C’est moi »
+   *  va paraître, `apres` ms après « Plier » — ou dès que l'écran de passage
    *  est monté —, le doigt posé `tenue` ms. */
   async function toucherLePassage(page: Page, apres: number | 'au-passage', tenue: number) {
     const champ = await reprendre(page, 'aveugle', 2)
     await champ.fill('le vin rouge')
-    await page.locator('button[aria-label^="Sceller"]').click()
-    const passage = page.getByText('Passe le téléphone à', { exact: true })
+    await page.getByRole('button', { name: /^Plier/ }).click()
+    const passage = PASSAGE(page)
     await expect(passage).toBeVisible({ timeout: 4000 })
-    const moi = page.getByRole('button', { name: /C'est à moi/ })
+    const moi = page.getByRole('button', { name: /C’est moi/ })
     await page.waitForTimeout(900)
     const box = (await moi.boundingBox())!
     await moi.click()
@@ -221,7 +225,7 @@ test.describe('au doigt', () => {
 
     await page.locator('textarea').fill('la cire tiède')
     const poser = await doigt(page)
-    await page.locator('button[aria-label^="Sceller"]').click()
+    await page.getByRole('button', { name: /^Plier/ }).click()
     if (apres === 'au-passage') await expect(moi).toHaveCount(1, { timeout: 4000 })
     else await page.waitForTimeout(apres)
     await poser(box.x + box.width / 2, box.y + box.height / 2, tenue)
@@ -243,7 +247,7 @@ test.describe('au doigt', () => {
   })
 
   // Le doigt posé APRÈS que l'horloge a passé la main : le rabat n'est plus
-  // là pour avaler quoi que ce soit, et « C'EST À MOI → » est déjà monté,
+  // là pour avaler quoi que ce soit, et « C’est moi » est déjà monté,
   // encore invisible (il paraît à 0,7 s). Un joueur qui tape pour abréger
   // un rabat déjà fini ouvrait la case de la suivante. Sous charge, c'est
   // aussi ce que devenait le test précédent quand son doigt arrivait tard.
@@ -254,12 +258,12 @@ test.describe('au doigt', () => {
   test('un appui abrège toujours le rabat', async ({ page }) => {
     const champ = await reprendre(page, 'dernier-mot')
     await champ.fill('le vin rouge')
-    await page.locator('button[aria-label^="Sceller"]').click()
+    await page.getByRole('button', { name: /^Plier/ }).click()
     // Ici le doigt n'a pas à rester posé : on mesure l'abrègement, pas la
     // traversée. Un toucher tenu, sous charge, arrivait après l'horloge de
     // 0,4 s (441 et 531 ms relevés) et ne mesurait plus rien.
     await page.touchscreen.tap(20, 600)
-    await expect(page.getByText('Acte IV', { exact: true })).toBeVisible({ timeout: 4000 })
+    await expect(page.getByText('Morceau 4 sur 5', { exact: true })).toBeVisible({ timeout: 4000 })
     const r = await sonde(page)
     expect(r.suivant!).toBeLessThan(250)
   })

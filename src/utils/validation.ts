@@ -307,7 +307,7 @@ function validerCaseEN(texte: string, type: TypeCase): ResultatValidation {
         return { valide: false, message: 'Are you sure? The prompt asks for an adjective.' }
       }
       if (n > 3) {
-        return { valide: false, message: 'One or two words at most for this fragment.' }
+        return { valide: false, message: 'One or two words at most for this piece.' }
       }
       return { valide: true }
     }

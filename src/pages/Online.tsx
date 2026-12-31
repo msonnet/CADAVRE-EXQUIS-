@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
-import { Decor, useReve } from '../reve'
+import { gravure } from '../reve'
+import AttenteReseau from '../components/AttenteReseau'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
 import { supabase } from '../lib/supabase'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
+import { mono, phrase } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { codeDeSalon, CLE_SALON_ATTENDU } from '../lib/invitation'
 import { destinationDuCode, estExclu } from '../lib/salonEnLigne'
@@ -44,19 +44,13 @@ async function insererRoom(row: Record<string, unknown>): Promise<{ error: unkno
 
 const MODE_LABEL: Record<string, string> = { ecrit: tr('Écrit', 'Written'), dessin: tr('Dessiné', 'Drawn') }
 const STRUCT_SHORT: Record<string, string> = {
-  'phrase-simple': '3 fragments',
-  'phrase-etoffee': '5 fragments',
+  'phrase-simple': tr('3 morceaux', '3 pieces'),
+  'phrase-etoffee': tr('5 morceaux', '5 pieces'),
   'vers-libre': tr('libre', 'free'),
 }
 
 export default function Online() {
   const navigate = useNavigate()
-  const seance = useReve()
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-
   const { user, profile, loading, signInAnonymously, signOut } = useAuth()
   const { jouer } = useSound()
 
@@ -173,7 +167,7 @@ export default function Online() {
       if (error) throw error
       navigate(`/salon/${code}`)
     } catch (err: any) {
-      setJoinError(err?.message ?? tr('Impossible de rejoindre — réessaie.', 'Could not join — try again.'))
+      setJoinError(err?.message ?? tr('Impossible de rejoindre. Réessaie.', 'Could not join. Try again.'))
     } finally {
       setJoining(false)
     }
@@ -214,7 +208,7 @@ export default function Online() {
     setJoinError(null)
     try {
       const { data: room } = await supabase.from('rooms').select('*').eq('code', code).maybeSingle()
-      if (!room) { setJoinError(tr('Salon introuvable — vérifie le code.', 'Room not found — check the code.')); setJoining(false); return }
+      if (!room) { setJoinError(tr('Salon introuvable. Vérifie le code.', 'Room not found. Check the code.')); setJoining(false); return }
       // Une main de la partie y revient par son code, même commencée : sa
       // place l'attend. Seuls les inconnus d'une partie en cours sont refusés.
       const { data: moi } = await supabase.from('room_players').select('id')
@@ -225,274 +219,156 @@ export default function Online() {
         ? tr("L'hôte t'a retiré de cette table.", 'The host removed you from this table.')
         : issue.refus === 'termine'
           ? tr('Cette partie est terminée.', 'This game is over.')
-          : tr('Cette partie a déjà commencé — seules ses mains peuvent y revenir.', 'This game has already started — only its own hands can come back.'))
+          : tr('Cette partie a déjà commencé. Seules ses mains peuvent y revenir.', 'This game has already started. Only its own hands can come back.'))
       setJoining(false)
     } catch {
-      setJoinError(tr('Impossible de rejoindre — réessaie.', 'Could not join — try again.'))
+      setJoinError(tr('Impossible de rejoindre. Réessaie.', 'Could not join. Try again.'))
       setJoining(false)
     }
   }
 
-  if (loading) {
+  if (loading) return <AttenteReseau />
+
+  const erreur = (texte: string | null) => texte && (
+    <p role="alert" style={{ ...phrase, margin: '10px 0 0' }}>{texte}</p>
+  )
+  const libres = publicRooms.filter(r => r.player_count < r.nb_joueurs).length
+
+  // ── Sans nom ── on en prend un, et l'on entre.
+  if (!user) {
     return (
-      <PageTransition className="page-carnet flex items-center justify-center min-h-dvh">
-        <span style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8 }}>{tr('Chargement…', 'Loading…')}</span>
+      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+        <form onSubmit={handleAnonymousJoin} style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+          <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
+            <span>{tr('En ligne', 'Online')}</span>
+          </EnTete>
+          <Titre max={74}>{tr('Chacun son téléphone', 'One phone each')}</Titre>
+          {salonAttendu && (
+            <p role="status" style={{ ...mono, alignSelf: 'flex-start', fontSize: 21, lineHeight: 1.15, margin: '14px 0 0', padding: '6px 12px 8px', background: 'var(--reve-ink)', color: 'var(--reve-bg)' }}>
+              {tr(`On t'attend au salon ${salonAttendu}`, `You are expected at room ${salonAttendu}`)}
+            </p>
+          )}
+          <p style={{ ...phrase, fontSize: 20, lineHeight: 1.3, margin: '16px 0 22px', maxWidth: '17em' }}>
+            {tr('Chaque main écrit sans voir les autres. Le poème s’ouvre chez tout le monde en même temps.', 'Each hand writes without seeing the others. The poem opens for everyone at once.')}
+          </p>
+          <label htmlFor="nom-de-plume" style={{ ...mono, fontSize: 21 }}>{tr('Ton nom de plume', 'Your pen name')}</label>
+          <input
+            id="nom-de-plume" type="text" value={pseudo} onChange={e => setPseudo(e.target.value)}
+            placeholder={tr('Séraphine', 'Seraphine')} aria-label={tr('Pseudonyme', 'Pen name')}
+            maxLength={30} required autoFocus className="champ-carnet"
+          />
+          {erreur(joinError2)}
+          <div aria-hidden style={{ position: 'relative', flex: '1 1 0', minHeight: 60, overflow: 'hidden', margin: '14px calc(-1 * var(--marge)) 0' }}>
+            <img src={gravure('main')} alt="" draggable={false} style={{ position: 'absolute', right: '4%', top: 0, width: 'min(300px, 70vw)', transform: 'rotate(4deg)' }} />
+          </div>
+          <BarreAction>
+            <Action type="submit" disabled={signingIn || !pseudo.trim()} note={signingIn ? tr('connexion…', 'signing in…') : tr('sous ce nom', 'under this name')}>
+              {tr('Entrer', 'Enter')}
+            </Action>
+          </BarreAction>
+        </form>
+      </PageTransition>
+    )
+  }
+
+  if (!profile) {
+    return (
+      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
+        <Titre max={74}>{tr('Il te faut un nom', 'You need a name')}</Titre>
+        <p style={{ ...phrase, fontSize: 21, lineHeight: 1.3, margin: '16px 0 0' }}>
+          {tr('Crée ton profil : la table saura qui tu es.', 'Create your profile, so the table knows who you are.')}
+        </p>
+        <div style={{ flex: 1 }} />
+        <BarreAction><Action onClick={() => navigate('/profil')} note={tr('mon profil', 'my profile')}>{tr('Créer', 'Create')}</Action></BarreAction>
       </PageTransition>
     )
   }
 
   return (
-    <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom">
-      <Decor variant="aide" />
-
-      {/* ── Header ── */}
-      <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate('/')}>
-          {user && (
-          <button
-            onClick={signOut}
-            style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            {tr('Déconnexion', 'Sign out')}
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+      <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
+          <button type="button" className="entete-retour" style={{ paddingInline: '12px 0' }} onClick={() => navigate('/profil')} aria-label={tr(`${profile.pseudo}, modifier le profil`, `${profile.pseudo}, edit profile`)}>
+            {profile.pseudo}
           </button>
-        )}
         </EnTete>
+        <Titre max={74}>{tr('Chacun son téléphone', 'One phone each')}</Titre>
 
-        <h1 className="titre-page" style={{ color: encre, marginBottom: 12 }}>
-          {user ? tr('Mode en ligne', 'Online mode') : tr('Jouer à plusieurs', 'Play together')}
-        </h1>
-
-      {/* ── NOT LOGGED IN ── */}
-      {!user && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          {salonAttendu && (
-            <p role="status" style={{ ...mono, fontSize: 15, letterSpacing: '0.01em', color: accent, marginBottom: 14 }}>
-              {tr(`On t'attend au salon ${salonAttendu}`, `You are expected at room ${salonAttendu}`)}
-            </p>
-          )}
-          <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, lineHeight: 1.65, marginBottom: 28 }}>
-            {tr("Chaque joueur sur son propre appareil. Tu composes un cadavre exquis à plusieurs, chacun ignorant ce qu'ont écrit les autres. La révélation est collective.", 'Each player on their own device. You compose an exquisite corpse together, each unaware of what the others have written. The reveal is collective.')}
-          </p>
-
-          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
-            {tr('Ton nom de plume', 'Your pen name')}
-          </div>
-
-          <form onSubmit={handleAnonymousJoin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {/* ── ENTRE AMIS ── le code qu'on t'a donné, ou une table à toi. */}
+        <form onSubmit={handleJoin} style={{ marginTop: 20 }}>
+          <label htmlFor="code-salon" style={{ ...mono, fontSize: 21 }}>{tr('On t’a donné un code ?', 'Were you given a code?')}</label>
+          <div style={{ display: 'flex', alignItems: 'stretch', gap: 0, marginTop: 6 }}>
             <input
-              type="text"
-              value={pseudo}
-              onChange={e => setPseudo(e.target.value)}
-              placeholder={tr("ex : L'Étranger, Séraphine, le Muet…", 'e.g. The Stranger, Seraphine, the Mute…')}
-              aria-label={tr('Pseudonyme', 'Pen name')}
-              maxLength={30}
-              required
-              autoFocus
-              className="champ-net"
+              id="code-salon" type="text" value={joinCode} onChange={e => setJoinCode(e.target.value)}
+              placeholder="LOUP-42" aria-label={tr('Code du salon', 'Room code')} maxLength={12}
+              autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go"
+              className="champ-net" style={{ flex: 1, minWidth: 0 }}
             />
-            {joinError2 && (
-              <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: -4 }}>{joinError2}</p>
-            )}
-            <button
-              type="submit"
-              disabled={signingIn || !pseudo.trim()}
-              className="btn-primaire btn-attente w-full"
-            >
-              {signingIn ? tr('Connexion…', 'Signing in…') : tr('Entrer dans le jeu', 'Enter the game')}
+            <button type="submit" disabled={joining || !joinCode.trim()}
+              style={{ ...mono, fontSize: 21, padding: '0 20px 2px', border: '2px solid var(--reve-ink)', background: 'var(--reve-ink)', color: 'var(--reve-bg)', cursor: 'pointer', opacity: 1 }}>
+              {joining ? tr('Un instant', 'One moment') : tr('Rejoindre', 'Join')}
             </button>
-          </form>
-        </motion.div>
-      )}
-
-      {/* ── LOGGED IN BUT NO PROFILE ── */}
-      {user && !profile && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, marginBottom: 20 }}>
-            {tr('Connecté. Crée ton profil pour continuer.', 'Signed in. Create your profile to continue.')}
-          </p>
-          <button
-            onClick={() => navigate('/profil')}
-            className="btn-primaire w-full"
-          >
-            {tr('Créer mon profil', 'Create my profile')} →
-          </button>
-        </motion.div>
-      )}
-
-      {/* ── LOGGED IN WITH PROFILE ── */}
-      {user && profile && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-          {/* Profil courant */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', borderBottom: `0.5px solid ${encre}20` }}>
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={profile.pseudo}
-                style={{ width: 48, height: 48, borderRadius: 3, objectFit: 'cover', border: `1px solid ${accent}40` }}
-              />
-            ) : (
-              <div style={{ width: 48, height: 48, borderRadius: 3, background: `${accent}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 22, color: accent }}>
-                  {profile.pseudo[0]?.toUpperCase()}
-                </span>
-              </div>
-            )}
-            <div>
-              <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 700, fontSize: 21, letterSpacing: '-0.01em', color: encre }}>{profile.pseudo}</div>
-              <button
-                onClick={() => navigate('/profil')}
-                style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-              >
-                {tr('Modifier le profil', 'Edit profile')}
-              </button>
-            </div>
           </div>
+          {erreur(joinError)}
+        </form>
 
-          {/* ── REJOINDRE EN UN CLIC ── */}
-          <div>
-            <button
-              onClick={handleQuickJoin}
-              disabled={joining}
-              className="btn-primaire w-full"
-            >
-              {joining
-                ? tr('Recherche…', 'Searching…')
-                : publicRooms.some(r => r.player_count < r.nb_joueurs)
-                  ? tr(
-                      `Rejoindre · ${publicRooms.filter(r => r.player_count < r.nb_joueurs).length} place${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''} libre${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''}`,
-                      `Join · ${publicRooms.filter(r => r.player_count < r.nb_joueurs).length} open seat${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''}`
-                    )
-                  : tr('Ouvrir une table publique', 'Open a public table')}
-            </button>
-            {joinError && (
-              <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: 8 }}>{joinError}</p>
-            )}
-            <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.55, marginTop: 8, lineHeight: 1.5 }}>
-              {publicRooms.some(r => r.player_count < r.nb_joueurs)
-                ? tr('Tu rejoins la première partie disponible.', 'You join the first available game.')
-                : tr("Aucune partie ouverte — un salon public est créé pour toi, d'autres pourront rejoindre.", 'No open game — a public room is created for you; others can join.')}
+        <button type="button" className="btn-second" onClick={handleCreate} disabled={creating} style={{ marginTop: 22, flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}
+          aria-label={tr('Créer un salon privé', 'Create a private room')}>
+          <span>{creating ? tr('Création…', 'Creating…') : tr('Créer un salon privé', 'Create a private room')}</span>
+          <span style={{ ...phrase, fontSize: 17 }}>{tr('seuls ceux qui ont le code s’y assoient', 'only those with the code can sit down')}</span>
+        </button>
+        {erreur(createError)}
+
+        {/* ── LES TABLES OUVERTES ── */}
+        <section className="double-filet sommaire" style={{ marginTop: 6 }}>
+          <h2 className="sommaire-titre">{tr('Tables ouvertes', 'Open tables')}</h2>
+          {publicRooms.length === 0 ? (
+            <p role="status" style={{ ...phrase, margin: '0 0 18px' }}>
+              {loadingRooms
+                ? <>{tr('On regarde', 'Looking')}<span className="points-attente" aria-hidden /></>
+                : tr('Aucune pour l’instant. Ouvre la tienne, d’autres s’y assoiront.', 'None for now. Open yours, others will sit down.')}
             </p>
-          </div>
-
-          {/* ── PARTIES OUVERTES (liste détaillée) ── */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <div style={{ ...rubrique, color: encre }}>
-                {tr('Parties ouvertes', 'Open games')}
-              </div>
-              {/* Indicateur de connexion temps réel */}
-              <motion.div
-                animate={liveConnected ? { opacity: [1, 0.4, 1] } : { opacity: 0.25 }}
-                transition={liveConnected ? { duration: 2, repeat: Infinity, ease: 'easeInOut' } : {}}
-                style={{
-                  width: 7, height: 7, borderRadius: '50%',
-                  background: liveConnected ? '#4caf50' : encre,
-                  flexShrink: 0,
-                }}
-                title={liveConnected ? tr('Mise à jour en direct', 'Live updates') : tr('Connexion…', 'Connecting…')}
-              />
-            </div>
-            {loadingRooms && publicRooms.length === 0 ? (
-              <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.5 }}>{tr('Recherche…', 'Searching…')}</p>
-            ) : publicRooms.length === 0 ? (
-              <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.65, lineHeight: 1.5 }}>
-                {tr("Aucune partie ouverte pour l'instant.", 'No open games at the moment.')}
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {publicRooms.map((r) => {
-                  const placesDispo = r.player_count < r.nb_joueurs
-                  return (
-                    <motion.button
-                      key={r.code}
-                      onClick={() => { jouer('clic'); navigate(`/salon/${r.code}`) }}
-                      whileTap={{ scale: 0.98 }}
-                      className="feuille"
-                      style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '14px 16px', width: '100%', opacity: placesDispo ? 1 : 0.6,
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 24, lineHeight: 1, letterSpacing: '-0.01em', color: encre, marginBottom: 3 }}>
-                          {r.code}
-                        </div>
-                        <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em' }}>
-                          {MODE_LABEL[r.mode] ?? r.mode} · {STRUCT_SHORT[r.structure_id] ?? r.structure_id}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 15, color: placesDispo ? accent : encre, fontWeight: 700 }}>
-                          {r.player_count}/{r.nb_joueurs}
-                        </div>
-                        <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.5 }}>
-                          {placesDispo ? tr('Rejoindre', 'Join') : tr('Complet', 'Full')}
-                        </div>
-                      </div>
-                    </motion.button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* ── ENTRE AMIS — un salon privé, toujours proposé ── */}
-          {(
-            <div>
-              <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
-                {tr('Entre amis', 'With friends')}
-              </div>
-              <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, marginBottom: 14, lineHeight: 1.5 }}>
-                {tr("Un salon privé : seuls ceux à qui tu envoies son code s'y assoient. Tu pourras l'ouvrir au public depuis le salon.", 'A private room: only those you send its code to can sit down. You can open it to the public from the room.')}
-              </p>
+          ) : publicRooms.map(r => {
+            const libre = r.player_count < r.nb_joueurs
+            return (
               <button
-                onClick={handleCreate}
-                disabled={creating}
-                className="btn-second"
+                key={r.code} type="button" className="sommaire-ligne" onClick={() => { jouer('clic'); navigate(`/salon/${r.code}`) }}
+                style={{ display: 'flex', width: '100%', alignItems: 'baseline', justifyContent: 'space-between', gap: 14, textAlign: 'left' }}
               >
-                {creating ? tr('Création…', 'Creating…') : tr('Créer un salon privé', 'Create a private room')}
+                <span>
+                  <span style={{ display: 'block', fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 28, lineHeight: 1, letterSpacing: '-0.03em' }}>{r.code}</span>
+                  <span style={{ ...mono, fontSize: 16 }}>{MODE_LABEL[r.mode] ?? r.mode}{r.mode !== 'dessin' && `, ${STRUCT_SHORT[r.structure_id] ?? r.structure_id}`}</span>
+                </span>
+                <span style={{ ...mono, fontSize: 21, whiteSpace: 'nowrap' }}>
+                  {libre
+                    ? `${r.player_count} ${tr('sur', 'of')} ${r.nb_joueurs}`
+                    : tr('Complet', 'Full')}
+                </span>
               </button>
-              {createError && (
-                <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: 8 }}>{createError}</p>
-              )}
-            </div>
+            )
+          })}
+          {!liveConnected && publicRooms.length > 0 && (
+            <p style={{ ...mono, fontSize: 15, margin: '8px 0 0' }}>{tr('Connexion à la liste…', 'Connecting to the list…')}</p>
           )}
+        </section>
 
-          {/* ── REJOINDRE PAR CODE ── */}
-          <div>
-            <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
-              {tr('Rejoindre par code', 'Join by code')}
-            </div>
-            <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <input
-                type="text"
-                value={joinCode}
-                onChange={e => setJoinCode(e.target.value)}
-                placeholder="LOUP-42"
-                aria-label={tr('Code du salon', 'Room code')}
-                maxLength={12}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="go"
-                className="champ-net"
-              />
-              {joinError && (
-                <p style={{ ...mono, fontSize: 15, color: '#b22c20' }}>{joinError}</p>
-              )}
-              <button
-                type="submit"
-                disabled={joining || !joinCode.trim()}
-                className="btn-second"
-              >
-                {joining ? tr('Recherche…', 'Searching…') : tr('Rejoindre', 'Join')}
-              </button>
-            </form>
+        <div style={{ marginTop: 'auto' }}>
+          <div className="gestes">
+            <button type="button" className="geste" onClick={signOut}>{tr('Déconnexion', 'Sign out')}</button>
           </div>
-
-        </motion.div>
-      )}
+        </div>
+        <BarreAction>
+          <Action
+            onClick={handleQuickJoin} disabled={joining}
+            note={joining ? tr('recherche…', 'searching…') : libres
+              ? tr(`${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}`, `${libres} open seat${libres > 1 ? 's' : ''}`)
+              : tr('une table publique', 'a public table')}
+          >
+            {libres ? tr('S’asseoir', 'Sit down') : tr('Ouvrir', 'Open')}
+          </Action>
+        </BarreAction>
+      </div>
     </PageTransition>
   )
 }

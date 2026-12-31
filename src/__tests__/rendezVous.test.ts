@@ -255,7 +255,8 @@ describe('les textes', () => {
     expect(page).not.toMatch(/Il se referme à minuit/)
     expect(page).not.toMatch(/avant minuit/)
     expect(page).toMatch(/M’écrire quand il sera achevé/)
-    expect(page).toMatch(/En attendant — un cadavre écrit/i)
+    expect(page).toMatch(/En attendant/)
+    expect(page).toMatch(/un cadavre écrit/)
   })
   it('le texte du rappel passe par tr()', () => {
     const notif = readFileSync(join(__dirname, '..', 'utils', 'notifications.ts'), 'utf8')

@@ -17,16 +17,14 @@ test.describe('Accueil', () => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
-    // The large "Exquis" typographic title should be visible. The word
-    // carries no full stop: at 106px the Bodoni period reads as a red disc.
-    await expect(page.locator('text=Exquis')).toBeVisible({ timeout: 5000 })
+    // Le titre de couverture, coupé en syllabes à l'œil, d'un tenant à l'oreille.
+    await expect(page.getByRole('heading', { level: 1, name: 'Cadavre Exquis' })).toBeVisible({ timeout: 5000 })
 
-    // Primary CTAs
-    await expect(page.locator('button', { hasText: 'Cadavre Écrit' })).toBeVisible()
-    await expect(page.locator('button', { hasText: 'Cadavre Dessiné' })).toBeVisible()
-
-    // Secondary CTA
-    await expect(page.locator('button', { hasText: 'Mode en ligne' })).toBeVisible()
+    // L'action, puis les trois autres modes.
+    await expect(page.getByRole('button', { name: /^Écrire un cadavre exquis/ })).toBeVisible()
+    for (const nom of ['Dessiner', 'En ligne', "L'Atelier"]) {
+      await expect(page.getByRole('button', { name: nom, exact: true })).toBeVisible()
+    }
   })
 
   test('footer navigation links are all present', async ({ page }) => {
@@ -42,7 +40,7 @@ test.describe('Accueil', () => {
     await expect(page.locator('button', { hasText: 'Réglages' })).toBeVisible()
   })
 
-  test('clicking Cadavre Écrit navigates to /config', async ({ page }) => {
+  test('« Écrire » mène aux préparatifs', async ({ page }) => {
     await skipOnboarding(page)
     await page.route(versSupabase, route => route.fulfill({ status: 200, body: '[]' }))
 
@@ -50,52 +48,45 @@ test.describe('Accueil', () => {
     await page.waitForLoadState('networkidle')
 
     // dispatchEvent fires directly on the element regardless of overlays
-    await page.locator('button', { hasText: 'Cadavre Écrit' }).dispatchEvent('click')
+    await page.getByRole('button', { name: /^Écrire un cadavre exquis/ }).dispatchEvent('click')
     await expect(page).toHaveURL(/\/config$/, { timeout: 5000 })
   })
 
-  // Les quatre modes de jeu sont une seule famille de boutons. Relevé avant :
-  // « Mode en ligne » et « L'Atelier » étaient des cadres vides, d'un autre
-  // corps (17 et 15 px) et d'un autre espacement que les deux cadavres — on
-  // lisait deux boutons de jeu suivis de deux liens d'une autre application.
-  test('les quatre modes de jeu sont quatre pavés de la même famille', async ({ page }) => {
+  // Une seule action en aplat, « Écrire » ; le reste se lit, sans boutons
+  // (« L'affiche », 31 décembre 2026). Avant : quatre pavés pleins, tous
+  // également importants, et donc aucun.
+  test('une seule action en aplat : l’encre, et des lettres couleur du papier', async ({ page }) => {
     await skipOnboarding(page)
     await page.route(versSupabase, route => route.fulfill({ status: 200, body: '[]' }))
     await page.goto('/')
     await page.waitForLoadState('networkidle')
-    const styles = await page.evaluate(() => {
-      const noms = [/Cadavre Écrit/, /Cadavre Dessiné/, /Mode en ligne/, /Atelier/]
-      const boutons = [...document.querySelectorAll('button')]
-      return noms.map(n => {
-        const b = boutons.find(x => n.test(x.textContent || ''))!
-        const cs = getComputedStyle(b)
-        return { texte: b.textContent, corps: cs.fontSize, espacement: cs.letterSpacing, graisse: cs.fontWeight,
-          casse: cs.textTransform, rayon: cs.borderTopLeftRadius, bordure: cs.borderTopStyle, fond: cs.backgroundColor, largeur: b.offsetWidth }  // la largeur de mise en page : le pied se déplie en 3D à l'ouverture, la boîte projetée change
-      })
+    const { aplats, papier, encre, ronds } = await page.evaluate(() => {
+      const boutons = [...document.querySelectorAll<HTMLElement>('.page-carnet button')]
+      const racine = getComputedStyle(document.documentElement)
+      const rgb = (hex: string) => { const n = parseInt(hex.trim().slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` }
+      return {
+        papier: rgb(racine.getPropertyValue('--reve-bg')), encre: rgb(racine.getPropertyValue('--reve-ink')),
+        aplats: boutons.map(b => ({ b, cs: getComputedStyle(b) })).filter(x => !/rgba\(0, 0, 0, 0\)/.test(x.cs.backgroundColor))
+          .map(x => ({ texte: x.b.textContent ?? '', fond: x.cs.backgroundColor, lettres: x.cs.color })),
+        ronds: boutons.filter(b => parseFloat(getComputedStyle(b).borderTopLeftRadius) > 0).length,
+      }
     })
-    const typo = (x: typeof styles[number]) => [x.corps, x.espacement, x.graisse, x.casse, x.rayon, x.largeur].join(' ')
-    for (const st of styles) {
-      expect(typo(st), st.texte ?? '').toBe(typo(styles[0]))
-      // Plein, sans cadre : plus de bouton « vide ».
-      expect(st.bordure, st.texte ?? '').toBe('none')
-      expect(st.fond, st.texte ?? '').not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
-    }
-    // Quatre couleurs pour quatre modes, et plus d'étoiles qui mettaient l'Atelier à part.
-    expect(new Set(styles.map(st => st.fond)).size).toBe(4)
-    expect(styles[3].texte).not.toContain('✧')
+    expect(aplats).toHaveLength(1)
+    expect(aplats[0].texte).toMatch(/^Écrire/)
+    expect(aplats[0].fond).toBe(encre)
+    expect(aplats[0].lettres).toBe(papier)
+    expect(ronds, 'aucun coin arrondi').toBe(0)
   })
 
-  test('Mode en ligne et L’Atelier mènent à leur mode', async ({ page }) => {
+  test('« Dessiner », « En ligne » et « L’Atelier » mènent à leur mode', async ({ page }) => {
     await skipOnboarding(page)
     await page.route(versSupabase, route => route.fulfill({ status: 200, body: '[]' }))
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-    await page.locator('button', { hasText: 'Mode en ligne' }).dispatchEvent('click')
-    await expect(page).toHaveURL(/\/online$/, { timeout: 5000 })
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-    await page.locator('button', { hasText: "L'Atelier" }).dispatchEvent('click')
-    await expect(page).toHaveURL(/\/atelier$/, { timeout: 5000 })
+    for (const [nom, url] of [['Dessiner', /\/config-dessin$/], ['En ligne', /\/online$/], ["L'Atelier", /\/atelier$/]] as const) {
+      await page.goto('/')
+      await page.waitForLoadState('networkidle')
+      await page.getByRole('button', { name: nom, exact: true }).dispatchEvent('click')
+      await expect(page).toHaveURL(url, { timeout: 5000 })
+    }
   })
 
   test('le poème du jour est accessible depuis la galerie', async ({ page }) => {
@@ -105,31 +96,27 @@ test.describe('Accueil', () => {
     await page.goto('/galerie')
     await page.waitForLoadState('networkidle')
 
-    await page.locator('button', { hasText: 'POÈME DU JOUR' }).dispatchEvent('click')
+    await page.locator('button', { hasText: 'Poème du jour' }).dispatchEvent('click')
     await expect(page).toHaveURL(/\/poeme-du-jour$/, { timeout: 5000 })
   })
 
-  test('retirer button is present and shows color label', async ({ page }) => {
+  test('le numéro de l’affiche en tire une autre', async ({ page }) => {
     await skipOnboarding(page)
     await page.route(versSupabase, route => route.fulfill({ status: 200, body: '[]' }))
 
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.locator('button[title="Re-tirer un rêve"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Tirer une nouvelle ambiance' })).toBeVisible()
   })
 
-  // Le rang bas a moins de 44 px de dessin, le rang haut aussi à 320 points :
-  // la zone d'appui globale (`index.css`, centrée, au moins 44 px) déborde
-  // dans l'écart de chaque côté. Mesurer la TAILLE des zones ne dit pas
-  // qui reçoit l'appui quand elles se touchent. Deux mesures : les zones
-  // des deux rangs ne se chevauchent pas — à un écart de 6 px, celle du rang
-  // bas mordait d'un tiers de pixel sur celle du rang haut, à 320 points —,
-  // et `elementFromPoint` confirme que l'intérieur de chaque zone mène à son
-  // pavé (au demi-pixel près : sur les bords, l'arrondi du moteur décide).
-  for (const largeur of [320, 360, 390]) {
-    test(`chaque point de la zone d'un pavé mène à ce pavé (${largeur} points)`, async ({ page }) => {
-      await page.setViewportSize({ width: largeur, height: largeur === 320 ? 568 : 844 })
+  // La couverture tient sur l'écran sans défiler, et chaque mot se touche :
+  // la zone d'appui globale (`index.css`, au moins 44 px) déborde dans
+  // l'écart entre deux rangs. Mesurer la TAILLE des zones ne dit pas qui
+  // reçoit l'appui quand elles se touchent : `elementFromPoint` le dit.
+  for (const [largeur, hauteur] of [[320, 568], [360, 740], [390, 844]]) {
+    test(`tout tient sans défiler, et chaque mot reçoit son appui (${largeur} points)`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur })
       await skipOnboarding(page)
       await page.route(versSupabase, route => route.fulfill({ status: 200, body: '[]' }))
       await page.goto('/')
@@ -138,35 +125,22 @@ test.describe('Accueil', () => {
       const rideau = page.getByLabel(/Entrer dans le jeu|Enter the game/)
       await rideau.click({ timeout: 4000 }).catch(() => {})
       await rideau.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
-      // Le pied se déplie en 3D (0,9 s + 1,1 s), sur une courbe qui finit
-      // lentement : on mesure une fois le pli posé à plat, quand plus aucun
-      // ancêtre ne porte de rotation.
-      await expect.poll(() => page.evaluate(() => {
-        let e: HTMLElement | null = [...document.querySelectorAll('button')].find(x => /Atelier/.test(x.textContent || ''))!
-        for (; e; e = e.parentElement) if (/rotateX/.test(e.style.transform)) return false
-        return true
-      }), { timeout: 8000 }).toBe(true)
-      const { zones, fautes } = await page.evaluate(() => {
-        const noms = [/Cadavre Écrit/, /Cadavre Dessiné/, /Mode en ligne/, /Atelier/]
-        const boutons = noms.map(n => [...document.querySelectorAll('button')].find(x => n.test(x.textContent || ''))!)
-        const zones: [number, number][] = []
+      await page.waitForTimeout(400)
+      const { fautes, debord, large } = await page.evaluate(() => {
         const fautes: string[] = []
-        for (const b of boutons) {
+        for (const b of document.querySelectorAll('.page-carnet button')) {
           const r = b.getBoundingClientRect()
-          const x = r.left + r.width / 2, c = r.top + r.height / 2
-          const demi = Math.max(r.height, 44) / 2
-          zones.push([c - demi, c + demi])
-          for (let y = c - demi + 0.5; y <= c + demi - 0.5; y += 0.25) {
-            const t = document.elementFromPoint(x, y)?.closest('button')
-            if (t !== b) { fautes.push(`${b.textContent} à y=${y.toFixed(2)} → ${t?.textContent ?? 'rien'}`); break }
+          for (const [px, py] of [[0.5, 0.5], [0.04, 0.5], [0.96, 0.5], [0.5, 0.08], [0.5, 0.92]]) {
+            const t = document.elementFromPoint(r.left + r.width * px, r.top + r.height * py)?.closest('button')
+            if (t !== b) fautes.push(`${b.textContent} à ${px},${py} : ${t?.textContent ?? 'rien'}`)
           }
         }
-        return { zones, fautes }
+        const d = document.scrollingElement!
+        return { fautes, debord: d.scrollHeight - d.clientHeight, large: d.scrollWidth - d.clientWidth }
       })
       expect(fautes).toEqual([])
-      // Rang haut (0, 1) au-dessus du rang bas (2, 3) : au moins un pixel entre leurs zones.
-      expect(zones[2][0] - zones[0][1]).toBeGreaterThanOrEqual(1)
-      expect(zones[3][0] - zones[1][1]).toBeGreaterThanOrEqual(1)
+      expect(debord, 'la couverture tient en un écran').toBeLessThanOrEqual(0)
+      expect(large, 'rien ne dépasse à droite').toBeLessThanOrEqual(0)
     })
   }
 })

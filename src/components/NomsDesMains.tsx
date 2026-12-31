@@ -1,43 +1,34 @@
-import { mono } from '../lib/typo'
+import { mono, phrase } from '../lib/typo'
 import { tr } from '../i18n'
 import { NOM_MAX } from '../lib/table'
 
-function toRomain(n: number): string {
-  return ['I', 'II', 'III', 'IV', 'V', 'VI'][n - 1] ?? String(n)
-}
-
 /**
- * Les prénoms des mains, sous les sièges des préparatifs.
+ * Les prénoms des mains, sous les mains des préparatifs.
  *
- * Une ligne par siège humain, dans l'ordre où les mains jouent. Facultatifs :
- * une ligne laissée vide garde son numéro, que le champ montre en attente —
- * c'est le défaut, et il reste sobre.
+ * Une ligne par main, dans l'ordre où elles jouent. Facultatifs : une ligne
+ * laissée vide garde son numéro, que le champ montre en attente.
  *
- * Les deux préparatifs à plusieurs mains — le cadavre écrit et le dessiné —
- * l'emploient : recopié deux fois, le champ dériverait, comme l'avaient fait
- * les trois boutons de partage.
+ * Les deux préparatifs à plusieurs — le cadavre écrit et le dessiné —
+ * l'emploient : recopié deux fois, le champ dériverait.
  */
-export default function NomsDesMains({ sieges, noms, onNom, encre, accent }: {
+export default function NomsDesMains({ sieges, noms, onNom }: {
   /** Les indices des sièges humains, de gauche à droite. */
   sieges: number[]
   /** Un prénom par siège (et non par main). */
   noms: string[]
   onNom: (siege: number, valeur: string) => void
-  encre: string
-  accent: string
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 14 }}>
-      <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6, letterSpacing: '0.01em', marginBottom: 2 }}>
-        {tr('Leurs noms · facultatifs', 'Their names · optional')}
+    <div style={{ marginTop: 12 }}>
+      <div style={{ ...phrase, marginBottom: 2 }}>
+        {tr('Leurs noms, s’ils en veulent un', 'Their names, if they want one')}
       </div>
       {sieges.map((siege, k) => (
-        <div key={siege} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span aria-hidden style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6, minWidth: 64 }}>
-            {tr('Main', 'Hand')} {toRomain(k + 1)}
-          </span>
+        <div key={siege} style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+          <span aria-hidden style={{ ...mono, fontSize: 20, minWidth: 18 }}>{k + 1}</span>
           <input
             type="text"
+            className="champ-net"
             value={noms[siege] ?? ''}
             onChange={e => onNom(siege, e.target.value.slice(0, NOM_MAX))}
             placeholder={`${tr('Joueur', 'Player')} ${k + 1}`}
@@ -50,15 +41,7 @@ export default function NomsDesMains({ sieges, noms, onNom, encre, accent }: {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="next"
-            style={{
-              flex: 1, minWidth: 0, minHeight: 44,
-              // 18 px : sous 16, iOS zoome à la mise au point.
-              fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 18,
-              color: encre, background: 'transparent',
-              border: 'none', borderBottom: `0.5px solid ${encre}40`,
-              padding: '6px 2px', borderRadius: 0,
-              outline: 'none', caretColor: accent,
-            }}
+            style={{ flex: 1, minWidth: 0, minHeight: 44 }}
           />
         </div>
       ))}

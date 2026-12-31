@@ -1,9 +1,4 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
-import PageTransition from '../components/PageTransition'
-import { useReve } from '../reve'
-import { EnTete } from '../components/Interface'
-import { mono, rubrique } from '../lib/typo'
+import TexteLegal from '../components/TexteLegal'
 import { tr, langueActuelle } from '../i18n'
 
 const SECTIONS_FR = [
@@ -187,49 +182,12 @@ Deleting your account erases the record of your subscription on our side, but do
 ]
 
 export default function Privacy() {
-  const navigate = useNavigate()
-  const seance = useReve()
-  const c = seance?.colorSchema
-  const accent = c?.hex ?? '#b22c20'
-  const encre = c?.encre ?? '#0f0805'
-  const serif: React.CSSProperties = { fontFamily: "'Playfair Display', serif" }
-  const sections = langueActuelle() === 'en' ? SECTIONS_EN : SECTIONS_FR
-
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
-      <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
-
-        {/* Header */}
-        <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate(-1)} />
-
-        <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
-          {tr('Politique de confidentialité', 'Privacy policy')}
-        </div>
-
-        <h1 style={{ ...serif, fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, fontWeight: 700, marginBottom: 4, lineHeight: 1.2 }}>
-          {tr('Vos données, clairement.', 'Your data, plainly.')}
-        </h1>
-        <p style={{ ...mono, fontSize: 15, color: `${encre}66`, marginBottom: 28 }}>
-          {tr('Dernière mise à jour : 4 juin 2026', 'Last updated: 4 June 2026')}
-        </p>
-
-        {sections.map(({ titre, texte }) => (
-          <div key={titre} style={{ marginBottom: 24 }}>
-            <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
-              {titre}
-            </div>
-            <div style={{ ...serif, fontSize: 16, color: encre, opacity: 0.85, lineHeight: 1.7, whiteSpace: 'pre-line' }}>
-              {texte}
-            </div>
-          </div>
-        ))}
-
-        <div style={{ marginTop: 8, marginBottom: 32, paddingTop: 20, borderTop: `0.5px solid ${encre}15` }}>
-          <div style={{ ...mono, fontSize: 15, color: `${encre}55` }}>
-            {tr('Cadavre Exquis · politique de confidentialité · 2026', 'Cadavre Exquis · privacy policy · 2026')}
-          </div>
-        </div>
-      </div>
-    </PageTransition>
+    <TexteLegal
+      titre={tr('Politique de confidentialité', 'Privacy policy')}
+      chapeau={tr('Vos données, clairement.', 'Your data, plainly.')}
+      date={tr('Dernière mise à jour : 4 juin 2026', 'Last updated: 4 June 2026')}
+      sections={langueActuelle() === 'en' ? SECTIONS_EN : SECTIONS_FR}
+    />
   )
 }

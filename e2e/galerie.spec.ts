@@ -75,7 +75,7 @@ async function bouchonner(page: Page, galerie: (url: string, methode: string) =>
 }
 
 test.describe('le sommaire', () => {
-  test('un poème entier, ses coutures, et des signes plutôt que des emoji', async ({ page }) => {
+  test('un poème entier, ses coutures, et des mots plutôt que des emoji', async ({ page }) => {
     test.setTimeout(60_000)
     await bouchonner(page, () => [VERNIS])
     await page.goto('/galerie')
@@ -104,8 +104,7 @@ test.describe('le sommaire', () => {
     // Aucun emoji imprimé ; les lectures en mots.
     const texte = await page.evaluate(() => document.body.innerText)
     expect(texte).not.toMatch(/\p{Emoji_Presentation}|[\u{10000}-\u{10FFFF}]/u)
-    expect(texte).toMatch(/LECTURES/i)
-    expect(texte).toMatch(/☾/)
+    expect(texte).toMatch(/15 lectures, onirique 1, troublant 1/)
   })
 
   // La zone d'appui du nom, centrée sur une ligne posée à 4 px sous le
@@ -119,6 +118,7 @@ test.describe('le sommaire', () => {
     const liste = page.locator('section[aria-label="Publications"]')
     await expect(liste.locator('article')).toHaveCount(3, { timeout: 5000 })
     const touches = await liste.evaluate(sec => [...sec.querySelectorAll('article button[aria-expanded]')].map(b => {
+      b.scrollIntoView({ block: 'center' })
       const r = b.getBoundingClientRect()
       return [2, 5, 8, 12].map(d => {
         const el = document.elementFromPoint(r.left + 30, r.bottom - d)
@@ -201,7 +201,7 @@ test.describe('le sommaire', () => {
     await franchir(page)
     await expect(page.getByText('un drap glisse le long du couloir')).toBeVisible()
     await page.getByRole('button', { name: /SOURCES/i }).click()
-    await expect(page.getByText(/^Mireille · 29 septembre 2026 · un drap glisse le long du couloir$/)).toBeVisible()
+    await expect(page.getByText(/^Mireille, 29 septembre 2026, un drap glisse le long du couloir$/)).toBeVisible()
   })
 
   test('« Anonyme » n’a pas de page', async ({ page }) => {
