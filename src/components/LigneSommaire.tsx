@@ -6,8 +6,8 @@ export default function LigneSommaire({ titre, meta }: { titre: string; meta: st
   return (
     <>
       <span style={{
-        fontFamily: "'Bodoni Texte', serif", fontWeight: 700, fontSize: 21, lineHeight: 1.12, letterSpacing: '-0.01em',
-        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '0.14em',
+        fontFamily: "'Bodoni Texte', serif", fontWeight: 700, fontSize: 21, lineHeight: 1.2, letterSpacing: '-0.01em',
+        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '0.09em',
       }}>
         {titre}
       </span>

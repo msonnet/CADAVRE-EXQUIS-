@@ -115,8 +115,8 @@ function Signature({ item, echos, sansLien }: { item: Publication; echos: string
   )
 }
 
-const teteStyle: React.CSSProperties = { fontFamily: "'Bodoni Texte', serif", fontWeight: 700, fontSize: 21, lineHeight: 1.14, letterSpacing: '-0.01em' }
-const deuxLignes = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '0.14em', marginBottom: '-0.14em' } as React.CSSProperties
+const teteStyle: React.CSSProperties = { fontFamily: "'Bodoni Texte', serif", fontWeight: 700, fontSize: 21, lineHeight: 1.2, letterSpacing: '-0.01em' }
+const deuxLignes = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', paddingBottom: '0.09em', marginBottom: '-0.09em' } as React.CSSProperties
 
 const mouvementReduit = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
