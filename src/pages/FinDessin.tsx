@@ -8,7 +8,8 @@ import { sauvegarderDessin, chargerBandesDessin } from '../db'
 import { usePartage } from '../hooks/usePartage'
 import { vibrer } from '../utils/haptics'
 import type { BandeDessin, DessinCadavre } from '../types'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { nomsDesBandes } from '../lib/table'
 import { partieNue } from '../lib/corps'
@@ -91,7 +92,7 @@ export default function FinDessin() {
   const [texteVision, setTexteVision] = useState<string>('')
   const [pleinEcran, setPleinEcran] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(false)
-  const partage = usePartage({ libelleTravail: tr('✦ COMPOSITION…', '✦ COMPOSING…') })
+  const partage = usePartage({ libelleTravail: tr('✦ Composition…', '✦ Composing…') })
   const [nbBandes, setNbBandes] = useState(0)
   const [erreurVision, setErreurVision] = useState(false)
   const [refus, setRefus] = useState<Refus | null>(null)
@@ -111,7 +112,7 @@ export default function FinDessin() {
   const encre = c?.encre ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   useEffect(() => {
     let cancelled = false
@@ -138,7 +139,7 @@ export default function FinDessin() {
           nom: noms[i] ?? `${tr('joueur', 'player')} ${b.joueurNumero}`,
         })))
       }
-      setEtiquettes(parties.map((p, i) => (noms?.[i] ? `${p} — ${noms[i]!.toUpperCase()}` : p)))
+      setEtiquettes(parties.map((p, i) => (noms?.[i] ? `${p} — ${noms[i]!}` : p)))
 
       setPhase('assemblage')
       const { url: img, coutures: c } = await assemblerDessin(bandes)
@@ -239,7 +240,7 @@ export default function FinDessin() {
             coutures={coutures}
             nbBandes={nbBandes}
             mains={etiquettes}
-            pied={`${tr('CADAVRE DESSINÉ', 'DRAWN CADAVRE')} · ${libelleMains(nbMains || nbBandes)} · ${new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()}`}
+            pied={`${tr('Cadavre dessiné', 'Drawn cadavre')} · ${libelleMains(nbMains || nbBandes)} · ${new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' })}`}
             accent={accent}
             encre={encre}
             bg={bg}
@@ -252,24 +253,11 @@ export default function FinDessin() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('ACCUEIL', 'HOME')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— RÉVÉLATION —', '— THE REVEAL —')}
-        </div>
 
         {/* ── TITRE ── */}
-        <h1 className="font-fraunces font-black leading-tight" style={{ fontSize: 'clamp(1.7rem, 7vw, 2.4rem)', color: encre, marginBottom: 20 }}>
+        <h1 className="titre-page"style={{ color: encre, marginBottom: 20 }}>
           {tr('Le cadavre', 'The cadavre,')} <span style={{ color: accent }}>{tr('dessiné', 'drawn')}</span>
         </h1>
 
@@ -287,8 +275,8 @@ export default function FinDessin() {
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, flex: 1, justifyContent: 'center', textAlign: 'center' }}
           >
             <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
-              <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em', marginBottom: 20, opacity: 0.8 }}>
-                — {nbBandes} {tr(nbBandes > 1 ? 'BANDES' : 'BANDE', nbBandes > 1 ? 'BANDS' : 'BAND')} —
+              <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em', marginBottom: 20, opacity: 0.8 }}>
+                {nbBandes} {tr(nbBandes > 1 ? 'bandes' : 'bande', nbBandes > 1 ? 'bands' : 'band')}
               </div>
               <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(1.5rem, 7vw, 2.2rem)', color: encre, lineHeight: 1.3 }}>
                 {tr('Le cadavre', 'The cadavre')}
@@ -340,9 +328,9 @@ export default function FinDessin() {
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
                   <button
                     onClick={() => setPleinEcran(true)}
-                    style={{ ...mono, fontSize: 13, color: `${encre}50`, background: 'none', border: 'none', cursor: 'pointer' }}
+                    style={{ ...mono, fontSize: 15, color: `${encre}50`, background: 'none', border: 'none', cursor: 'pointer' }}
                   >
-                    ↗ {tr('AGRANDIR', 'ENLARGE')}
+                    ↗ {tr('Agrandir', 'Enlarge')}
                   </button>
                 </div>
                 {/* Les mains, bande par bande, au registre des coutures du
@@ -353,7 +341,7 @@ export default function FinDessin() {
                 {mainsBandes && (
                   <ol aria-label={tr('Les mains, bande par bande', 'The hands, band by band')} style={{ listStyle: 'none', padding: 0, margin: '6px 0 0' }}>
                     {mainsBandes.map((m, i) => (
-                      <li key={i} style={{ ...mono, fontSize: 11, color: accent, opacity: 0.75, lineHeight: 1.7 }}>
+                      <li key={i} style={{ ...mono, fontSize: 13, color: accent, opacity: 0.75, lineHeight: 1.7 }}>
                         {m.partie}
                         <span style={{ color: encre, opacity: 0.45, margin: '0 6px' }}>—</span>
                         <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 14, letterSpacing: 0, color: encre }}>{m.nom}</span>
@@ -369,8 +357,8 @@ export default function FinDessin() {
             {/* Texte Vision */}
             {texteVision ? (
               <div>
-                <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-                  {tr('— LECTURE SURRÉALISTE —', '— SURREALIST READING —')}
+                <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+                  {tr('Lecture surréaliste', 'Surrealist reading')}
                 </div>
                 <div style={{
                   fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.7,
@@ -389,19 +377,19 @@ export default function FinDessin() {
                   onClick={reessayerVision}
                   style={{
                     alignSelf: 'flex-start',
-                    ...mono, fontSize: 13,
+                    ...mono, fontSize: 15,
                     background: 'transparent', color: accent,
                     border: `0.5px solid ${accent}50`,
                     borderRadius: 3,
                     padding: '7px 14px', cursor: 'pointer',
                   }}
                 >
-                  ↺ {tr('RÉESSAYER', 'RETRY')}
+                  ↺ {tr('Réessayer', 'Retry')}
                 </button>
               </div>
             ) : lectureEnCours ? (
-              <div style={{ ...mono, fontSize: 12, letterSpacing: '0.22em', color: encre, opacity: 0.6 }}>
-                {tr('— LA LECTURE SE FAIT —', '— THE READING IS UNDER WAY —')}
+              <div style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6 }}>
+                {tr('La lecture se fait', 'The reading is under way')}
               </div>
             ) : (
               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75 }}>
@@ -428,7 +416,7 @@ export default function FinDessin() {
                   transition: 'all 0.2s',
                 }}
               >
-                {sauvegarde ? tr('✓ SAUVEGARDÉ', '✓ SAVED') : tr('↓ SAUVEGARDER', '↓ SAVE')}
+                {sauvegarde ? tr('✓ Sauvegardé', '✓ Saved') : tr('↓ Sauvegarder', '↓ Save')}
               </button>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
@@ -436,7 +424,7 @@ export default function FinDessin() {
                   disabled={partage.enCours}
                   style={{
                     flex: 1,
-                    ...mono, fontSize: 13,
+                    ...mono, fontSize: 15,
                     background: 'transparent',
                     color: partage.actif ? accent : `${encre}70`,
                     border: `0.5px solid ${partage.actif ? accent : `${encre}25`}`,
@@ -445,13 +433,13 @@ export default function FinDessin() {
                     cursor: partage.enCours ? 'default' : 'pointer',
                   }}
                 >
-                  {partage.libelle(tr('↗ PARTAGER', '↗ SHARE'))}
+                  {partage.libelle(tr('↗ Partager', '↗ Share'))}
                 </button>
                 <button
                   onClick={() => navigate('/')}
                   style={{
                     flex: 1,
-                    ...mono, fontSize: 13,
+                    ...mono, fontSize: 15,
                     background: 'transparent',
                     color: `${encre}70`,
                     border: `0.5px solid ${encre}25`,
@@ -460,7 +448,7 @@ export default function FinDessin() {
                     cursor: 'pointer',
                   }}
                 >
-                  ← {tr('ACCUEIL', 'HOME')}
+                  ← {tr('Accueil', 'Home')}
                 </button>
               </div>
             </div>
@@ -504,11 +492,11 @@ export default function FinDessin() {
                 background: 'none', border: `0.5px solid rgba(232,212,184,0.4)`,
                 borderRadius: 3,
                 color: '#e8d4b8',
-                ...mono, fontSize: 13, padding: '8px 12px',
+                ...mono, fontSize: 15, padding: '8px 12px',
                 cursor: 'pointer',
               }}
             >
-              ✕ {tr('FERMER', 'CLOSE')}
+              ✕ {tr('Fermer', 'Close')}
             </button>
           </motion.div>
         )}

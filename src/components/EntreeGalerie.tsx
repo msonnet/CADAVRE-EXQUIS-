@@ -60,7 +60,7 @@ interface Commun {
 }
 
 function NomAuteur({ item, encre, sansLien }: { item: Publication; encre: string; sansLien?: boolean }) {
-  const nom = item.author_pseudo.toUpperCase()
+  const nom = item.author_pseudo
   // Les anonymes n'ont pas de page : `/u/Anonyme` rassemblait sous un même
   // nom tous ceux qui avaient publié sans compte.
   if (sansLien || estAnonyme(item.author_pseudo)) return <>{nom}</>
@@ -94,7 +94,7 @@ export function RangeeReactions({ item, reactions, mine, onReagir, accent, encre
             aria-label={`${r.libelle()}${n > 0 ? ` — ${n}` : ''}`}
             data-reaction={r.cle}
             style={{
-              ...mono, fontSize: 11, letterSpacing: '0.14em',
+              ...mono, fontSize: 13, letterSpacing: '0.01em',
               display: 'inline-flex', alignItems: 'baseline', gap: 6,
               padding: '7px 10px', lineHeight: 1.2,
               background: 'transparent', cursor: 'pointer',
@@ -104,7 +104,7 @@ export function RangeeReactions({ item, reactions, mine, onReagir, accent, encre
             }}
           >
             <span aria-hidden style={{ fontSize: 14, letterSpacing: 0 }}>{r.signe}</span>
-            <span>{r.libelle().toUpperCase()}</span>
+            <span>{r.libelle()}</span>
             {n > 0 && <span aria-hidden>{n}</span>}
           </button>
         )
@@ -127,8 +127,8 @@ export function CouturesPubliees({ item, accent, encre, id }: { item: Publicatio
           || (unVers ? `${tr('vers', 'line')} ${i + 1}` : `${tr('fragment', 'fragment')} ${i + 1}`)
         return (
           <div key={i} style={{ borderLeft: `2px solid ${accent}35`, paddingLeft: 12, paddingTop: 4, paddingBottom: 4, marginBottom: 8 }}>
-            <div style={{ ...mono, fontSize: 11, color: accent, opacity: 0.85, marginBottom: 2 }}>
-              {fonction.toUpperCase()}
+            <div style={{ ...mono, fontSize: 13, color: accent, opacity: 0.85, marginBottom: 2 }}>
+              {fonction}
               <span style={{ color: encre, opacity: 0.35, margin: '0 8px' }}>—</span>
               <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 13, letterSpacing: 0, color: encre, opacity: 0.85 }}>
                 {[texte, ...voix].join(' · ')}
@@ -168,7 +168,7 @@ export function CouturesPubliees({ item, accent, encre, id }: { item: Publicatio
 /** La ligne de signature : « — MIREILLE · 29 SEPTEMBRE », et ce qu'il a reçu. */
 function Signature({ item, encre, echos, sansLien, prefixe }: { item: Publication; encre: string; echos: string; sansLien?: boolean; prefixe?: string }) {
   return (
-    <div style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: encre, marginTop: 4, lineHeight: 1.6 }}>
+    <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, marginTop: 4, lineHeight: 1.6 }}>
       <div style={{ opacity: 0.75 }}>
         {prefixe ?? '— '}<NomAuteur item={item} encre={encre} sansLien={sansLien} />
         {' · '}{dateSignature(item.created_at)}
@@ -351,12 +351,12 @@ export default function EntreeGalerie(props: Commun) {
                 aria-expanded={coutures}
                 aria-controls={idCoutures}
                 style={{
-                  ...mono, fontSize: 11, letterSpacing: '0.16em', color: accent,
+                  ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent,
                   opacity: coutures ? 1 : 0.8, background: 'none', border: 'none',
                   cursor: 'pointer', padding: '10px 0 2px', marginTop: 4,
                 }}
               >
-                ⟡ {tr('COUTURES', 'SEAMS')}
+                ⟡ {tr('Coutures', 'Seams')}
               </button>
               {coutures && <CouturesPubliees item={item} accent={accent} encre={encre} id={idCoutures} />}
             </>
@@ -409,7 +409,7 @@ export function PlancheGalerie(props: Commun & { numero: number }) {
           ? <img src={src} alt="" loading="lazy" style={{ width: '100%', height: 'auto', display: 'block', background: '#fff', border: cadre }} />
           : <span style={{ display: 'block', aspectRatio: '3 / 4', border: cadre }} />}
       </button>
-      <figcaption style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: encre, marginTop: 6 }}>
+      <figcaption style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, marginTop: 6 }}>
         <span style={{ color: accent }}>{pl}</span>
         <span style={{ opacity: 0.75 }}> — <NomAuteur item={item} encre={encre} sansLien={sansLienAuteur} /></span>
       </figcaption>
@@ -427,7 +427,7 @@ function DetailsPlanche(props: Commun & { numero: number }) {
     // `relative`, comme le poème ouvert : la zone d'appui du nom, dans la
     // légende juste au-dessus, descend jusqu'ici et ne doit rien y prendre.
     <div id={domId} data-details-planche={numero} style={{ position: 'relative', gridColumn: '1 / -1', minWidth: 0, paddingBottom: 12, borderBottom: `0.5px solid ${encre}22`, marginTop: -6 }}>
-      <div style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: accent }}>
+      <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent }}>
         {tr('PL.', 'PL.')} {toRomain(numero)}
       </div>
       {d?.texteVision && (
@@ -439,9 +439,9 @@ function DetailsPlanche(props: Commun & { numero: number }) {
       {src && (
         <button
           onClick={() => onAgrandir(src)}
-          style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: accent, background: 'none', border: 'none', cursor: 'zoom-in', padding: '10px 0 0' }}
+          style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent, background: 'none', border: 'none', cursor: 'zoom-in', padding: '10px 0 0' }}
         >
-          ⤢ {tr('AGRANDIR', 'ENLARGE')}
+          ⤢ {tr('Agrandir', 'Enlarge')}
         </button>
       )}
       <RangeeReactions {...props} />

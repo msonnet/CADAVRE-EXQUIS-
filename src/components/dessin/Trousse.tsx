@@ -69,8 +69,8 @@ export default function Trousse({ outil, reglages, onChoisir, onRegler, regle, o
       {nomVu && (
         <div aria-hidden style={{
           position: 'absolute', left: 0, right: 0, top: -26, textAlign: 'center', pointerEvents: 'none',
-          fontFamily: "'Raleway', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '0.24em', color: '#6d6558',
-        }}>{nomVu.toUpperCase()}</div>
+          fontFamily: "'Raleway', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '0.01em', color: '#6d6558',
+        }}>{nomVu}</div>
       )}
       <div style={{
         display: 'flex', alignItems: 'stretch', height: hauteur,

@@ -64,20 +64,20 @@ export default function ReglagesOutil({ id, reglage, fond, papierClair, onChange
         }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.24em' }}>{nomOutil(id).toUpperCase()}</span>
-          <button type="button" onClick={onFermer} style={{ border: 'none', background: 'none', fontSize: 12, fontWeight: 700, letterSpacing: '0.18em', color: '#6d6558', cursor: 'pointer', padding: '6px 2px' }}>
-            {tr('OK', 'DONE')}
+          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.01em' }}>{nomOutil(id)}</span>
+          <button type="button" onClick={onFermer} style={{ border: 'none', background: 'none', fontSize: 12, fontWeight: 700, letterSpacing: '0.01em', color: '#6d6558', cursor: 'pointer', padding: '6px 2px' }}>
+            {tr('OK', 'Done')}
           </button>
         </div>
         <canvas ref={apercu} aria-hidden style={{ width: 280, maxWidth: '100%', height: 92, display: 'block', margin: '0 auto 10px', borderRadius: 10, boxShadow: 'inset 0 0 0 1px rgba(40,28,16,0.08)' }} />
         <Curseur
-          libelle={tr('ÉPAISSEUR', 'WIDTH')} valeur={`${reglage.taille.toFixed(reglage.taille < 10 ? 1 : 0)} px`}
+          libelle={tr('Épaisseur', 'Width')} valeur={`${reglage.taille.toFixed(reglage.taille < 10 ? 1 : 0)} px`}
           min={o.taille.min} max={o.taille.max} pas={0.25} v={reglage.taille}
           onChange={v => onChange({ taille: v })}
         />
         {!o.sansCouleur && (
           <Curseur
-            libelle={tr('OPACITÉ', 'OPACITY')} valeur={`${pourcent} %`}
+            libelle={tr('Opacité', 'Opacity')} valeur={`${pourcent} %`}
             min={10} max={100} pas={1} v={pourcent}
             onChange={v => onChange({ opacite: v / 100 })}
           />
@@ -90,8 +90,8 @@ export default function ReglagesOutil({ id, reglage, fond, papierClair, onChange
 function Curseur({ libelle, valeur, min, max, pas, v, onChange }: { libelle: string; valeur: string; min: number; max: number; pas: number; v: number; onChange: (v: number) => void }) {
   return (
     <label style={{ display: 'block', marginTop: 8 }}>
-      <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, letterSpacing: '0.18em', color: '#6d6558' }}>
-        <span>{libelle}</span><span style={{ letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums' }}>{valeur}</span>
+      <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, letterSpacing: '0.01em', color: '#6d6558' }}>
+        <span>{libelle}</span><span style={{ letterSpacing: '0.01em', fontVariantNumeric: 'tabular-nums' }}>{valeur}</span>
       </span>
       <input
         type="range" min={min} max={max} step={pas} value={v}

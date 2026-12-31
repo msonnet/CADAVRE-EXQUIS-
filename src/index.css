@@ -85,6 +85,7 @@
     font-family: 'Raleway', system-ui, sans-serif;
     font-size: 17px;
     line-height: 1.55;
+    font-variant-numeric: lining-nums;
     min-height: 100dvh;
     overflow-x: hidden;
     transition: background-color 0.5s ease, color 0.5s ease;
@@ -189,35 +190,32 @@
     font-family: 'Raleway', sans-serif;
     font-weight: 500;
     font-size: 14px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.01em;
     color: var(--reve-ink-faint);
   }
 
-  /* Chrome · labels · folios — petits et précis, tracking large */
+  /* Folios et petites mentions */
   .folio {
     font-family: 'Raleway', sans-serif;
     font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: 14px;
+    letter-spacing: 0.01em;
     color: var(--reve-ink-faint);
   }
 
   .petite-cap {
     font-family: 'Raleway', sans-serif;
     font-weight: 700;
-    font-size: 11px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: 14px;
+    letter-spacing: 0.01em;
     color: var(--reve-ink-soft);
   }
 
   .petite-cap-rouge {
     font-family: 'Raleway', sans-serif;
     font-weight: 700;
-    font-size: 11px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    font-size: 14px;
+    letter-spacing: 0.01em;
     color: var(--reve-accent);
   }
 
@@ -225,28 +223,184 @@
     font-family: 'Raleway', sans-serif;
     font-weight: 500;
     font-size: 17px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.01em;
     color: var(--reve-ink-soft);
   }
 
   /* Bouton principal — utilisé par l'écran de jeu (Jeu.tsx) */
   .btn-primaire {
     font-family: 'Raleway', sans-serif;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 17px;
-    letter-spacing: 0.10em;
-    text-transform: uppercase;
-    padding: 0.95em 1.7em;
+    letter-spacing: 0.01em;
+    min-height: 56px;
+    padding: 0.95em 1.4em;
     border: none;
-    border-radius: 3px;
+    border-radius: 4px;
     background: var(--reve-accent);
     color: var(--reve-button-text);
     cursor: pointer;
-    transition: background 0.15s ease, transform 0.1s ease;
   }
-  .btn-primaire:hover { background: var(--reve-accent-hover); }
-  .btn-primaire:active { transform: scale(0.98); }
   .btn-primaire:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* Le bouton qui attend un texte : creux, lisible, sans tranche. Il se
+     remplit dès le premier mot. */
+  .btn-primaire.btn-attente:disabled {
+    opacity: 1;
+    background: transparent;
+    color: var(--reve-ink-soft);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--reve-ink) 32%, transparent);
+  }
+
+  /* La tranche : un bouton plein a une épaisseur, et s'enfonce sous le doigt.
+     L'ombre est dessinée dedans (`inset`) : rien ne bouge dans la page. */
+  .pave, .btn-primaire {
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transition: transform 0.09s ease, box-shadow 0.09s ease, opacity 0.2s ease;
+  }
+  .pave:active:not(:disabled), .btn-primaire:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: inset 0 0 0 rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(0, 0, 0, 0.24);
+  }
+
+  /* ── L'en-tête d'un écran : le retour, et ce que la page a de propre ── */
+  .entete {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+  }
+  .entete-retour {
+    font-family: 'Raleway', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--reve-ink);
+    background: none;
+    border: none;
+    padding: 10px 12px 10px 0;
+    cursor: pointer;
+    transition: opacity 0.12s ease;
+  }
+  .entete-retour:active { opacity: 0.5; }
+
+  /* ── Le titre d'un écran ── */
+  .titre-page {
+    font-family: 'Bodoni Moda', serif;
+    font-weight: 900;
+    font-size: clamp(2.1rem, 10.4vw, 3.1rem);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin-top: 10px;
+  }
+
+  /* ── Une option parmi deux ou trois ──
+     L'option retenue est pleine, les autres se lisent sans effort. */
+  .choix {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--reve-ink) 9%, transparent);
+  }
+  .choix-option {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 4px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    font-family: 'Raleway', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.2;
+    font-variant-numeric: lining-nums;
+    color: var(--reve-ink);
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+  .choix-option.choix-retenue {
+    background: var(--reve-ink);
+    color: var(--reve-bg);
+    font-weight: 700;
+  }
+  .choix-option:disabled { opacity: 0.5; cursor: default; }
+
+  /* ── L'action de l'écran, toujours sous le pouce ──
+     Collée au bas de la fenêtre ; le texte qui défile s'efface dessous. */
+  .barre-action {
+    position: sticky;
+    bottom: 0;
+    z-index: 12;
+    margin-top: auto;
+    padding: 22px 0 max(14px, var(--sa-bottom));
+    background: linear-gradient(to bottom, transparent, var(--reve-bg) 20px);
+  }
+
+  .choix-ligne {
+    width: 100%; min-height: 48px; padding: 0 14px; text-align: left;
+    font-family: 'Raleway', sans-serif; font-weight: 600; font-size: 16px;
+    color: var(--reve-ink); background: transparent; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--reve-ink) 24%, transparent); border-radius: 4px;
+  }
+  .choix-ligne[aria-pressed='true'] { background: var(--reve-ink); color: var(--reve-bg); border-color: var(--reve-ink); }
+
+  /* ── Le second geste : à côté de l'action, jamais à sa place ── */
+  .btn-second {
+    display: flex; align-items: center; justify-content: center; gap: 0.5em;
+    width: 100%; min-height: 52px; padding: 0 1.2em;
+    font-family: 'Raleway', sans-serif; font-weight: 600; font-size: 16px; line-height: 1.25;
+    color: var(--reve-ink); background: transparent;
+    border: 1px solid color-mix(in srgb, var(--reve-ink) 34%, transparent);
+    border-radius: 4px; cursor: pointer;
+    transition: transform 0.09s ease-out, background 0.15s;
+  }
+  .btn-second:active:not(:disabled) { transform: translateY(1px); background: color-mix(in srgb, var(--reve-ink) 7%, transparent); }
+  .btn-second:disabled { color: var(--reve-ink-soft); opacity: 0.7; cursor: not-allowed; }
+
+  /* ── Une feuille posée sur la table ── */
+  .feuille {
+    background-color: var(--feuille);
+    background-image: var(--feuille-grain);
+    box-shadow: var(--feuille-ombre);
+    border-radius: 2px;
+    color: var(--reve-ink);
+  }
+  button.feuille { border: none; text-align: left; cursor: pointer; transition: transform 0.12s ease-out; }
+  button.feuille:active { transform: translateY(1px) scale(0.995); }
+
+  /* ── Une ligne de liste ── le texte tient la marge de la page ; c'est la
+     surface touchée qui déborde, pas le contraire. */
+  .ligne-liste { position: relative; margin-inline: -12px; padding-inline: 12px; }
+  .ligne-liste::after {
+    content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px;
+    background: color-mix(in srgb, var(--reve-ink) 13%, transparent);
+  }
+
+  /* ── Le champ d'une ligne : chercher, un code, un nom ── */
+  .champ-net {
+    width: 100%; min-height: 50px; padding: 0 14px;
+    font-family: 'Raleway', sans-serif; font-weight: 500; font-size: 17px;
+    color: var(--reve-ink); caret-color: var(--reve-accent);
+    background: var(--feuille);
+    border: 1px solid color-mix(in srgb, var(--reve-ink) 22%, transparent);
+    border-radius: 4px; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .champ-net::placeholder { color: var(--reve-ink-soft); opacity: 0.8; }
+  .champ-net:focus { border-color: var(--reve-accent); box-shadow: 0 0 0 1px var(--reve-accent); }
+
+  .bandeau-reseau {
+    display: flex; align-items: center; gap: 9px;
+    margin: 2px 0 10px; padding: 9px 12px;
+    font-family: 'Raleway', sans-serif; font-weight: 600; font-size: 14px;
+    color: var(--reve-ink);
+    background: color-mix(in srgb, var(--reve-ink) 8%, transparent);
+    border-radius: 4px;
+  }
+  .bandeau-point { width: 8px; height: 8px; border-radius: 50%; background: #c8861a; flex-shrink: 0; }
 
 
   /* Champ d'écriture */
@@ -254,8 +408,8 @@
     font-family: 'Playfair Display', serif;
     font-weight: 500;
     font-style: italic;
-    font-size: 1.35rem;
-    line-height: 1.55;
+    font-size: 1.5rem;
+    line-height: 1.5;
     color: var(--reve-ink);
     width: 100%;
     background: rgba(128,128,128,0.06);
@@ -268,7 +422,7 @@
     border-radius: 0 3px 3px 0;
     transition: border-color 0.2s ease;
   }
-  .champ-carnet::placeholder { color: var(--reve-ink-faint); opacity: 0.55; font-style: italic; }
+  .champ-carnet::placeholder { color: var(--reve-ink-faint); opacity: 0.85; font-style: italic; }
   .champ-carnet:focus { border-left-color: var(--reve-accent); }
   /* La case du cadavre écrit, posée sur la bande de papier : plus de boîte
      dans la boîte. Le « cadre rouge arrondi » relevé par l'audit était
@@ -308,8 +462,12 @@
     margin-inline: auto;
     width: 100%;
     min-height: 100dvh;
-    padding: 1.25rem clamp(0.75rem, 4vw, 3rem);
+    padding: 1.25rem clamp(1rem, 5vw, 3rem);
+    /* `clip` et non `hidden` : `hidden` fait de la page un cadre qui défile
+       en propre, et la barre d'action collait alors au bas de ce cadre —
+       sous le pli de l'écran — au lieu du bas de la fenêtre. */
     overflow: hidden;
+    overflow: clip;
   }
 
   /* Grain du papier — la matérialité que la métaphore du carnet promettait.
@@ -344,7 +502,7 @@
 
 /* ── Utilities ─────────────────────────────────── */
 @layer utilities {
-  .safe-top { padding-top: var(--sa-top); }
+  .safe-top { padding-top: calc(var(--sa-top) + 0.5rem); }
   .safe-bottom { padding-bottom: max(var(--sa-bottom), 1rem); }
   .safe-x {
     padding-left: var(--sa-left);
@@ -437,25 +595,17 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--reve-ink-faint); border-radius: 3px; }
 
-/* ── Symbole décoratif accueil — scale adaptatif sur écrans courts ──
-   Le symbole+cartel part de top:13% et peut atteindre ~200px de hauteur.
-   Sur les petits viewports (barre navigateur visible), on réduit visuellement
-   via transform:scale pour éviter le chevauchement avec le titre "Exquis."
-   La séparation outer/inner dans Decor.tsx garantit que l'animation drop
-   ne réécrase pas ce scale (animation-fill-mode ne touche que le div interne).
-   ── */
-.decor-symbol-accueil {
-  transform-origin: top center;
-}
-@media (max-height: 659px) {
-  .decor-symbol-accueil { transform: scale(0.80); }
-}
-@media (max-height: 619px) {
-  .decor-symbol-accueil { transform: scale(0.65); }
-}
-@media (max-height: 569px) {
-  .decor-symbol-accueil { transform: scale(0.50); }
-}
+/* ── La gravure de l'accueil — à l'échelle de la hauteur ──
+   Elle occupe la page entre l'en-tête et le titre. Sur un écran court, elle
+   se réduit (transform) plutôt que de chevaucher « Exquis » : la séparation
+   outer/inner dans Decor.tsx garantit que l'animation de chute ne réécrase
+   pas ce scale. ── */
+.decor-symbol-accueil { transform-origin: top center; }
+@media (max-height: 800px) { .decor-symbol-accueil { transform: scale(0.86); } }
+@media (max-height: 740px) { .decor-symbol-accueil { transform: scale(0.70); } }
+@media (max-height: 680px) { .decor-symbol-accueil { transform: scale(0.56); } }
+@media (max-height: 619px) { .decor-symbol-accueil { transform: scale(0.44); } }
+@media (max-height: 569px) { .decor-symbol-accueil { transform: scale(0.34); } }
 
 /* ── Liens-actions « — X — » : le tap répond visiblement ──
    L'opacité de repos vient du style inline ; !important ne s'applique

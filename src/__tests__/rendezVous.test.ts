@@ -203,9 +203,9 @@ describe('ce que l’appareil garde', () => {
     // 17 h à Los Angeles le 3 : la chaîne du 4 UTC. Le soir du 4, c'est hier.
     const pose = new Date('2026-10-04T00:00:00Z')
     expect(libelleAcheve({ jour: '2026-10-04', rang: 2, pose: pose.getTime() }, new Date('2026-10-05T03:00:00Z')))
-      .toBe('TON POÈME D’HIER EST ACHEVÉ')
+      .toBe('Ton poème d’hier est achevé')
     expect(libelleAcheve({ jour: '2026-10-04', rang: 2, pose: pose.getTime() }, new Date('2026-10-04T04:00:00Z')))
-      .toBe('TON POÈME EST ACHEVÉ')
+      .toBe('Ton poème est achevé')
   })
 })
 
@@ -254,8 +254,8 @@ describe('les textes', () => {
   it('l’écran « TON VERS » ne dit plus « minuit », et n’est plus une impasse', () => {
     expect(page).not.toMatch(/Il se referme à minuit/)
     expect(page).not.toMatch(/avant minuit/)
-    expect(page).toMatch(/M’ÉCRIRE QUAND IL SERA ACHEVÉ/)
-    expect(page).toMatch(/EN ATTENDANT — UN CADAVRE ÉCRIT/)
+    expect(page).toMatch(/M’écrire quand il sera achevé/)
+    expect(page).toMatch(/En attendant — un cadavre écrit/i)
   })
   it('le texte du rappel passe par tr()', () => {
     const notif = readFileSync(join(__dirname, '..', 'utils', 'notifications.ts'), 'utf8')

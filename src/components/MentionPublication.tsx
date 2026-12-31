@@ -51,12 +51,12 @@ export default function MentionPublication({ lien, onRetiree, accent, encre }: {
         border: `0.5px solid ${encre}25`, borderRadius: 3,
       }}
     >
-      <div style={{ ...mono, fontSize: 13, letterSpacing: '0.16em', color: accent }}>
-        ✓ {tr('PUBLIÉ EN GALERIE LE', 'PUBLISHED TO THE GALLERY ON')} {dateSignature(lien.date)}
+      <div style={{ ...mono, fontSize: 15, letterSpacing: '0.01em', color: accent }}>
+        ✓ {tr('Publié en galerie le', 'Published to the gallery on')} {dateSignature(lien.date)}
       </div>
       {echos && (
-        <div data-echos style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: encre, opacity: 0.65, marginTop: 4 }}>
-          {ligne || tr('PAS ENCORE LU', 'NOT READ YET')}
+        <div data-echos style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.65, marginTop: 4 }}>
+          {ligne || tr('Pas encore lu', 'Not read yet')}
         </div>
       )}
     </div>

@@ -34,7 +34,7 @@ async function ouvrirAtelier(page: Page) {
  * sous le mot « essai » aurait fait mentir le mot.
  */
 const solde = (page: Page) => page.getByText(
-  /ENCRIER · \d+ PARTIES? (AVEC LES VOIX|CETTE SEMAINE)|INKWELL · \d+ GAMES? (WITH THE VOICES|THIS WEEK)|ENCRIER À SEC|INKWELL DRY/,
+  /ENCRIER · \d+ PARTIES? (AVEC LES VOIX|CETTE SEMAINE)|INKWELL · \d+ GAMES? (WITH THE VOICES|THIS WEEK)|ENCRIER À SEC|INKWELL DRY/i,
 )
 
 test('la préparation de l’Atelier annonce la réserve avant le bouton', async ({ page }) => {

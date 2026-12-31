@@ -1,3 +1,4 @@
+import { FaceFermee } from '../components/Papier'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -564,10 +565,10 @@ export default function JeuDessin() {
         <div role="alert" style={{
           position: 'fixed', top: 'max(10px, var(--sa-top))', left: 12, right: 12, zIndex: 60,
           background: TB_BG, border: `1px solid ${TB_ACCENT}`, borderRadius: 3,
-          padding: '10px 14px', ...mono, fontSize: 13, color: TB_INK,
+          padding: '10px 14px', ...mono, fontSize: 15, color: TB_INK,
         }}>
-          {tr("Le dessin n'a pas pu être enregistré. Touche VALIDER à nouveau.",
-              'The drawing could not be saved. Tap DONE again.')}
+          {tr("Le dessin n'a pas pu être enregistré. Touche « Valider » à nouveau.",
+              'The drawing could not be saved. Tap “Done” again.')}
         </div>
       )}
 
@@ -613,9 +614,9 @@ export default function JeuDessin() {
         {/* La forme redressée se nomme un instant */}
         <div {...zoneVivante} style={{
           position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center', pointerEvents: 'none', zIndex: 11,
-          ...mono, fontSize: 12, letterSpacing: '0.26em', color: TB_INK, opacity: formeVue ? 0.8 : 0, transition: 'opacity 0.25s',
+          ...mono, fontSize: 14, letterSpacing: '0.01em', color: TB_INK, opacity: formeVue ? 0.8 : 0, transition: 'opacity 0.25s',
         }}>
-          {formeVue && `— ${({ droite: tr('DROITE', 'LINE'), ellipse: tr('ELLIPSE', 'ELLIPSE'), rectangle: tr('RECTANGLE', 'RECTANGLE'), triangle: tr('TRIANGLE', 'TRIANGLE') } as Record<string, string>)[formeVue]} —`}
+          {formeVue && ({ droite: tr('Droite', 'Line'), ellipse: tr('Ellipse', 'Ellipse'), rectangle: tr('Rectangle', 'Rectangle'), triangle: tr('Triangle', 'Triangle') } as Record<string, string>)[formeVue]}
         </div>
 
         {/* Ligne guide raccord */}
@@ -626,8 +627,8 @@ export default function JeuDessin() {
             background: `linear-gradient(to right, transparent, ${accent}55 15%, ${accent}55 85%, transparent)`,
             pointerEvents: 'none', zIndex: 5,
           }}>
-            <span style={{ position: 'absolute', right: 8, top: -12, ...mono, fontSize: 13, color: TB_ACCENT, background: `${CANVAS_BG_ACTUEL}ee`, padding: '1px 6px' }}>
-              ← {tr('RACCORD', 'JOIN')}
+            <span style={{ position: 'absolute', right: 8, top: -12, ...mono, fontSize: 15, color: TB_ACCENT, background: `${CANVAS_BG_ACTUEL}ee`, padding: '1px 6px' }}>
+              ← {tr('Raccord', 'Join')}
             </span>
           </div>
         )}
@@ -635,12 +636,12 @@ export default function JeuDessin() {
         {/* Badge joueur — couleurs du papier : lisible sur ardoise comme sur lisse */}
         <div style={{
           position: 'absolute', top: 10, left: 10,
-          ...mono, fontSize: 13, color: TB_INK,
+          ...mono, fontSize: 15, color: TB_INK,
           background: `${paperDef.bg}e0`, padding: '4px 10px',
           border: `0.5px solid ${TB_INK}25`, borderRadius: 3, pointerEvents: 'none',
         }}>
-          {appel(joueurActuel).toUpperCase()} · {bandeIdx + 1}/{config.nbBandes}
-          {partieNue(bandeIdx, config.nbBandes, langueActuelle()) && <> · {partieNue(bandeIdx, config.nbBandes, langueActuelle())!.toUpperCase()}</>}
+          {appel(joueurActuel)} · {bandeIdx + 1}/{config.nbBandes}
+          {partieNue(bandeIdx, config.nbBandes, langueActuelle()) && <> · {partieNue(bandeIdx, config.nbBandes, langueActuelle())}</>}
         </div>
 
         {/* Quitter la partie — seule sortie sans passer par le geste OS */}
@@ -650,22 +651,22 @@ export default function JeuDessin() {
               onClick={() => setConfirmExit(true)}
               aria-label={tr('Abandonner le dessin', 'Abandon the drawing')}
               style={{
-                ...mono, fontSize: 13, color: TB_INK,
+                ...mono, fontSize: 15, color: TB_INK,
                 background: `${paperDef.bg}e0`, border: `0.5px solid ${TB_INK}25`,
                 borderRadius: 3, padding: '10px 12px', minHeight: 40, cursor: 'pointer',
               }}
             >✕</button>
           ) : (
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', background: `${paperDef.bg}f2`, border: `0.5px solid ${TB_INK}30`, borderRadius: 3, padding: '4px 8px' }}>
-              <span style={{ ...mono, fontSize: 12, color: TB_INK, opacity: 0.85 }}>{tr('ABANDONNER ?', 'ABANDON?')}</span>
+              <span style={{ ...mono, fontSize: 14, color: TB_INK, opacity: 0.85 }}>{tr('Abandonner ?', 'Abandon?')}</span>
               <button
                 onClick={() => { sessionStorage.removeItem('dessin-brouillon'); navigate('/') }}
-                style={{ ...mono, fontSize: 13, color: TB_ACCENT, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 6px' }}
-              >{tr('OUI', 'YES')}</button>
+                style={{ ...mono, fontSize: 15, color: TB_ACCENT, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 6px' }}
+              >{tr('Oui', 'Yes')}</button>
               <button
                 onClick={() => setConfirmExit(false)}
-                style={{ ...mono, fontSize: 13, color: TB_INK, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 6px' }}
-              >{tr('NON', 'NO')}</button>
+                style={{ ...mono, fontSize: 15, color: TB_INK, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 6px' }}
+              >{tr('Non', 'NO')}</button>
             </div>
           )}
         </div>
@@ -674,7 +675,7 @@ export default function JeuDessin() {
         {zoom > 1.05 && (
           <button onClick={() => { setZoom(1); setPanX(0); setPanY(0); zoomRef.current = 1; panXRef.current = 0; panYRef.current = 0 }} style={{
             position: 'absolute', top: 10, right: 56,
-            ...mono, fontSize: 13, color: TB_INK,
+            ...mono, fontSize: 15, color: TB_INK,
             background: `${paperDef.bg}e0`, border: `0.5px solid ${TB_INK}25`,
             borderRadius: 3,
             padding: '4px 10px', cursor: 'pointer', zIndex: 10,
@@ -771,9 +772,9 @@ export default function JeuDessin() {
             background: TB_INK, color: TB_BG,
             border: 'none', cursor: 'pointer',
             padding: '10px 18px', borderRadius: 3,
-            letterSpacing: '0.16em', whiteSpace: 'nowrap', flexShrink: 0,
+            letterSpacing: '0.01em', whiteSpace: 'nowrap', flexShrink: 0,
           }}>
-            {bandeIdx + 1 < config.nbBandes ? tr('VALIDER →', 'DONE →') : tr('RÉVÉLER →', 'REVEAL →')}
+            {bandeIdx + 1 < config.nbBandes ? tr('Valider →', 'Done →') : tr('Révéler →', 'Reveal →')}
           </button>
         </div>
       </div>
@@ -798,26 +799,30 @@ export default function JeuDessin() {
             transition={{ duration: 0.5 }}
             onClick={() => setShowIntro(false)}
             style={{
-              position: 'fixed', inset: 0, zIndex: 100, background: encre,
+              position: 'fixed', inset: 0, zIndex: 100, background: bg, padding: '0 24px',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20,
             }}
           >
             <motion.div
               initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.6 }}
-              style={{ textAlign: 'center' }}
+              style={{ width: 'min(320px, 100%)' }}
             >
-              <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em', marginBottom: 16, opacity: 0.8 }}>
-                {tr('— BANDE', '— BAND')} 1/{config.nbBandes} · {(partieNue(0, config.nbBandes, langueActuelle()) ?? '').toUpperCase()} —
-              </div>
-              <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: corpsAppel(1), color: bg, lineHeight: 1.1, overflowWrap: 'anywhere', padding: '0 16px' }}>
-                {appel(1)}
-              </div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: bg, opacity: 0.8, marginTop: 12 }}>
-                {partieDuCorps(0, config.nbBandes, langueActuelle())
-                  ? tr(`Dessine ${partieDuCorps(0, config.nbBandes, 'fr')}.`, `Draw ${partieDuCorps(0, config.nbBandes, 'en')}.`)
-                  : tr('Dessine la première bande.', 'Draw the first band.')}
-              </div>
+              <FaceFermee tranches={0} encre={encre}>
+                <div style={{ minHeight: 170, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: corpsAppel(1), color: encre, lineHeight: 1.1, overflowWrap: 'anywhere' }}>
+                    {appel(1)}
+                  </div>
+                  <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, color: encre, marginTop: 10 }}>
+                    {partieDuCorps(0, config.nbBandes, langueActuelle())
+                      ? tr(`Dessine ${partieDuCorps(0, config.nbBandes, 'fr')}.`, `Draw ${partieDuCorps(0, config.nbBandes, 'en')}.`)
+                      : tr('Dessine la première bande.', 'Draw the first band.')}
+                  </div>
+                  <div style={{ ...mono, fontSize: 14, color: 'var(--reve-ink-soft)', marginTop: 10 }}>
+                    {tr('Bande', 'Band')} 1/{config.nbBandes} · {partieNue(0, config.nbBandes, langueActuelle()) ?? ''}
+                  </div>
+                </div>
+              </FaceFermee>
             </motion.div>
 
             {/* Choix du papier — n'apparaît qu'au tout début de la partie */}
@@ -826,7 +831,7 @@ export default function JeuDessin() {
               onClick={(e) => e.stopPropagation()}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}
             >
-              <span style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.24em', opacity: 0.8 }}>{tr('— PAPIER —', '— PAPER —')}</span>
+              <span style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre }}>{tr('Le papier', 'The paper')}</span>
               <div style={{ display: 'flex', gap: 10 }}>
                 {PAPERS.map(p => (
                   <button
@@ -841,21 +846,20 @@ export default function JeuDessin() {
                   >
                     <span style={{
                       width: 40, height: 40, borderRadius: 3, background: p.bg,
-                      border: paper === p.id ? `2.5px solid ${accent}` : `1px solid rgba(255,255,255,0.25)`,
-                      boxShadow: paper === p.id ? `0 0 0 3px ${accent}33` : 'none',
+                      border: paper === p.id ? `3px solid ${accent}` : `1px solid ${encre}40`,
                       transition: 'border 0.15s, box-shadow 0.15s',
                     }} />
-                    <span style={{ ...mono, fontSize: 13, color: bg, opacity: paper === p.id ? 0.95 : 0.55, letterSpacing: '0.1em' }}>
-                      {p.nom.toUpperCase()}
+                    <span style={{ ...mono, fontSize: 14, fontWeight: paper === p.id ? 700 : 500, color: paper === p.id ? encre : 'var(--reve-ink-soft)' }}>
+                      {p.nom}
                     </span>
                   </button>
                 ))}
               </div>
             </motion.div>
 
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}
-              style={{ ...mono, fontSize: 13, color: bg, opacity: 0.75, letterSpacing: '0.2em' }}>
-              {tr('TOUCHER POUR COMMENCER', 'TAP TO BEGIN')}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
+              style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent, padding: 12 }}>
+              {tr('Toucher pour commencer', 'Tap to begin')}
             </motion.div>
           </motion.div>
         )}
@@ -869,28 +873,32 @@ export default function JeuDessin() {
             transition={{ duration: 0.5 }}
             onClick={demarrerProchainJoueur}
             style={{
-              position: 'fixed', inset: 0, zIndex: 100, background: encre,
+              position: 'fixed', inset: 0, zIndex: 100, background: bg, padding: '0 24px',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20,
             }}
           >
             <motion.div
               initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.6 }}
-              style={{ textAlign: 'center' }}
+              style={{ width: 'min(320px, 100%)' }}
             >
-              <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em', marginBottom: 16, opacity: 0.8 }}>
-                {tr('— BANDE', '— BAND')} {bandeIdx + 2}/{config.nbBandes} · {(partieNue(bandeIdx + 1, config.nbBandes, langueActuelle()) ?? '').toUpperCase()} —
-              </div>
-              <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: corpsAppel(nextPlayerNum), color: bg, lineHeight: 1.1, overflowWrap: 'anywhere', padding: '0 16px' }}>
-                {appel(nextPlayerNum)}.
-              </div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: bg, opacity: 0.8, marginTop: 12 }}>
-                {tr("Passe l'écran. Ne regarde pas.", "Pass the screen. Don't look.")}
-              </div>
+              <FaceFermee tranches={bandeIdx + 1} encre={encre}>
+                <div style={{ minHeight: 190, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: corpsAppel(nextPlayerNum), color: encre, lineHeight: 1.1, overflowWrap: 'anywhere' }}>
+                    {appel(nextPlayerNum)}.
+                  </div>
+                  <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 19, color: encre, marginTop: 10 }}>
+                    {tr("Passe l'écran. Ne regarde pas.", "Pass the screen. Don't look.")}
+                  </div>
+                  <div style={{ ...mono, fontSize: 14, color: 'var(--reve-ink-soft)', marginTop: 10 }}>
+                    {tr('Bande', 'Band')} {bandeIdx + 2}/{config.nbBandes} · {partieNue(bandeIdx + 1, config.nbBandes, langueActuelle()) ?? ''}
+                  </div>
+                </div>
+              </FaceFermee>
             </motion.div>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}
-              style={{ ...mono, fontSize: 13, color: bg, opacity: 0.75, letterSpacing: '0.2em' }}>
-              {tr('TOUCHER POUR COMMENCER', 'TAP TO BEGIN')}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
+              style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent, padding: 12 }}>
+              {tr('Toucher pour commencer', 'Tap to begin')}
             </motion.div>
           </motion.div>
         )}

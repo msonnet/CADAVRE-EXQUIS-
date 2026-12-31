@@ -61,7 +61,7 @@ test.describe('Parcours anglais', () => {
     await page.goto('/aide')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.locator('text=— RULES —')).toBeVisible({ timeout: 5000 })
+    await expect(page.locator('h1:has-text("How to play")')).toBeVisible({ timeout: 5000 })
     await expect(page.locator('text=How to')).toBeVisible()
   })
 
@@ -110,7 +110,7 @@ test.describe('Parcours anglais', () => {
 
     await page.goto('/reglages')
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('text=— LANGUE —')).toBeVisible({ timeout: 5000 })
+    await expect(page.locator('text=LANGUE')).toBeVisible({ timeout: 5000 })
 
     // dispatchEvent : l'écran d'entrée (splash) intercepte les clics réels
     await page.locator('button', { hasText: 'ENGLISH' }).dispatchEvent('click')
@@ -120,7 +120,7 @@ test.describe('Parcours anglais', () => {
     await page.goto('/reglages')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.locator('text=— LANGUAGE —')).toBeVisible({ timeout: 5000 })
-    await expect(page.locator('text=— SETTINGS —')).toBeVisible()
+    await expect(page.locator('text=LANGUAGE')).toBeVisible({ timeout: 5000 })
+    await expect(page.locator('h1:has-text("Session preferences")')).toBeVisible()
   })
 })

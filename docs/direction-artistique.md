@@ -589,3 +589,30 @@ son moment.
 - **La musique** : en suspens.
 - **La vidéo de présentation** : elle existe (v18) ; à mettre à jour quand
   l'appli aura changé.
+
+## « L'affiche » — 31 décembre 2026, en attente de validation
+
+L'auteur, en revoyant le jeu : « changer ce qui rend le jeu moche », puis
+« prends des références sur Pinterest ou autre, je ne veux pas un style IA
+génératif basique ». La première passe du jour (feuilles claires à ombre
+douce, boutons arrondis) tombait exactement là-dedans : elle n'est pas la
+destination, seulement un état de travail.
+
+La direction proposée vient de sources réelles : *La Révolution
+surréaliste* n° 1 (papier orange, encre noire, sommaire dans un double
+filet), les imprimés Dada (corps inégaux, filets épais, vignettes), les
+affiches de Roman Cieślewicz (gravure noire sur aplat violent), les
+cadavres exquis en collage de 1938 (des morceaux de gravures empilés sur
+une feuille pliée).
+
+Les règles qu'on en tire :
+- un papier teinté et UNE encre ; l'action principale est un aplat plein ;
+- Bodoni Moda grasse et League Gothic, à des corps très inégaux ; Bodoni
+  italique pour les phrases ;
+- filets épais, angles vifs ; ni carte à ombre douce, ni pastille, ni
+  dégradé (les plis du papier exceptés) ;
+- des gravures détourées aux ciseaux, grandes, coupées par le bord ;
+- à l'accueil, un vrai cadavre exquis tête, corps, jambes.
+
+Maquettes : `scripts/temoins/affiches/`. **Rien n'est intégré** : les
+références et huit écrans ont été montrés à l'auteur, sa réponse décide.

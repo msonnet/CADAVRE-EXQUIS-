@@ -42,7 +42,7 @@ function PhraseFondatrice({ accent, ink }: { accent: string; ink: string }) {
         transition={{ delay: 1.7, duration: 0.6 }}
         style={{
           fontFamily: "'Raleway', sans-serif", fontSize: 13,
-          letterSpacing: '0.05em', color: ink,
+          letterSpacing: '0.01em', color: ink,
           marginTop: 20, lineHeight: 1.55,
         }}
       >
@@ -162,8 +162,7 @@ export default function Onboarding() {
     cursor: 'pointer',
     fontFamily: "'Raleway', sans-serif",
     fontSize: 17,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
+    letterSpacing: '0.01em',
     padding: 4,
   }
 
@@ -190,7 +189,7 @@ export default function Onboarding() {
     fontFamily: "'Bodoni Moda', serif",
     fontSize: 22,
     color: accent,
-    letterSpacing: '0.4em',
+    letterSpacing: '0.01em',
     textAlign: 'center',
     marginTop: 20,
     marginBottom: 4,
@@ -206,16 +205,17 @@ export default function Onboarding() {
 
   const buttonStyle: React.CSSProperties = {
     width: '100%',
-    padding: '12px 16px',
+    padding: '0 16px',
+    minHeight: 56,
     background: accent,
     color: btnText,
     border: 'none',
-    borderRadius: 3,
+    borderRadius: 4,
+    boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.18)',
     fontFamily: "'Raleway', sans-serif",
     fontSize: 17,
-    fontWeight: 600,
-    letterSpacing: '0.16em',
-    textTransform: 'uppercase',
+    fontWeight: 700,
+    letterSpacing: '0.01em',
     cursor: 'pointer',
   }
 

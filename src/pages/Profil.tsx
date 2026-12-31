@@ -4,7 +4,8 @@ import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import { Decor, useReve } from '../reve'
 import { useAuth } from '../hooks/useAuth'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { api } from '../lib/apiBase'
 import { jetonOuIdentite } from '../lib/acces'
 import { tr } from '../i18n'
@@ -130,19 +131,9 @@ export default function Profil() {
     <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="aide" />
 
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-        <button
-          onClick={() => navigate('/online')}
-          style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-        >
-          ← {tr('RETOUR', 'BACK')}
-        </button>
-      </div>
-      <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+      <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate('/online')} />
 
-      <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 28, marginBottom: 8 }}>
-        {tr('— MON PROFIL —', '— MY PROFILE —')}
-      </div>
+        <h1 className="titre-page" style={{ color: encre, marginBottom: 6 }}>{tr('Mon profil', 'My profile')}</h1>
 
       <motion.form
         initial={{ opacity: 0, y: 8 }}
@@ -152,8 +143,8 @@ export default function Profil() {
       >
         {/* Avatar */}
         <div>
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-            {tr('— IMAGE DE PROFIL —', '— PROFILE PICTURE —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+            {tr('Image de profil', 'Profile picture')}
           </div>
           <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85, lineHeight: 1.55, marginBottom: 14 }}>
             {tr("Décris en quelques mots le personnage qui te représente. L'IA générera ton portrait surréaliste.", 'Describe in a few words the character who represents you. The AI will generate your surrealist portrait.')}
@@ -205,7 +196,7 @@ export default function Profil() {
                     type="button"
                     onClick={() => setAvatarStyle(s.id)}
                     style={{
-                      ...mono, fontSize: 13, padding: '4px 9px',
+                      ...mono, fontSize: 15, padding: '4px 9px',
                       background: avatarStyle === s.id ? `${accent}20` : 'transparent',
                       color: avatarStyle === s.id ? accent : encre,
                       border: `0.5px solid ${avatarStyle === s.id ? accent : `${encre}25`}`,
@@ -220,14 +211,14 @@ export default function Profil() {
                 onClick={handleGenerateAvatar}
                 disabled={generatingAvatar || !avatarPrompt.trim()}
                 style={{
-                  ...mono, fontSize: 13, background: 'none', color: accent,
+                  ...mono, fontSize: 15, background: 'none', color: accent,
                   border: `0.5px solid ${accent}60`, padding: '6px 12px',
                   borderRadius: 3,
                   cursor: generatingAvatar || !avatarPrompt.trim() ? 'not-allowed' : 'pointer',
                   opacity: generatingAvatar || !avatarPrompt.trim() ? 0.5 : 1,
                 }}
               >
-                {generatingAvatar ? tr('GÉNÉRATION…', 'GENERATING…') : tr('✦ GÉNÉRER', '✦ GENERATE')}
+                {generatingAvatar ? tr('Génération…', 'Generating…') : tr('✦ Générer', '✦ Generate')}
               </button>
             </div>
           </div>
@@ -235,8 +226,8 @@ export default function Profil() {
 
         {/* Pseudo */}
         <div>
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-            {tr('— PSEUDONYME —', '— PEN NAME —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+            {tr('Pseudonyme', 'Pen name')}
           </div>
           <input
             type="text"
@@ -263,22 +254,16 @@ export default function Profil() {
         <button
           type="submit"
           disabled={saving || !pseudo.trim()}
-          style={{
-            background: accent, color: btnText, ...mono, fontSize: 17,
-            textTransform: 'uppercase', padding: '0.9em 1.8em',
-            border: 'none', cursor: saving ? 'wait' : 'pointer',
-            borderRadius: 3,
-            opacity: saving || !pseudo.trim() ? 0.5 : 1,
-            marginTop: 8,
-          }}
+          className="btn-primaire btn-attente w-full"
+          style={{ marginTop: 8 }}
         >
-          {saving ? tr('ENREGISTREMENT…', 'SAVING…') : profile ? tr('SAUVEGARDER', 'SAVE') : tr('CRÉER MON PROFIL →', 'CREATE MY PROFILE →')}
+          {saving ? tr('Enregistrement…', 'Saving…') : profile ? tr('Sauvegarder', 'Save') : tr('Créer mon profil', 'Create my profile')}
         </button>
 
         {profile && publications && (publications.length > 0 || !estAnonyme(profile.pseudo)) && (
           <section aria-labelledby="titre-publications">
-            <h2 id="titre-publications" style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 6 }}>
-              {tr('— TES PUBLICATIONS —', '— YOUR PUBLICATIONS —')}
+            <h2 id="titre-publications" style={{ ...rubrique, color: encre, marginBottom: 6 }}>
+              {tr('Tes publications', 'Your publications')}
             </h2>
             {publications.length === 0 && (
               <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, color: encre, opacity: 0.7, lineHeight: 1.5 }}>
@@ -296,7 +281,7 @@ export default function Profil() {
                   } as React.CSSProperties}>
                     {tetePublication(it)}
                   </p>
-                  <p style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: encre, opacity: 0.6, marginTop: 2 }}>
+                  <p style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.6, marginTop: 2 }}>
                     {dateSignature(it.created_at)}{l ? ` · ${l}` : ''}
                   </p>
                 </div>
@@ -306,9 +291,9 @@ export default function Profil() {
               <button
                 type="button"
                 onClick={() => navigate(`/u/${encodeURIComponent(profile.pseudo)}`)}
-                style={{ ...mono, fontSize: 13, letterSpacing: '0.16em', color: accent, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44 }}
+                style={{ ...mono, fontSize: 15, letterSpacing: '0.01em', color: accent, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44 }}
               >
-                {tr('TA PAGE EN GALERIE →', 'YOUR GALLERY PAGE →')}
+                {tr('Ta page en galerie →', 'Your gallery page →')}
               </button>
             )}
           </section>
@@ -321,9 +306,9 @@ export default function Profil() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                style={{ ...mono, fontSize: 13, color: encre, opacity: 0.6, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44 }}
+                style={{ ...mono, fontSize: 15, color: encre, opacity: 0.6, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44 }}
               >
-                {tr('— SUPPRIMER MON COMPTE —', '— DELETE MY ACCOUNT —')}
+                {tr('Supprimer mon compte', 'Delete my account')}
               </button>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -331,7 +316,7 @@ export default function Profil() {
                   {tr('Ton profil et ton compte seront définitivement supprimés. Tes publications dans la galerie deviendront anonymes.', 'Your profile and your account will be permanently deleted. Your gallery publications will become anonymous.')}
                 </p>
                 {deleteError && (
-                  <p role="alert" style={{ ...mono, fontSize: 13, color: '#b22c20' }}>{deleteError}</p>
+                  <p role="alert" style={{ ...mono, fontSize: 15, color: '#b22c20' }}>{deleteError}</p>
                 )}
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
@@ -340,14 +325,14 @@ export default function Profil() {
                     disabled={deleting}
                     style={{ flex: 1, padding: '0.85em', background: '#7B0000', color: '#e8d4b8', ...mono, fontSize: 15, border: 'none', cursor: deleting ? 'wait' : 'pointer', borderRadius: 3 }}
                   >
-                    {deleting ? tr('SUPPRESSION…', 'DELETING…') : tr('SUPPRIMER DÉFINITIVEMENT', 'DELETE PERMANENTLY')}
+                    {deleting ? tr('Suppression…', 'Deleting…') : tr('Supprimer définitivement', 'Delete permanently')}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setConfirmDelete(false); setDeleteError(null) }}
                     style={{ padding: '0.85em 1em', background: 'transparent', color: encre, ...mono, fontSize: 15, border: `0.5px solid ${encre}30`, cursor: 'pointer', borderRadius: 3 }}
                   >
-                    {tr('ANNULER', 'CANCEL')}
+                    {tr('Annuler', 'Cancel')}
                   </button>
                 </div>
               </div>

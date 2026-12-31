@@ -100,14 +100,14 @@ export default function BoutonRecolte({
         ? tr('Retirer ce vers du carnet', 'Remove this line from the notebook')
         : tr('Garder ce vers dans le carnet', 'Keep this line in the notebook')}
       style={compact ? {
-        ...mono, fontSize: 10, letterSpacing: '0.1em',
+        ...mono, fontSize: 13, letterSpacing: '0.01em',
         color: garde ? accent : encre, opacity: garde ? 0.9 : 0.4,
         background: 'none', border: 'none', padding: 0, cursor: 'pointer',
         transition: 'opacity .15s, color .15s',
       } : {
         ...mono,
         fontSize: 11,
-        letterSpacing: '0.18em',
+        letterSpacing: '0.01em',
         // Le vers gardé se voit sans crier : l'encre passe à l'accent, le
         // cadre se ferme. Pas de couleur de succès, pas d'icône verte.
         color: garde ? accent : encre,
@@ -122,7 +122,7 @@ export default function BoutonRecolte({
         transition: 'opacity .15s, color .15s, border-color .15s',
       }}
     >
-      {garde ? tr('◆ GARDÉ', '◆ KEPT') : tr('◇ GARDER', '◇ KEEP')}
+      {garde ? tr('◆ Gardé', '◆ Kept') : tr('◇ Garder', '◇ Keep')}
     </button>
   )
 }

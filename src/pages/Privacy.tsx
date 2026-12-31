@@ -2,7 +2,8 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageTransition from '../components/PageTransition'
 import { useReve } from '../reve'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 
 const SECTIONS_FR = [
@@ -199,29 +200,23 @@ export default function Privacy() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* Header */}
-        <div className="flex justify-between items-baseline">
-          <button onClick={() => navigate(-1)}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>
-            ← {tr('RETOUR', 'BACK')}
-          </button>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45, marginBottom: 24 }} />
+        <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate(-1)} />
 
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 8 }}>
-          {tr('— POLITIQUE DE CONFIDENTIALITÉ —', '— PRIVACY POLICY —')}
+        <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
+          {tr('Politique de confidentialité', 'Privacy policy')}
         </div>
 
         <h1 style={{ ...serif, fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, fontWeight: 700, marginBottom: 4, lineHeight: 1.2 }}>
           {tr('Vos données, clairement.', 'Your data, plainly.')}
         </h1>
-        <p style={{ ...mono, fontSize: 13, color: `${encre}66`, marginBottom: 28 }}>
+        <p style={{ ...mono, fontSize: 15, color: `${encre}66`, marginBottom: 28 }}>
           {tr('Dernière mise à jour : 4 juin 2026', 'Last updated: 4 June 2026')}
         </p>
 
         {sections.map(({ titre, texte }) => (
           <div key={titre} style={{ marginBottom: 24 }}>
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.18em', marginBottom: 8 }}>
-              {titre.toUpperCase()}
+            <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
+              {titre}
             </div>
             <div style={{ ...serif, fontSize: 16, color: encre, opacity: 0.85, lineHeight: 1.7, whiteSpace: 'pre-line' }}>
               {texte}
@@ -230,8 +225,8 @@ export default function Privacy() {
         ))}
 
         <div style={{ marginTop: 8, marginBottom: 32, paddingTop: 20, borderTop: `0.5px solid ${encre}15` }}>
-          <div style={{ ...mono, fontSize: 13, color: `${encre}55` }}>
-            {tr('CADAVRE EXQUIS · POLITIQUE DE CONFIDENTIALITÉ · 2026', 'CADAVRE EXQUIS · PRIVACY POLICY · 2026')}
+          <div style={{ ...mono, fontSize: 15, color: `${encre}55` }}>
+            {tr('Cadavre Exquis · politique de confidentialité · 2026', 'Cadavre Exquis · privacy policy · 2026')}
           </div>
         </div>
       </div>

@@ -8,7 +8,8 @@ import type { NiveauValidation } from '../utils/validation'
 import {
   rappelDisponible, activerRappelQuotidien, desactiverRappelQuotidien, RAPPEL_KEY,
 } from '../utils/notifications'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { groupeRadio, optionRadio } from '../lib/a11y'
 import { sonsActifs, reglerSons } from '../audio/reglageSons'
 import { tr, langueActuelle, changerLangue } from '../i18n'
@@ -61,7 +62,7 @@ export default function Reglages() {
   const encre = c?.encre ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   function changerValidation(niveau: NiveauValidation) {
     setValidation(niveau)
@@ -98,21 +99,8 @@ export default function Reglages() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('ACCUEIL', 'HOME')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 24, marginBottom: 8 }}>
-          {tr('— RÉGLAGES —', '— SETTINGS —')}
-        </div>
 
         {/* ── TITRE ── */}
         <motion.div
@@ -122,8 +110,7 @@ export default function Reglages() {
           style={{ marginBottom: 24 }}
         >
           <h1
-            className="font-fraunces font-black leading-tight"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, marginBottom: 4 }}
+            className="titre-page"style={{ color: encre, marginBottom: 4 }}
           >
             {tr('Préférences', 'Session')} <span style={{ color: accent }}>{tr('de séance', 'preferences')}</span>
           </h1>
@@ -138,37 +125,28 @@ export default function Reglages() {
           transition={{ delay: 0.3 }}
           style={{ marginBottom: 24 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— LANGUE —', '— LANGUAGE —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Langue', 'Language')}
           </div>
-          <div className="flex gap-2" style={{ marginBottom: 28 }}>
+          <div className="choix" style={{ marginBottom: 28 }}>
             {([['fr', 'Français'], ['en', 'English']] as const).map(([code, nom]) => {
               const active = langueActuelle() === code
               return (
                 <button
                   key={code}
                   onClick={() => { if (!active) changerLangue(code) }}
-                  style={{
-                    flex: 1, padding: '10px 4px', minHeight: 44,
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}80`,
-                    transition: 'all 0.15s',
-                  }}
+                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
                 >
-                  {nom.toUpperCase()}
+                  {nom}
                 </button>
               )
             })}
           </div>
 
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            — VALIDATION —
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            Validation
           </div>
-          <div className="flex gap-2 mb-3" {...groupeRadio(tr('Niveau de validation', 'Validation level'))}>
+          <div className="choix mb-3" {...groupeRadio(tr('Niveau de validation', 'Validation level'))}>
             {NIVEAUX.map(n => {
               const active = validation === n.id
               return (
@@ -176,18 +154,9 @@ export default function Reglages() {
                   key={n.id}
                   {...optionRadio(active, `${n.label} — ${n.desc}`)}
                   onClick={() => changerValidation(n.id)}
-                  style={{
-                    flex: 1, padding: '8px 4px',
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}60`,
-                    transition: 'all 0.15s',
-                  }}
+                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
                 >
-                  {n.label.toUpperCase()}
+                  {n.label}
                 </button>
               )
             })}
@@ -204,8 +173,8 @@ export default function Reglages() {
           transition={{ delay: 0.42 }}
           style={{ marginBottom: 28 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— L’ENCRIER —', '— THE INKWELL —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('L’Encrier', 'The Inkwell')}
           </div>
           <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.8, marginBottom: 12 }}>
             {accesEnCours
@@ -257,14 +226,10 @@ export default function Reglages() {
           {!acces?.abonne && (
             <button
               onClick={() => setMurVisible(true)}
-              style={{
-                ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.12em',
-                color: btnText, background: accent,
-                border: 'none', borderRadius: 3,
-                padding: '12px 0', cursor: 'pointer', width: '100%', marginBottom: 10,
-              }}
+              className="btn-primaire w-full"
+              style={{ marginBottom: 10 }}
             >
-              {tr('REMPLIR L’ENCRIER', 'FILL THE INKWELL')}
+              {tr('Remplir l’encrier', 'Fill the inkwell')}
             </button>
           )}
           {achatsDisponibles() && (
@@ -277,17 +242,17 @@ export default function Reglages() {
               }}
               disabled={restauration === 'cours'}
               style={{
-                ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.12em',
+                ...mono, fontSize: 15, letterSpacing: '0.01em',
                 color: encre, background: 'transparent',
                 border: `0.5px solid ${encre}40`, borderRadius: 3,
                 padding: '12px 0', cursor: 'pointer', width: '100%',
               }}
             >
               {restauration === 'cours'
-                ? tr('EN COURS…', 'IN PROGRESS…')
+                ? tr('En cours…', 'In progress…')
                 : restauration === 'vide'
-                  ? tr('AUCUN ABONNEMENT TROUVÉ', 'NO SUBSCRIPTION FOUND')
-                  : tr('RESTAURER MES ACHATS', 'RESTORE PURCHASES')}
+                  ? tr('Aucun abonnement trouvé', 'No subscription found')
+                  : tr('Restaurer mes achats', 'Restore purchases')}
             </button>
           )}
         </motion.div>
@@ -299,8 +264,8 @@ export default function Reglages() {
           transition={{ delay: 0.45 }}
           style={{ marginBottom: 28 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— DÉCOUVERTE —', '— DISCOVERY —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Découverte', 'Discovery')}
           </div>
           <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.8, marginBottom: 12 }}>
             {tr("Revoir l'introduction et rejouer le guide pas à pas.", 'See the introduction again and replay the step-by-step guide.')}
@@ -308,7 +273,7 @@ export default function Reglages() {
           <button
             onClick={rejouerIntroduction}
             style={{
-              ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.12em',
+              ...mono, fontSize: 15, letterSpacing: '0.01em',
               color: encre,
               background: 'transparent',
               border: `0.5px solid ${encre}40`,
@@ -318,7 +283,7 @@ export default function Reglages() {
               transition: 'all 0.2s',
             }}
           >
-            {tr("REJOUER L'INTRODUCTION", 'REPLAY THE INTRODUCTION')}
+            {tr("Rejouer l'introduction", 'Replay the introduction')}
           </button>
         </motion.div>
 
@@ -329,8 +294,8 @@ export default function Reglages() {
           transition={{ delay: 0.5 }}
           style={{ marginBottom: 28 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— AMBIANCE —', '— AMBIENCE —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Ambiance', 'Ambience')}
           </div>
           <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.8, marginBottom: 12 }}>
             {tr('Chaque jour, une ambiance est tirée au sort. Tu peux en tirer une nouvelle maintenant.', 'Each day, an ambience is drawn at random. You can draw a new one now.')}
@@ -338,7 +303,7 @@ export default function Reglages() {
           <button
             onClick={() => seance?.retirer()}
             style={{
-              ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.12em',
+              ...mono, fontSize: 15, letterSpacing: '0.01em',
               color: encre,
               background: 'transparent',
               border: `0.5px solid ${encre}40`,
@@ -348,9 +313,9 @@ export default function Reglages() {
               transition: 'all 0.2s',
             }}
           >
-            {tr('NOUVELLE AMBIANCE', 'NEW AMBIENCE')}
+            {tr('Nouvelle ambiance', 'New ambience')}
           </button>
-          <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.6, marginTop: 8, textTransform: 'uppercase' }}>
+          <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.6, marginTop: 8, }}>
             {seance?.ambiance.name}
           </div>
         </motion.div>
@@ -363,8 +328,8 @@ export default function Reglages() {
             transition={{ delay: 0.55 }}
             style={{ marginBottom: 28 }}
           >
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-              {tr('— GALERIE —', '— GALLERY —')}
+            <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+              {tr('Galerie', 'Gallery')}
             </div>
             <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.8, marginBottom: 12 }}>
               {tr(nbMasques === 1 ? 'Un auteur est masqué dans la galerie.' : `${nbMasques} auteurs sont masqués dans la galerie.`, nbMasques === 1 ? 'One author is hidden in the gallery.' : `${nbMasques} authors are hidden in the gallery.`)}
@@ -372,7 +337,7 @@ export default function Reglages() {
             <button
               onClick={reafficherAuteurs}
               style={{
-                ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.12em',
+                ...mono, fontSize: 15, letterSpacing: '0.01em',
                 color: encre,
                 background: 'transparent',
                 border: `0.5px solid ${encre}40`,
@@ -382,7 +347,7 @@ export default function Reglages() {
                 transition: 'all 0.2s',
               }}
             >
-              {tr('RÉAFFICHER TOUS LES AUTEURS', 'SHOW ALL AUTHORS AGAIN')}
+              {tr('Réafficher tous les auteurs', 'Show all authors again')}
             </button>
           </motion.div>
         )}
@@ -397,13 +362,13 @@ export default function Reglages() {
           transition={{ delay: 0.55 }}
           style={{ marginBottom: 28 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— SONS —', '— SOUNDS —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Sons', 'Sounds')}
           </div>
-          <div className="flex gap-2 mb-3" {...groupeRadio(tr('Sons', 'Sounds'))}>
+          <div className="choix mb-3" {...groupeRadio(tr('Sons', 'Sounds'))}>
             {[
-              { actif: true,  label: tr('ACTIVÉS', 'ON') },
-              { actif: false, label: tr('SILENCE', 'SILENCE') },
+              { actif: true,  label: tr('Activés', 'ON') },
+              { actif: false, label: tr('Silence', 'Silence') },
             ].map(opt => {
               const active = sons === opt.actif
               return (
@@ -411,16 +376,7 @@ export default function Reglages() {
                   key={String(opt.actif)}
                   {...optionRadio(active)}
                   onClick={() => { reglerSons(opt.actif); setSons(opt.actif); if (opt.actif) jouer('clic') }}
-                  style={{
-                    flex: 1, padding: '8px 4px',
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}60`,
-                    transition: 'all 0.15s',
-                  }}
+                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
                 >
                   {opt.label}
                 </button>
@@ -437,13 +393,13 @@ export default function Reglages() {
             transition={{ delay: 0.6 }}
             style={{ marginBottom: 28 }}
           >
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-              {tr('— RAPPEL QUOTIDIEN —', '— DAILY REMINDER —')}
+            <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+              {tr('Rappel quotidien', 'Daily reminder')}
             </div>
-            <div className="flex gap-2 mb-3">
+            <div className="choix mb-3">
               {[
-                { actif: true,  label: tr('ACTIVÉ', 'ON') },
-                { actif: false, label: tr('AUCUN', 'OFF') },
+                { actif: true,  label: tr('Activé', 'ON') },
+                { actif: false, label: tr('Aucun', 'Off') },
               ].map(opt => {
                 const active = rappelActif === opt.actif
                 return (
@@ -452,17 +408,7 @@ export default function Reglages() {
                     {...optionRadio(active)}
                     onClick={() => changerRappel(opt.actif)}
                     disabled={rappelBusy}
-                    style={{
-                      flex: 1, padding: '8px 4px',
-                      border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                      borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                      borderRadius: 3,
-                      background: 'transparent', cursor: rappelBusy ? 'default' : 'pointer',
-                      ...mono, fontSize: 13,
-                      color: active ? accent : `${encre}60`,
-                      opacity: rappelBusy ? 0.5 : 1,
-                      transition: 'all 0.15s',
-                    }}
+                    className={active ? 'choix-option choix-retenue' : 'choix-option'}
                   >
                     {opt.label}
                   </button>
@@ -480,9 +426,9 @@ export default function Reglages() {
         <div style={{ flex: 1 }} />
 
         {/* ── VERSION ── */}
-        <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.9, textAlign: 'center', paddingBottom: 4, lineHeight: 1.6 }}>
-          CADAVRE EXQUIS · v1.0<br />
-          {tr('AUCUN TRACKING · AUCUNE DONNÉE VENDUE', 'NO TRACKING · NO DATA SOLD')}
+        <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, textAlign: 'center', paddingBottom: 4, lineHeight: 1.6 }}>
+          Cadavre Exquis · v1.0<br />
+          {tr('Aucun tracking · aucune donnée vendue', 'No tracking · no data sold')}
         </div>
         {/*
           Les deux textes côte à côte. Les conditions manquaient : Apple 1.2
@@ -497,14 +443,14 @@ export default function Reglages() {
         }}>
           <Link
             to="/conditions"
-            style={{ ...mono, fontSize: 13, color: accent, opacity: 0.75, textDecoration: 'underline', textUnderlineOffset: 3 }}
+            style={{ ...mono, fontSize: 15, color: accent, opacity: 0.75, textDecoration: 'underline', textUnderlineOffset: 3 }}
           >
             {tr('Conditions d’utilisation', 'Terms of use')}
           </Link>
-          <span style={{ ...mono, fontSize: 13, color: `${encre}40` }}>·</span>
+          <span style={{ ...mono, fontSize: 15, color: `${encre}40` }}>·</span>
           <Link
             to="/privacy"
-            style={{ ...mono, fontSize: 13, color: accent, opacity: 0.75, textDecoration: 'underline', textUnderlineOffset: 3 }}
+            style={{ ...mono, fontSize: 15, color: accent, opacity: 0.75, textDecoration: 'underline', textUnderlineOffset: 3 }}
           >
             {tr('Confidentialité', 'Privacy')}
           </Link>

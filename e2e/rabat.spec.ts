@@ -170,7 +170,7 @@ test('à plusieurs, on se passe une feuille pliée, une tranche par case', async
   await expect(page.getByText('Passe le téléphone à', { exact: true })).toBeVisible({ timeout: 4000 })
   const feuille = page.locator('[data-feuillet-ferme="3"]')
   await expect(feuille).toBeVisible()
-  await expect(feuille).toHaveText('3 FRAGMENTS SOUS LE PLI')
+  await expect(feuille).toHaveText(/3 FRAGMENTS SOUS LE PLI/i)
   // Et jamais un mot de ce qui est dessous.
   await expect(feuille).not.toContainText('rouge')
 })

@@ -500,7 +500,7 @@ export default function FeuillePliee({ bandes, papier, bord, encre, pose, onOuve
           ))}
           <p ref={inviteEl} aria-hidden style={{
             position: 'absolute', left: 0, right: 0, margin: 0, textAlign: 'center', pointerEvents: 'none',
-            ...mono, fontStyle: 'normal', fontSize: 12, letterSpacing: '0.18em', color: encre, opacity: 0.62,
+            ...mono, fontStyle: 'normal', fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.62,
           }}>
             {invite}
           </p>

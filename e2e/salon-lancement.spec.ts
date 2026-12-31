@@ -65,7 +65,7 @@ test('l’hôte retire une main : d’abord inscrite parmi les exclus, puis sa c
   await franchir(page)
   await expect(page.getByText('Nadja')).toBeVisible()
   // Le salon est privé : c'est l'option choisie.
-  await expect(page.getByRole('button', { name: /^PRIVÉ$/ })).toHaveCSS('color', /.+/)
+  await expect(page.getByRole('button', { name: /^PRIVÉ$/i })).toHaveCSS('color', /.+/)
   await expect(page.getByText(/Accessible uniquement par code/)).toBeVisible()
 
   // L'hôte ne peut pas se retirer lui-même : un seul ✕, celui de Nadja.
@@ -104,7 +104,7 @@ test('« Créer un salon privé » crée un salon privé', async ({ page }) => {
   await supabase(page, { rooms: [], room_players: [] }, ecritures)
   await page.goto('/online')
   await franchir(page)
-  await page.getByRole('button', { name: /CRÉER UN SALON PRIVÉ/ }).click()
+  await page.getByRole('button', { name: /CRÉER UN SALON PRIVÉ/i }).click()
   await expect.poll(() => ecritures.find(e => e.methode === 'POST' && e.url.includes('/rooms'))).toBeTruthy()
   const creation = ecritures.find(e => e.methode === 'POST' && e.url.includes('/rooms'))!
   expect((creation.corps as { is_public: boolean }).is_public).toBe(false)
@@ -119,7 +119,7 @@ test('une main revient par son code dans une partie commencée', async ({ page }
   await page.goto('/online')
   await franchir(page)
   await page.getByLabel(/Code du salon/).fill(CODE)
-  await page.getByRole('button', { name: /^REJOINDRE$/ }).click()
+  await page.getByRole('button', { name: /^REJOINDRE$/i }).click()
   await expect(page).toHaveURL(new RegExp(`/jeu-online/${CODE}$`), { timeout: 5000 })
 })
 
@@ -140,7 +140,7 @@ test('« ✦ IA » règle la partie, présente son reçu et remplit la case', as
 
   await page.goto(`/jeu-online/${CODE}`)
   await franchir(page)
-  await page.getByText(/TOUCHER POUR COMMENCER/).click()
+  await page.getByText(/TOUCHER POUR COMMENCER/i).click()
   await page.getByRole('button', { name: '✦ IA' }).click()
   await expect(page.getByRole('textbox')).toHaveValue('la lampe sourde')
 

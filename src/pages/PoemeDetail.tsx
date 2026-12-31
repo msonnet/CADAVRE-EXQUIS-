@@ -22,7 +22,8 @@ import { supabase, uploaderImageGalerie } from '../lib/supabase'
 import { publierPoeme, PublicationRefusee } from '../lib/publier'
 import TutorielCoach, { TutorielFete } from '../components/TutorielCoach'
 import { useTutoriel, TUTORIEL_TOTAL, T_DETAIL } from '../hooks/useTutoriel'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { lignesDuFeuillet } from '../lib/plis'
 import { RETRAIT_DEBORD, incipitDe, corpsDuPoeme, TAILLE_CORPS } from '../lib/composition'
@@ -86,7 +87,7 @@ export default function PoemeDetail() {
   const encre = c?.encre ?? '#0f0805'
   const fond = c?.bg ?? '#faf8f3'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
   const { etape: tutEtape, actif: tutActif, fete: tutFete, avancer: tutAvancer, terminer: tutTerminer } = useTutoriel()
 
   // Le poème sur SA feuille, déjà dépliée, comme à la fin de partie.
@@ -327,7 +328,7 @@ export default function PoemeDetail() {
         </p>
         <button
           onClick={() => navigate('/bibliotheque')}
-          style={{ marginTop: 28, background: accent, color: btnText, ...mono, fontSize: 17, textTransform: 'uppercase', padding: '0.9em 1.8em', border: 'none', borderRadius: 3, cursor: 'pointer' }}
+          className="btn-primaire" style={{ marginTop: 28 }}
         >
           {tr('Mes poèmes', 'My poems')}
         </button>
@@ -381,13 +382,13 @@ export default function PoemeDetail() {
             d'appui de 44 px mordait le bas de ce nom — toucher le pied de
             « Le souffleur de verre » gardait le vers au carnet. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ ...mono, fontSize: 11, letterSpacing: '0.12em', lineHeight: 1.4, color: encre, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+          <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', lineHeight: 1.4, color: encre, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
             <span style={{ opacity: 0.5 }}>{i + 1} ·</span>
             {/* Un feuillet relié au carnet dit d'où vient chaque vers. */}
             {poeme.origine === 'carnet' && fonctionDeCase(cas) && (
-              <span style={{ opacity: 0.6 }}>{fonctionDeCase(cas)!.toUpperCase()} ·</span>
+              <span style={{ opacity: 0.6 }}>{fonctionDeCase(cas)} ·</span>
             )}
-            <span style={{ opacity: 0.75, textTransform: 'uppercase' }}>
+            <span style={{ opacity: 0.75, }}>
               {/* Chaque nom de voix mène à sa fiche du registre : c'est ici
                   qu'on rencontre le vers aimé, c'est d'ici qu'on doit pouvoir
                   retrouver qui l'a écrit. */}
@@ -426,7 +427,7 @@ export default function PoemeDetail() {
   const structLabel = poeme.origine === 'carnet'
     ? tr('Recueilli par toi', 'Gathered by you')
     : NOMS_STRUCTURES[poeme.structureId] ?? poeme.structureId
-  const dateStr = new Date(poeme.dateCreation).toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
+  const dateStr = new Date(poeme.dateCreation).toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' })
   const heureStr = new Date(poeme.dateCreation).toLocaleTimeString(tr('fr-FR', 'en-GB'), { hour: '2-digit', minute: '2-digit' })
   const illustrationLabel = poeme.illustration ? (MEDIUMS[poeme.illustration.style] ?? poeme.illustration.style) : null
 
@@ -462,14 +463,14 @@ export default function PoemeDetail() {
               style={{ maxWidth: '95vw', maxHeight: '88vh', objectFit: 'contain' }}
             />
             {illustrationLabel && (
-              <p style={{ ...mono, fontSize: 13, color: '#e8d4b8', opacity: 0.75, marginTop: 12 }}>
-                {illustrationLabel.toUpperCase()}
+              <p style={{ ...mono, fontSize: 15, color: '#e8d4b8', opacity: 0.75, marginTop: 12 }}>
+                {illustrationLabel}
               </p>
             )}
             <button
               aria-label="Fermer le plein écran"
               onClick={() => setPleinEcran(false)}
-              style={{ position: 'absolute', top: 'max(20px, var(--sa-top))', right: 'max(20px, var(--sa-right))', ...mono, fontSize: 13, color: '#e8d4b8', opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}
+              style={{ position: 'absolute', top: 'max(20px, var(--sa-top))', right: 'max(20px, var(--sa-right))', ...mono, fontSize: 15, color: '#e8d4b8', opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}
             >
               ✕ FERMER
             </button>
@@ -481,22 +482,8 @@ export default function PoemeDetail() {
         <div ref={enteteRef} className="flex flex-col" style={enVoyage ? { opacity: 0 } : undefined}>
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={revenir}
-            aria-label="Retour à mes poèmes"
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('MES POÈMES', 'MY POEMS')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Mes poèmes', 'My poems')} onRetour={revenir} libelle="Retour à mes poèmes" />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— FEUILLET —', '— FOLIO —')}
-        </div>
 
         {/* ── TITRE éditable ── */}
         <motion.div
@@ -523,12 +510,12 @@ export default function PoemeDetail() {
               <button
                 onClick={sauvegarderTitre}
                 aria-label={tr('Valider le titre', 'Confirm title')}
-                style={{ ...mono, fontSize: 13, color: accent, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px' }}
+                style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px' }}
               >✓</button>
               <button
                 onClick={() => setEditionTitre(false)}
                 aria-label="Annuler l'édition du titre"
-                style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px' }}
+                style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px' }}
               >✕</button>
             </div>
           ) : (
@@ -559,8 +546,8 @@ export default function PoemeDetail() {
                 </span>
               )}
               {!poeme.titre && (
-                <span style={{ ...mono, display: 'block', fontSize: 13, fontWeight: 400, color: encre, opacity: 0.7, marginTop: 4 }}>
-                  {tr('TOUCHER POUR NOMMER', 'TOUCH TO NAME')}
+                <span style={{ ...mono, display: 'block', fontSize: 15, fontWeight: 400, color: encre, opacity: 0.7, marginTop: 4 }}>
+                  {tr('Toucher pour nommer', 'Touch to name')}
                 </span>
               )}
             </button>
@@ -592,12 +579,12 @@ export default function PoemeDetail() {
             </button>
             <div className="flex justify-between items-center mt-2">
               {illustrationLabel && (
-                <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75 }}>{illustrationLabel.toUpperCase()}</span>
+                <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75 }}>{illustrationLabel}</span>
               )}
               <button
                 onClick={() => setPleinEcran(true)}
                 aria-label="Agrandir l'illustration"
-                style={{ ...mono, fontSize: 13, color: accent, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', marginLeft: 'auto' }}
+                style={{ ...mono, fontSize: 15, color: accent, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', marginLeft: 'auto' }}
               >
                 ↗ AGRANDIR
               </button>
@@ -624,13 +611,13 @@ export default function PoemeDetail() {
             lettrine
             apres={feuillet ? (j => couture(feuillet.cases[j], j)) : undefined}
             entete={
-              <div style={{ ...mono, fontStyle: 'normal', fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-                CADAVRE EXQUIS · {dateStr}
+              <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+                Cadavre Exquis · {dateStr}
               </div>
             }
             pied={
-              <div style={{ ...mono, fontStyle: 'normal', fontSize: 13, lineHeight: 1.5, color: encre, opacity: 0.75, marginTop: 14, paddingTop: 8, borderTop: `0.5px solid ${encre}20` }}>
-                {libelleMorceaux(poeme.structureId, voixCount)} · {structLabel.toUpperCase()} · {heureStr}
+              <div style={{ ...mono, fontStyle: 'normal', fontSize: 15, lineHeight: 1.5, color: encre, opacity: 0.75, marginTop: 14, paddingTop: 8, borderTop: `0.5px solid ${encre}20` }}>
+                {libelleMorceaux(poeme.structureId, voixCount)} · {structLabel} · {heureStr}
               </div>
             }
             papier={{ couleur: feuille.couleur, sombre: feuille.sombre, ombre: feuille.ombreVolet, grain, bord: 16, dos: feuille.dos, ombreFeuille: feuille.ombre }}
@@ -663,26 +650,26 @@ export default function PoemeDetail() {
             disabled={partageEnCours}
             aria-label="Partager le poème en vidéo"
             className="appui"
-            style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', whiteSpace: 'nowrap', color: partageOk || partageEnCours ? accent : encre, opacity: partageOk || partageEnCours ? 0.9 : 0.8, background: 'none', border: 'none', cursor: partageEnCours ? 'default' : 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44 }}
+            style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', whiteSpace: 'nowrap', color: partageOk || partageEnCours ? accent : encre, opacity: partageOk || partageEnCours ? 0.9 : 0.8, background: 'none', border: 'none', cursor: partageEnCours ? 'default' : 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44 }}
           >
-            {partageEnCours ? tr('✦ EN COURS…', '✦ WORKING…') : partageOk ? tr('✓ PARTAGÉ', '✓ SHARED') : tr('PARTAGER', 'SHARE')}
+            {partageEnCours ? tr('✦ En cours…', '✦ Working…') : partageOk ? tr('✓ Partagé', '✓ Shared') : tr('Partager', 'Share')}
           </button>
           <button
             onClick={imprimerPoeme}
             aria-label="Imprimer le poème"
             className="appui"
-            style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', whiteSpace: 'nowrap', color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
+            style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', whiteSpace: 'nowrap', color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
           >
-            {tr('IMPRIMER', 'PRINT')}
+            {tr('Imprimer', 'Print')}
           </button>
           <button
             onClick={() => setCasesVisibles(v => !v)}
             aria-expanded={casesVisibles}
             aria-controls="poeme-detail"
             className="appui"
-            style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', whiteSpace: 'nowrap', color: casesVisibles ? accent : encre, opacity: casesVisibles ? 0.9 : 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
+            style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', whiteSpace: 'nowrap', color: casesVisibles ? accent : encre, opacity: casesVisibles ? 0.9 : 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
           >
-            {tr('COUTURES', 'SEAMS')}
+            {tr('Coutures', 'Seams')}
           </button>
         </motion.div>
 
@@ -700,7 +687,7 @@ export default function PoemeDetail() {
             style={{
               width: '100%', padding: '0.85em',
               background: 'transparent', color: encre,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
+              ...mono, fontSize: 17,
               border: `0.5px solid ${encre}25`,
               borderRadius: 3,
               cursor: pdfBusy ? 'wait' : 'pointer',
@@ -738,7 +725,7 @@ export default function PoemeDetail() {
               width: '100%', padding: '0.85em',
               background: 'transparent',
               color: publishError ? accent : encre,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
+              ...mono, fontSize: 17,
               border: `0.5px solid ${encre}25`,
               borderRadius: 3,
               cursor: publishing ? 'wait' : 'pointer',
@@ -748,7 +735,7 @@ export default function PoemeDetail() {
             {publishError === 'refus'
               ? tr('Refusé par le filtre de la galerie', 'Held back by the gallery filter')
               : publishError
-              ? tr('ERREUR', 'ERROR')
+              ? tr('Erreur', 'Error')
               : publishing
                 ? tr('✦ Publication…', '✦ Publishing…')
                 : tr('✦ Publier dans la galerie', '✦ Publish to the gallery')}
@@ -768,15 +755,9 @@ export default function PoemeDetail() {
         >
           <button
             onClick={() => navigate('/config')}
-            className="w-full flex items-center justify-center"
-            aria-label="Démarrer une nouvelle partie"
-            style={{
-              background: accent, color: btnText,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
-              padding: '1.1em 1em', border: 'none', borderRadius: 3, cursor: 'pointer', gap: 2,
-            }}
+            className="btn-primaire w-full"
           >
-            <span>{tr('Nouvelle partie', 'New game')}&nbsp;→</span>
+            {tr('Nouvelle partie', 'New game')}
           </button>
         </motion.div>
 
@@ -788,11 +769,11 @@ export default function PoemeDetail() {
                 key="suppr"
                 onClick={() => setConfirmSuppression(true)}
                 aria-label="Supprimer ce poème"
-                style={{ ...mono, fontSize: 13, color: encre, opacity: 0.9, background: 'none', border: 'none', cursor: 'pointer' }}
+                style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, background: 'none', border: 'none', cursor: 'pointer' }}
                 initial={{ opacity: 0.3 }}
                 exit={{ opacity: 0 }}
               >
-                {tr('— SUPPRIMER —', '— DELETE —')}
+                {tr('Supprimer', 'Delete')}
               </motion.button>
             ) : (
               <motion.div
@@ -801,17 +782,17 @@ export default function PoemeDetail() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
               >
-                <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8 }}>{tr('SUPPRIMER DÉFINITIVEMENT ?', 'DELETE FOREVER?')}</span>
+                <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8 }}>{tr('Supprimer définitivement ?', 'Delete forever?')}</span>
                 <button
                   onClick={supprimer}
                   aria-label="Confirmer la suppression"
-                  style={{ ...mono, fontSize: 13, color: accent, background: 'none', border: 'none', cursor: 'pointer' }}
-                >{tr('OUI', 'YES')}</button>
+                  style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: 'none', cursor: 'pointer' }}
+                >{tr('Oui', 'Yes')}</button>
                 <button
                   onClick={() => setConfirmSuppression(false)}
                   aria-label="Annuler la suppression"
-                  style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer' }}
-                >{tr('NON', 'NO')}</button>
+                  style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer' }}
+                >{tr('Non', 'NO')}</button>
               </motion.div>
             )}
           </AnimatePresence>
@@ -824,9 +805,9 @@ export default function PoemeDetail() {
         etape={T_DETAIL} total={TUTORIEL_TOTAL}
         titre={tr('Publie-le, si tu veux', 'Publish it, if you like')}
         corps={tr('La galerie rassemble les poèmes de tous les joueurs. Le tien peut en être.', 'The gallery gathers poems from every player. Yours can join them.')}
-        cible={tr('✦ PUBLIER DANS LA GALERIE', '✦ PUBLISH TO THE GALLERY')}
+        cible={tr('✦ Publier dans la galerie', '✦ Publish to the gallery')}
         onCompris={tutAvancer}
-        labelCompris={tr('TERMINER LE GUIDE →', 'FINISH THE GUIDE →')}
+        labelCompris={tr('Terminer le guide →', 'Finish the guide →')}
         onPasser={tutTerminer}
         accent={accent} encre={encre} bg={fond}
       />

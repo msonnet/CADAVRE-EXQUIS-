@@ -41,7 +41,7 @@ test('le joueur écrit le premier et le dernier fragment, la voix celui du milie
   await sceller(page).click()
 
   // Deuxième : la voix, et une seule fois.
-  await expect(page.getByText(/dépose son fragment/)).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/a déposé son fragment/).last()).toBeVisible({ timeout: 10000 })
   const guide = page.getByRole('dialog', { name: /Guide tutoriel/ })
   await expect(guide.getByText('La voix écrit en secret')).toBeVisible()
   await guide.getByRole('button', { name: /Écrire la suite/ }).click()
@@ -78,25 +78,25 @@ async function tourDeLaVoix(page: Page, voix: string, langue: 'fr' | 'en', muett
   await franchir(page)
 }
 
-test('la cartographe : on ne LA dérange pas, et elle dépose son fragment', async ({ page }) => {
+test('la cartographe écrit : l’écran le dit, et rien ne presse', async ({ page }) => {
   await preparer(page, [])
   await tourDeLaVoix(page, 'cartographe', 'fr', true)
   await expect(page.getByText('La cartographe', { exact: true })).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText('— NE PAS LA DÉRANGER —')).toBeVisible()
+  await expect(page.getByText(/^écrit…$/)).toBeVisible()
 })
 
-test('le fossoyeur se dit au masculin, de l’attente au dépôt', async ({ page }) => {
+test('le fossoyeur dépose son fragment, sans un « elle »', async ({ page }) => {
   await preparer(page, [])
   await tourDeLaVoix(page, 'fossoyeur', 'fr')
   await expect(page.getByText('Le fossoyeur', { exact: true })).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText(/il dépose son fragment/)).toBeVisible({ timeout: 10000 })
-  await expect(page.getByText(/elle dépose/)).toHaveCount(0)
+  await expect(page.getByText(/a déposé son fragment/).last()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/\belle\b/)).toHaveCount(0)
 })
 
-test('en anglais, « she lays down her fragment » sous la cartographe', async ({ page }) => {
+test('en anglais, « has laid down her fragment » sous la cartographe', async ({ page }) => {
   await preparer(page, [])
   await tourDeLaVoix(page, 'cartographe', 'en')
   await expect(page.getByText('The cartographer', { exact: true })).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText(/she lays down her fragment/)).toBeVisible({ timeout: 10000 })
-  await expect(page.getByText('— HER WORDS REMAIN SEALED —')).toBeVisible()
+  await expect(page.getByText(/has laid down her fragment/).last()).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText(/stays under the fold/)).toBeVisible()
 })

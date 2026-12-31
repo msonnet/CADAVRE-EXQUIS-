@@ -18,7 +18,7 @@ test('un lien de salon ouvert sans identité garde le code et le dit', async ({ 
   await seuil.click({ timeout: 4000 }).catch(() => {})
 
   await expect(page).toHaveURL(/\/online\?salon=KX7Q$/, { timeout: 5000 })
-  await expect(page.getByText(/ON T'ATTEND AU SALON KX7Q|YOU ARE EXPECTED AT ROOM KX7Q/)).toBeVisible()
+  await expect(page.getByText(/ON T'ATTEND AU SALON KX7Q|YOU ARE EXPECTED AT ROOM KX7Q/i)).toBeVisible()
 
   // Le code est retenu pendant qu'on passe ailleurs (le profil, par exemple).
   const retenu = await page.evaluate(() => sessionStorage.getItem('cadavre-salon-attendu'))

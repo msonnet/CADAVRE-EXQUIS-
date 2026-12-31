@@ -56,7 +56,7 @@ export default function Decouverte() {
   }
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="aide" hideSignature />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1 justify-center">
@@ -66,8 +66,8 @@ export default function Decouverte() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2 }}
         >
-          <div style={{ ...ui, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 14 }}>
-            {tr('— BIENVENUE —', '— WELCOME —')}
+          <div style={{ ...ui, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.01em', marginBottom: 14 }}>
+            {tr('Bienvenue', 'Welcome')}
           </div>
 
           <h1
@@ -105,7 +105,7 @@ export default function Decouverte() {
             onClick={passer}
             style={{
               ...ui, display: 'block', margin: '14px auto 0', fontSize: 13,
-              letterSpacing: '0.18em', textTransform: 'uppercase', color: encre, opacity: 0.5,
+              letterSpacing: '0.01em', color: encre, opacity: 0.5,
               background: 'none', border: 'none', cursor: 'pointer',
             }}
           >

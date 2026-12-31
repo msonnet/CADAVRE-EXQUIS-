@@ -208,13 +208,12 @@ export function libelleAcheve(m: MainPosee, maintenant: Date): string {
   const pose = new Date(m.pose)
   const hier = new Date(maintenant); hier.setDate(hier.getDate() - 1)
   if (pose.toDateString() === hier.toDateString()) {
-    return tr('TON POÈME D’HIER EST ACHEVÉ', 'YOUR POEM FROM YESTERDAY IS FINISHED')
+    return tr('Ton poème d’hier est achevé', 'Your poem from yesterday is finished')
   }
   if (pose.toDateString() === maintenant.toDateString()) {
-    return tr('TON POÈME EST ACHEVÉ', 'YOUR POEM IS FINISHED')
+    return tr('Ton poème est achevé', 'Your poem is finished')
   }
   const date = new Date(`${m.jour}T12:00:00Z`)
     .toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' })
-    .toUpperCase()
-  return tr(`TON POÈME DU ${date} EST ACHEVÉ`, `YOUR POEM OF ${date} IS FINISHED`)
+  return tr(`Ton poème du ${date} est achevé`, `Your poem of ${date} is finished`)
 }

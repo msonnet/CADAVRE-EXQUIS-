@@ -331,19 +331,19 @@ export default function OnlineDrawingCanvas({ onSubmit, raccordDataUrl, bandeNum
         {/* Raccord guide line */}
         {raccordDataUrl && canvasReady && (
           <div style={{ position: 'absolute', top: RACCORD_H, left: 0, right: 0, height: 1, background: `linear-gradient(to right,transparent,${accent}55 15%,${accent}55 85%,transparent)`, pointerEvents: 'none', zIndex: 5 }}>
-            <span style={{ position: 'absolute', right: 8, top: -12, ...mono, fontSize: 13, color: accent, background: `${CANVAS_BG_ACTUEL}ee`, padding: '1px 6px' }}>← {tr('RACCORD', 'JOIN')}</span>
+            <span style={{ position: 'absolute', right: 8, top: -12, ...mono, fontSize: 15, color: accent, background: `${CANVAS_BG_ACTUEL}ee`, padding: '1px 6px' }}>← {tr('Raccord', 'Join')}</span>
           </div>
         )}
 
         {/* Band badge — couleurs liées au papier pour rester lisible sur tout fond */}
-        <div style={{ position: 'absolute', top: 10, left: 10, ...mono, fontSize: 13, color: paperDef.ink, background: `${paperDef.bg}ee`, padding: '4px 10px', border: `0.5px solid ${paperDef.ink}30`, borderRadius: 3, pointerEvents: 'none' }}>
-          {tr('BANDE', 'BAND')} {bandeNum}/{totalBandes}
-          {partieNue(bandeNum - 1, totalBandes, langueActuelle()) && <> · {partieNue(bandeNum - 1, totalBandes, langueActuelle())!.toUpperCase()}</>}
+        <div style={{ position: 'absolute', top: 10, left: 10, ...mono, fontSize: 15, color: paperDef.ink, background: `${paperDef.bg}ee`, padding: '4px 10px', border: `0.5px solid ${paperDef.ink}30`, borderRadius: 3, pointerEvents: 'none' }}>
+          {tr('Bande', 'Band')} {bandeNum}/{totalBandes}
+          {partieNue(bandeNum - 1, totalBandes, langueActuelle()) && <> · {partieNue(bandeNum - 1, totalBandes, langueActuelle())}</>}
         </div>
 
         {zoom > 1.05 && (
           <button onClick={() => { setZoom(1); setPanX(0); setPanY(0); zoomRef.current = 1; panXRef.current = 0; panYRef.current = 0 }}
-            style={{ position: 'absolute', top: 10, right: 10, ...mono, fontSize: 13, color: paperDef.ink, background: `${paperDef.bg}ee`, border: `0.5px solid ${paperDef.ink}30`, borderRadius: 3, padding: '4px 10px', cursor: 'pointer', zIndex: 10 }}>
+            style={{ position: 'absolute', top: 10, right: 10, ...mono, fontSize: 15, color: paperDef.ink, background: `${paperDef.bg}ee`, border: `0.5px solid ${paperDef.ink}30`, borderRadius: 3, padding: '4px 10px', cursor: 'pointer', zIndex: 10 }}>
             ↺ {Math.round(zoom * 100)}%
           </button>
         )}
@@ -396,8 +396,8 @@ export default function OnlineDrawingCanvas({ onSubmit, raccordDataUrl, bandeNum
           ))}
           <div style={{ flex: 1 }} />
           <button onClick={handleSubmit} disabled={busy}
-            style={{ ...mono, fontSize: 17, background: encre, color: bg, border: 'none', cursor: busy ? 'wait' : 'pointer', padding: '10px 18px', borderRadius: 3, letterSpacing: '0.16em', whiteSpace: 'nowrap', flexShrink: 0, opacity: busy ? 0.6 : 1 }}>
-            {busy ? tr('ENVOI…', 'SENDING…') : tr('VALIDER →', 'DONE →')}
+            style={{ ...mono, fontSize: 17, background: encre, color: bg, border: 'none', cursor: busy ? 'wait' : 'pointer', padding: '10px 18px', borderRadius: 3, letterSpacing: '0.01em', whiteSpace: 'nowrap', flexShrink: 0, opacity: busy ? 0.6 : 1 }}>
+            {busy ? tr('Envoi…', 'Sending…') : tr('Valider →', 'Done →')}
           </button>
         </div>
       </div>
@@ -412,12 +412,12 @@ export default function OnlineDrawingCanvas({ onSubmit, raccordDataUrl, bandeNum
             onFermer={() => setShowColorPanel(false)}
             avant={
               <div style={{ marginBottom: 14 }}>
-                <span style={{ ...mono, fontSize: 12, color: `${TB_INK}80`, display: 'block', marginBottom: 8 }}>{tr('FOND PAPIER', 'PAPER')}</span>
+                <span style={{ ...mono, fontSize: 14, color: `${TB_INK}80`, display: 'block', marginBottom: 8 }}>{tr('Fond papier', 'Paper')}</span>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {PAPERS.map(p => (
                     <button key={p.id} type="button" onClick={() => changerPapier(p.id)} aria-pressed={paper === p.id}
                       style={{ flex: 1, height: 40, borderRadius: 10, background: p.bg, border: paper === p.id ? `2.5px solid ${accent}` : `1px solid ${TB_INK}22`, cursor: 'pointer' }}>
-                      <span style={{ fontFamily: "'Raleway', sans-serif", fontSize: 11, letterSpacing: '0.12em', color: p.ink, fontWeight: paper === p.id ? 700 : 400 }}>{p.nom.toUpperCase()}</span>
+                      <span style={{ fontFamily: "'Raleway', sans-serif", fontSize: 11, letterSpacing: '0.01em', color: p.ink, fontWeight: paper === p.id ? 700 : 400 }}>{p.nom}</span>
                     </button>
                   ))}
                 </div>

@@ -107,12 +107,12 @@ export function usePartage(opts: { libelleCopie?: string; libelleTravail?: strin
    * partage aurait été un mensonge.
    */
   function libelle(repos: string): string {
-    if (phase === 'echec') return tr('✕ PARTAGE IMPOSSIBLE', '✕ SHARING FAILED')
-    if (phase === 'fait') return tr('✓ PARTAGÉ', '✓ SHARED')
-    if (copie && enCours) return tr('✓ COPIÉ · VIDÉO…', '✓ COPIED · VIDEO…')
-    if (copie) return opts.libelleCopie ?? tr('✓ TEXTE COPIÉ', '✓ TEXT COPIED')
+    if (phase === 'echec') return tr('✕ Partage impossible', '✕ Sharing failed')
+    if (phase === 'fait') return tr('✓ Partagé', '✓ Shared')
+    if (copie && enCours) return tr('✓ Copié · vidéo…', '✓ Copied · video…')
+    if (copie) return opts.libelleCopie ?? tr('✓ Texte copié', '✓ Text copied')
     // « COMPOSITION… » pour les dessins : le mot est à eux, il reste.
-    if (enCours) return opts.libelleTravail ?? tr('✦ EN COURS…', '✦ WORKING…')
+    if (enCours) return opts.libelleTravail ?? tr('✦ En cours…', '✦ Working…')
     return repos
   }
 

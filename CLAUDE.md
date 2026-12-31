@@ -202,6 +202,15 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
 
 ## Les chantiers ouverts
 
+**« L'affiche », le nouveau visage du jeu — EN ATTENTE de l'auteur
+(31 décembre).** Il refuse « un style IA génératif basique » : ni cartes à
+ombre douce, ni pastilles, ni papier crème poli. Références, huit maquettes
+et règles : `docs/direction-artistique.md`, « L'affiche », et
+`scripts/temoins/affiches/`. Rien n'est intégré. L'ergonomie du même jour
+(journal, « Le contrôle du 31 décembre ») est sur la branche de
+développement, **pas sur `main`** : elle partira avec l'affiche, ou sur sa
+demande.
+
 **La direction artistique** — [`docs/direction-artistique.md`](docs/direction-artistique.md).
 L'auteur veut un jeu « à la pointe de la modernité », digne d'un studio de
 jeu mobile. Sept chantiers par ordre d'impact, à valider un à un sur images

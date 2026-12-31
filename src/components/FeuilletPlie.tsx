@@ -31,7 +31,7 @@ import { FaceFermee } from './Papier'
  */
 
 // L'ombre du pli, la surface du papier et les tranches sont dessinées dans
-// `Papier.tsx` (`OMBRE_PLI`, `surfacePapier`, `Tranches`, `FaceFermee`) :
+// `Papier.tsx` (`OMBRE_PLI`, `SURFACE_PAPIER`, `Tranches`, `FaceFermee`) :
 // l'écran d'écriture les emploie aussi, et deux copies d'un même papier
 // finiraient par différer. Leur histoire y est écrite, en face du code.
 

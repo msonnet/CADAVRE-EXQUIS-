@@ -84,16 +84,16 @@ export default function TutorielCoach({
           {/* Header : progression + passer */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ ...mono, fontSize: 11, color: accent, opacity: 0.85, letterSpacing: '0.24em', fontWeight: 700 }}>
-                {tr('GUIDE', 'GUIDE')}
+              <span style={{ ...mono, fontSize: 13, color: accent, opacity: 0.85, letterSpacing: '0.01em', fontWeight: 700 }}>
+                {tr('Guide', 'Guide')}
               </span>
               <ProgressDots etape={etape} total={total} accent={accent} encre={encre} />
             </div>
             <button
               onClick={onPasser}
-              style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0 12px 16px', minHeight: 44, marginTop: -12, marginBottom: -6 }}
+              style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0 12px 16px', minHeight: 44, marginTop: -12, marginBottom: -6 }}
             >
-              {tr('PASSER', 'SKIP')}
+              {tr('Passer', 'Skip')}
             </button>
           </div>
 
@@ -117,7 +117,7 @@ export default function TutorielCoach({
           {/* Action attendue dans la page — flèche pulsante vers la cible */}
           {cible && (
             <div style={{
-              ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.14em',
+              ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em',
               display: 'flex', alignItems: 'center', gap: 7,
               marginBottom: onCompris ? 10 : 0,
             }}>
@@ -141,7 +141,7 @@ export default function TutorielCoach({
                     width: '100%',
                     background: i === 0 ? accent : 'transparent',
                     color: i === 0 ? bg : encre,
-                    ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.16em',
+                    ...mono, fontSize: 15, letterSpacing: '0.01em',
                     padding: '0.85em 1em', borderRadius: 3, cursor: 'pointer',
                     border: i === 0 ? 'none' : `1px solid ${encre}40`,
                   }}
@@ -158,21 +158,21 @@ export default function TutorielCoach({
               <button
                 onClick={onCompris}
                 style={{
-                  ...mono, fontSize: 12, color: encre, opacity: 0.55,
+                  ...mono, fontSize: 14, color: encre, opacity: 0.55,
                   background: 'none', border: 'none', cursor: 'pointer',
                   padding: '10px 16px 10px 0', minHeight: 44,
                   textDecoration: 'underline', textUnderlineOffset: 3,
-                  letterSpacing: '0.14em',
+                  letterSpacing: '0.01em',
                 }}
               >
-                {labelCompris ?? tr('PLUS TARD →', 'LATER →')}
+                {labelCompris ?? tr('Plus tard →', 'Later →')}
               </button>
             ) : (
               <button
                 onClick={onCompris}
                 style={{
                   width: '100%', background: accent, color: bg,
-                  ...mono, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.18em',
+                  ...mono, fontSize: 15, letterSpacing: '0.01em',
                   padding: '0.85em 1.2em', border: 'none', cursor: 'pointer', borderRadius: 3,
                 }}
               >
@@ -250,7 +250,7 @@ export function TutorielFete({ visible, accent, encre, bg, onJour, onFermer }: {
             onClick={onJour}
             style={{
               width: '100%', background: encre, color: bg,
-              ...mono, fontSize: 15, letterSpacing: '0.12em', textTransform: 'uppercase',
+              ...mono, fontSize: 15, letterSpacing: '0.01em',
               padding: '0.85em 1em', border: 'none', borderRadius: 3, cursor: 'pointer',
             }}
           >
@@ -259,11 +259,11 @@ export function TutorielFete({ visible, accent, encre, bg, onJour, onFermer }: {
           <button
             onClick={onFermer}
             style={{
-              ...mono, fontSize: 12, letterSpacing: '0.1em', marginTop: 10,
+              ...mono, fontSize: 14, letterSpacing: '0.01em', marginTop: 10,
               background: 'none', border: 'none', color: encre, opacity: 0.55, cursor: 'pointer',
             }}
           >
-            {tr('PLUS TARD', 'LATER')}
+            {tr('Plus tard', 'Later')}
           </button>
         </motion.div>
       )}

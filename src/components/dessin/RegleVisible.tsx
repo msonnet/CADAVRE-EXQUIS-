@@ -67,7 +67,7 @@ export default function RegleVisible({ regle, onChange }: Props) {
       </svg>
       <span style={{
         position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', pointerEvents: 'none',
-        fontFamily: "'Raleway', sans-serif", fontSize: 13, fontWeight: 700, color: '#4b4236', letterSpacing: '0.04em',
+        fontFamily: "'Raleway', sans-serif", fontSize: 13, fontWeight: 700, color: '#4b4236', letterSpacing: '0.01em',
         opacity: tourne ? 1 : 0.55, transition: 'opacity 0.2s',
       }}>{degres}°</span>
     </div>

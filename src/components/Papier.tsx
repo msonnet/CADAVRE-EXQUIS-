@@ -24,14 +24,18 @@ import type { Visibilite } from '../types'
  */
 
 /**
- * La surface du papier : une teinte d'encre à peine posée.
+ * La surface du papier : la feuille de la fin de partie, posée dès l'écriture.
  *
- * C'est ce qui fait la différence entre une feuille et quatre traits.
- * Dérivée de l'ENCRE et non d'une couleur fixe : sur les ambiances claires
- * elle assombrit d'un rien, sur les sombres — où l'encre est une crème —
- * elle éclaircit. Dans les deux cas la feuille se détache de son fond.
+ * Ce fut une teinte d'encre à peine posée (`${encre}09`) : sur les ambiances
+ * claires, elle ASSOMBRISSAIT le fond, et la feuille se lisait comme une boîte
+ * grise. La vraie feuille — plus claire que la table, son ombre, son grain —
+ * n'arrivait qu'au dévoilement. C'est la même du premier mot au dernier
+ * depuis le 31 décembre ; `ReveProvider` écrit ses couleurs (`--feuille-*`).
  */
-export const surfacePapier = (encre: string) => `${encre}09`
+export const SURFACE_PAPIER: CSSProperties = {
+  backgroundColor: 'var(--feuille)',
+  backgroundImage: 'var(--feuille-grain)',
+}
 
 /**
  * La pliure : un creux et une arête, un pixel chacun.
@@ -123,9 +127,9 @@ export function Tranches({ n, encre, sens = 'dessous' }: { n: number; encre: str
  * montre sans qu'on puisse le toucher — on passe le téléphone, on n'ouvre
  * rien.
  */
-export function FaceFermee({ tranches, accent, encre, children, style }: {
+export function FaceFermee({ tranches, encre, children, style }: {
   tranches: number
-  accent: string
+  accent?: string
   encre: string
   children?: ReactNode
   style?: CSSProperties
@@ -134,15 +138,12 @@ export function FaceFermee({ tranches, accent, encre, children, style }: {
     <div data-feuillet-ferme={tranches} style={style}>
       <div style={{
         position: 'relative',
-        background: surfacePapier(encre),
-        // Un trait plein plutôt qu'une ombre portée : sur les ambiances
-        // sombres une ombre ne se voit pas, un bord se voit toujours. Le
-        // bord HAUT prend l'accent : c'est le seul bord d'une feuille pliée
-        // qui ne soit pas un pli, et il mérite d'être nommé.
-        border: `0.5px solid ${encre}22`,
-        borderTop: `1.5px solid ${accent}55`,
+        ...SURFACE_PAPIER,
+        // Son ombre sur fond clair, un liseré de lumière sur fond sombre :
+        // `papierDeLaFeuille` choisit. Plus de filet d'accent en tête.
+        boxShadow: 'var(--feuille-ombre)',
         borderRadius: 2,
-        padding: '18px 14px 16px',
+        padding: '22px 18px 20px',
       }}>
         {/* L'ombre du premier pli, serrée sous le bord bas de la face. */}
         <div aria-hidden style={{
@@ -182,11 +183,10 @@ export function Feuillet({ plis, encre, levre, children, style }: {
         <div
           data-levre
           style={{
-            background: surfacePapier(encre),
-            border: `0.5px solid ${encre}22`,
-            borderBottom: 'none',
+            ...SURFACE_PAPIER,
+            boxShadow: 'var(--feuille-ombre)',
             borderRadius: '2px 2px 0 0',
-            padding: '10px 14px 12px',
+            padding: '14px 18px 14px',
           }}
         >
           {levre}
@@ -202,23 +202,22 @@ export function Feuillet({ plis, encre, levre, children, style }: {
  *
  * Une bande de papier libre, et non plus une boîte à cadre d'accent. Son
  * bord haut dit où l'on est dans la feuille : au premier acte c'est le haut
- * de la feuille, filet d'accent comme la face de `FeuilletPlie` ; ensuite
- * c'est une PLIURE — on écrit sous ce qui a été rabattu.
+ * de la feuille ; ensuite c'est une PLIURE — on écrit sous ce qui a été
+ * rabattu.
  */
-export function Bande({ encre, accent, sousUnPli, children }: {
-  encre: string
-  accent: string
-  sousUnPli: boolean
+export function Bande({ sousUnPli, children }: {
+  encre?: string
+  accent?: string
+  sousUnPli?: boolean
   children: ReactNode
 }) {
   return (
     <div style={{
       position: 'relative',
-      background: surfacePapier(encre),
-      border: `0.5px solid ${encre}22`,
-      borderTop: sousUnPli ? 'none' : `1.5px solid ${accent}55`,
+      ...SURFACE_PAPIER,
+      boxShadow: 'var(--feuille-ombre)',
       borderRadius: sousUnPli ? '0 0 2px 2px' : 2,
-      padding: '14px 14px 12px',
+      padding: '20px 18px 18px',
     }}>
       {sousUnPli && (
         <>

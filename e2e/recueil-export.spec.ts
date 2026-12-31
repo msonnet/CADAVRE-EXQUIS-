@@ -69,7 +69,7 @@ test('le recueil s’emporte, en lisible et en sauvegarde', async ({ page }) => 
   await expect(page.getByText(/ne vit que sur cet appareil|lives only on this device/)).toBeVisible()
 
   const lisible = page.waitForEvent('download')
-  await page.getByRole('button', { name: /À LIRE|READABLE/ }).click()
+  await page.getByRole('button', { name: /À LIRE|READABLE/i }).click()
   const txt = await lisible
   const contenu = readFileSync(await txt.path(), 'utf8')
   expect(contenu, 'les poèmes sont dedans').toContain('le vernis craque sous la lampe')
@@ -77,7 +77,7 @@ test('le recueil s’emporte, en lisible et en sauvegarde', async ({ page }) => 
   expect(txt.suggestedFilename()).toMatch(/\.txt$/)
 
   const sauvegarde = page.waitForEvent('download')
-  await page.getByRole('button', { name: /SAUVEGARDE|BACKUP/ }).click()
+  await page.getByRole('button', { name: /SAUVEGARDE|BACKUP/i }).click()
   expect((await sauvegarde).suggestedFilename()).toMatch(/\.json$/)
 })
 
@@ -92,7 +92,7 @@ test('une bibliothèque effacée se remet à partir du fichier', async ({ page }
   await expect(page.getByText('le vernis craque sous la lampe')).toBeVisible()
 
   const attendu = page.waitForEvent('download')
-  await page.getByRole('button', { name: /SAUVEGARDE|BACKUP/ }).click()
+  await page.getByRole('button', { name: /SAUVEGARDE|BACKUP/i }).click()
   const chemin = await (await attendu).path()
 
   // ── On efface tout, comme le ferait un navigateur vidé ──

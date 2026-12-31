@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import { Decor, useReve } from '../reve'
+import { mono } from '../lib/typo'
 import { useSound } from '../hooks/useSound'
 import { lireSerie, type Serie } from '../utils/streak'
 import { rearmerRappelSiActif } from '../utils/notifications'
@@ -10,16 +11,9 @@ import { libelleSerie } from '../lib/attribution'
 import { sceauDuJour, libelleAcheve } from '../lib/jourLocal'
 import { tr, langueActuelle } from '../i18n'
 import { pavesAccueil } from '../lib/nuances'
+import { papierDeLaFeuille } from '../lib/papier'
 
 const ONBOARDING_KEY = 'cadavre-onboarding-done'
-function toRomain(n: number): string {
-  const map: [number, string][] = [
-    [1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
-    [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I'],
-  ]
-  return map.reduce((r, [v, s]) => { while (n >= v) { r += s; n -= v } return r }, '')
-}
-
 export default function Accueil() {
   const navigate = useNavigate()
   const seance = useReve()
@@ -85,9 +79,8 @@ export default function Accueil() {
   const c = seance?.colorSchema
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
   const num = String(((seance?.seed ?? 0) % 999) + 1).padStart(3, '0')
-  const annee = toRomain(new Date().getFullYear())
   const idxBiais = seance?.idxBiais ?? -1
   const angleBiais = seance?.angleBiais ?? 0
   const letters = 'Exquis'
@@ -95,7 +88,9 @@ export default function Accueil() {
   const bg = c?.bg ?? '#0f0805'
   // Les quatre modes de jeu : l'accent du jour et trois nuances de lui (voir le bloc des pavés).
   const pavés = pavesAccueil(accent, bg)
-  const ui: React.CSSProperties = { fontFamily: "'Raleway', sans-serif" }
+  // Le sceau du jour est un rond de papier posé là : la même feuille que le poème.
+  const papier = papierDeLaFeuille(bg, encre)
+  const ui: React.CSSProperties = mono
 
   const cadavreSide = seance?.symbolSide === 'right' ? 'left' : 'right'
   const exquisStyle: React.CSSProperties = cadavreSide === 'right'
@@ -107,84 +102,37 @@ export default function Accueil() {
     // Samsung réglé en grand texte, ou un téléphone de 320 points, un écran
     // FIXE coupait le pied de page — RÈGLES et RÉGLAGES devenaient
     // inatteignables. La page grandit plutôt que de couper.
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh overflow-hidden safe-top safe-bottom">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
 
       <Decor variant="accueil" hideCitation hideSignature />
 
-      {/* ── HEADER ── */}
-      <div style={{
-        position: 'relative', zIndex: 10,
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-      }}>
+      {/* ── HEADER ──
+           Une ligne au lieu de trois : le numéro et l'heure du rêve à
+           gauche, l'ambiance du jour à droite — le mot entier est le bouton
+           qui en tire une autre, et non plus la seule étoile. */}
+      <div className="entete" style={{ zIndex: 10, gap: 12 }}>
         <span style={{
-          ...ui, fontSize: 13, letterSpacing: '0.1em',
-          color: encre, opacity: 0.7, whiteSpace: 'nowrap',
+          ...ui, fontSize: 14, color: encre, opacity: 0.75,
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0,
         }}>
-          N° {num} · {annee}
+          {serie.compte >= 2
+            ? libelleSerie(serie.compte)
+            : `N° ${num}${seance?.heure ? ` · ${tr('rêvé à', 'dreamt at')} ${seance.heure}` : ''}`}
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
-          <button
-            onClick={() => seance?.retirer()}
-            title={tr('Re-tirer un rêve', 'Draw a new dream')}
-            aria-label={tr('Tirer une nouvelle ambiance', 'Draw a new ambience')}
-            style={{
-              ...ui, fontSize: 15, color: accent, opacity: 0.9,
-              background: 'none', border: 'none', cursor: 'pointer',
-              padding: '12px 10px', margin: '-12px -4px',
-            }}
-          >✦</button>
-          <span style={{
-            ...ui, fontSize: 13, letterSpacing: '0.1em',
-            color: accent, fontWeight: 700, whiteSpace: 'nowrap',
-          }}>
-            {colorLabel}
-          </span>
-        </div>
+        <button
+          onClick={() => seance?.retirer()}
+          title={tr('Re-tirer un rêve', 'Draw a new dream')}
+          aria-label={tr('Tirer une nouvelle ambiance', 'Draw a new ambience')}
+          style={{
+            ...ui, fontSize: 14, fontWeight: 700, color: accent,
+            background: 'none', border: 'none', cursor: 'pointer',
+            padding: '10px 0', whiteSpace: 'nowrap', flexShrink: 0,
+          }}
+        >✦ {colorLabel}</button>
       </div>
-
-      <hr style={{
-        border: 'none', borderTop: `1.2px solid ${accent}`,
-        marginTop: 6, opacity: 0.45, position: 'relative', zIndex: 10,
-      }} />
-      {(serie.compte >= 2 || seance?.heure) && (
-        <div style={{
-          position: 'relative', zIndex: 10, marginTop: 3,
-          display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-          ...ui, fontSize: 11, letterSpacing: '0.06em',
-          color: accent, opacity: 0.5,
-        }}>
-          <span>
-            {serie.compte >= 2 ? libelleSerie(serie.compte) : ''}
-          </span>
-          {seance?.heure && <span>{tr('rêvé à', 'dreamt at')} {seance.heure}</span>}
-        </div>
-      )}
 
       {/* ── ZONE CENTRALE ── */}
       <div className="relative flex flex-col flex-1 justify-end" style={{ zIndex: 10 }}>
-
-        {/* Accent vertical éditorial — chiffre de séance */}
-        <motion.div
-          style={{
-            position: 'absolute',
-            top: '8%',
-            ...(cadavreSide === 'right' ? { left: 0 } : { right: 0 }),
-            writingMode: 'vertical-rl',
-            textOrientation: 'mixed',
-            fontFamily: "'Raleway', sans-serif",
-            fontSize: 9,
-            letterSpacing: '0.28em',
-            textTransform: 'uppercase',
-            color: accent,
-            opacity: 0.30,
-            userSelect: 'none',
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.30 }}
-          transition={{ duration: 1.4, delay: 0.8 }}
-        >
-          {num} · {annee}
-        </motion.div>
 
         <motion.div
           className="mb-3"
@@ -240,7 +188,6 @@ export default function Accueil() {
         {/* ── CITATION ── */}
         {seance?.citation && (
           <div style={{ marginBottom: 14 }}>
-            <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.18, marginBottom: 10 }} />
             <span style={{
               fontFamily: "'Playfair Display', serif", fontSize: 17, lineHeight: 1.5,
               color: encre, display: '-webkit-box', fontStyle: 'italic',
@@ -249,8 +196,7 @@ export default function Accueil() {
               {seance.citation.t}
             </span>
             <div style={{
-              ...ui, fontSize: 13, letterSpacing: '0.1em', fontWeight: 700,
-              textTransform: 'uppercase', color: accent, marginTop: 5,
+              ...ui, fontSize: 14, color: encre, opacity: 0.7, marginTop: 3,
             }}>
               {seance.citation.a}
             </div>
@@ -286,19 +232,16 @@ export default function Accueil() {
 
              La hiérarchie ne tient plus au contour mais à la HAUTEUR. Les
              deux cadavres sont le jeu d'origine et ouvrent la grille à
-             0,9 em ; le second rang descend à 0,65 em. Même voix, un cran
+             62 px ; le second rang descend à 50. Même voix, un cran
              plus bas — on voit d'abord les cadavres, ensuite le reste.
 
-             À 320 points, les DEUX rangs ont moins de 44 px de dessin — 41
-             en haut, 35 en bas : c'est la zone d'appui globale d'`index.css`
-             qui les porte à 44, sans grossir le pavé. Elle déborde alors de
-             chaque côté de l'écart, 1,6 px sous le rang haut, 4,7 px au-dessus
-             du rang bas : d'où 8 px entre les rangs et non 6, où les deux
-             zones se chevauchaient. À 8 il reste 1,7 px de marge.
-             `accueil.spec.ts` balaie l'écart au pixel par `elementFromPoint`. */}
+             Depuis le 31 décembre les deux rangs dépassent 44 px de dessin
+             (62 et 50) et portent une tranche : le pavé s'enfonce sous le
+             doigt (`.pave`). `accueil.spec.ts` balaie toujours l'écart
+             entre les rangs au pixel par `elementFromPoint`. */}
         <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 6px',
-          marginBottom: 10,
+          display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 8px',
+          marginBottom: 8,
         }}>
           {[
             { label: tr('Cadavre Écrit', 'Written Cadavre'), path: '/config',        haut: true,  fond: pavés[0] },
@@ -309,14 +252,15 @@ export default function Accueil() {
             <button
               key={path}
               onClick={() => nav(path)}
+              className="pave"
               style={{
                 minWidth: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: fond, color: bg,
-                ...ui, fontSize: 'clamp(11px, 3.8vw, 15px)', letterSpacing: '0.06em', textTransform: 'uppercase',
-                padding: haut ? '0.9em 0.5em' : '0.65em 0.5em',
+                ...ui, fontSize: 'clamp(14px, 4.3vw, 17px)', fontWeight: 700,
+                minHeight: haut ? 62 : 50, padding: '0 0.4em',
                 border: 'none', cursor: 'pointer',
-                borderRadius: 3, whiteSpace: 'nowrap',
+                borderRadius: 4, whiteSpace: 'nowrap',
               }}
             >
               {label}
@@ -345,8 +289,8 @@ export default function Accueil() {
               key={path}
               onClick={() => nav(path)}
               style={{
-                ...ui, fontSize: 13, letterSpacing: '0.12em', textTransform: 'uppercase',
-                color: encre, opacity: 0.65, fontWeight: 700,
+                ...ui, fontSize: 16,
+                color: encre, opacity: 0.85, fontWeight: 600,
                 background: 'none', border: 'none', cursor: 'pointer',
                 textAlign: (align as 'right') ?? 'left',
                 padding: '10px 0',
@@ -378,20 +322,19 @@ export default function Accueil() {
             style={{
               gridColumn: 2, gridRow: '1 / 3',
               justifySelf: 'center', alignSelf: 'center',
-              width: 52, height: 52, borderRadius: '50%',
+              width: 68, height: 68, borderRadius: '50%',
               display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center', gap: 1,
-              background: 'none', cursor: 'pointer',
-              border: `1px solid ${accent}`,
-              transition: 'border-color 0.3s',
+              background: papier.couleur, boxShadow: papier.ombre, cursor: 'pointer',
+              border: 'none',
             }}
           >
-            <span style={{ fontSize: 13, lineHeight: 1, color: accent }}>{sceau.ecrit ? '✦' : '✧'}</span>
+            <span style={{ fontSize: 17, lineHeight: 1, color: accent }}>{sceau.ecrit ? '✦' : '✧'}</span>
             <span style={{
-              ...ui, fontSize: 9, letterSpacing: '0.14em', fontWeight: 700,
-              color: accent, opacity: 0.9,
+              ...ui, fontSize: 14, fontWeight: 700, lineHeight: 1.2,
+              color: accent,
             }}>
-              {tr('JOUR', 'DAY')}
+              {tr('Jour', 'Day')}
             </span>
           </button>
         </div>
@@ -412,7 +355,7 @@ export default function Accueil() {
             onClick={() => nav(`/poeme-du-jour?jour=${sceau.acheve!.jour}`)}
             style={{
               display: 'block', width: '100%', textAlign: 'center',
-              ...ui, fontSize: 11, letterSpacing: '0.12em', fontWeight: 700,
+              ...ui, fontSize: 15, fontWeight: 700,
               color: accent, background: 'none', border: 'none', cursor: 'pointer',
               padding: '4px 0 6px', lineHeight: 1.5,
             }}

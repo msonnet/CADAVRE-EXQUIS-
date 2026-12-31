@@ -15,7 +15,8 @@ import { papierDeLaFeuille, grainDuPapier } from '../lib/papier'
 import TutorielCoach from '../components/TutorielCoach'
 import { useTutoriel, TUTORIEL_TOTAL, T_FIN_REVEL, T_FIN_SUITE, T_BIBLIO } from '../hooks/useTutoriel'
 import { vibrer } from '../utils/haptics'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import MurAbonnement from '../components/MurAbonnement'
 import SoldeEncrier from '../components/SoldeEncrier'
@@ -136,7 +137,7 @@ export default function FinDePartie() {
   const [texteCorrige, setTexteCorrige] = useState<string | null>(null)
   const correctionPromise = useRef<Promise<string> | null>(null)
   const [pleinEcran, setPleinEcran] = useState(false)
-  const partage = usePartage({ libelleCopie: tr('✓ POÈME COPIÉ', '✓ POEM COPIED') })
+  const partage = usePartage({ libelleCopie: tr('✓ Poème copié', '✓ Poem copied') })
   const { profile } = useAuth()
   const { jouer } = useSound()
 
@@ -165,10 +166,10 @@ export default function FinDePartie() {
   const grain = grainDuPapier(feuille.sombre)
   const BORD_FEUILLE = 16
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = sc?.name.toUpperCase() ?? ''
+  const colorLabel = sc?.name ?? ''
   // Les liens empilés du bas : une boîte de 44 px chacun (voir plus bas).
   const lienBas: React.CSSProperties = {
-    ...mono, fontSize: 13, color: encre, opacity: 0.75, background: 'none', border: 'none', textAlign: 'center',
+    ...mono, fontSize: 15, color: encre, opacity: 0.75, background: 'none', border: 'none', textAlign: 'center',
     minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center',
   }
   const { etape: tutEtape, actif: tutActif, avancer: tutAvancer, allerA: tutAllerA, terminer: tutTerminer } = useTutoriel()
@@ -340,7 +341,7 @@ export default function FinDePartie() {
         </p>
         <button
           onClick={() => navigate('/config')}
-          style={{ marginTop: 32, background: accent, color: btnText, ...mono, fontSize: 17, textTransform: 'uppercase', padding: '0.9em 1.8em', border: 'none', cursor: 'pointer', borderRadius: 3 }}
+          className="btn-primaire" style={{ marginTop: 32 }}
         >
           {tr('Nouvelle partie', 'New game')}
         </button>
@@ -381,7 +382,7 @@ export default function FinDePartie() {
     const suivante = voilee && i === devoilees
     // Petites capitales par le style, pas par le texte : le lecteur d'écran
     // lit un nom, il n'épelle pas des majuscules.
-    const signe: React.CSSProperties = { ...mono, fontSize: 11, letterSpacing: '0.12em', fontStyle: 'normal', textIndent: 0, textTransform: 'uppercase' }
+    const signe: React.CSSProperties = { ...mono, fontSize: 13, letterSpacing: '0.01em', fontStyle: 'normal', textIndent: 0, }
     return (
       <motion.div
         data-couture
@@ -399,10 +400,10 @@ export default function FinDePartie() {
               aria-label={tr(`Dévoiler qui a écrit le fragment ${i + 1}`, `Reveal who wrote fragment ${i + 1}`)}
               style={{ ...signe, color: accent, background: 'none', border: 'none', borderBottom: `1px dotted ${accent}`, padding: 0, cursor: 'pointer' }}
             >
-              {tr('QUI ?', 'WHO?')}
+              {tr('Qui ?', 'Who?')}
             </button>
           ) : voilee ? (
-            <span aria-hidden="true" style={{ opacity: 0.35, letterSpacing: '0.3em' }}>· · ·</span>
+            <span aria-hidden="true" style={{ opacity: 0.35, letterSpacing: '0.01em' }}>· · ·</span>
           ) : (
             <motion.span
               ref={el => { voiles.current[i] = el }}
@@ -468,7 +469,6 @@ export default function FinDePartie() {
     le titre de la feuille, et non son rang. C'est déjà son emploi au détail
     du poème, où il ne compte rien.
   */
-  const feuilletLabel = `${tr('FEUILLET', 'FOLIO')} · ${tr('FIN', 'END')}`
   const labelStyle = STYLES.find(s => s.id === styleChoisi)?.label
 
   return (
@@ -488,7 +488,7 @@ export default function FinDePartie() {
           />
         )}
       </AnimatePresence>
-      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
         <Decor variant={illustrationUrl ? 'fin-image' : 'fin'} />
 
       {/* ── LE MUR ── */}
@@ -533,16 +533,16 @@ export default function FinDePartie() {
               style={{ maxWidth: '95vw', maxHeight: '88vh', objectFit: 'contain' }}
             />
             {labelStyle && (
-              <p style={{ fontFamily: "'Raleway', sans-serif", fontSize: 13, letterSpacing: '0.18em', color: '#e8d4b8', opacity: 0.75, marginTop: 12 }}>
-                {labelStyle.toUpperCase()}
+              <p style={{ fontFamily: "'Raleway', sans-serif", fontSize: 13, letterSpacing: '0.01em', color: '#e8d4b8', opacity: 0.75, marginTop: 12 }}>
+                {labelStyle}
               </p>
             )}
             <button
               aria-label="Fermer le plein écran"
               onClick={e => { e.stopPropagation(); setPleinEcran(false) }}
-              style={{ position: 'absolute', top: 'max(20px, var(--sa-top))', right: 'max(20px, var(--sa-right))', fontFamily: "'Raleway', sans-serif", fontSize: 13, letterSpacing: '0.18em', color: '#e8d4b8', opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}
+              style={{ position: 'absolute', top: 'max(20px, var(--sa-top))', right: 'max(20px, var(--sa-right))', fontFamily: "'Raleway', sans-serif", fontSize: 13, letterSpacing: '0.01em', color: '#e8d4b8', opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}
             >
-              ✕ {tr('FERMER', 'CLOSE')}
+              ✕ {tr('Fermer', 'Close')}
             </button>
           </motion.div>
         )}
@@ -551,16 +551,7 @@ export default function FinDePartie() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {feuilletLabel}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
 
         {/* ── TITLE — frappé au lever de rideau ──
             Un vrai titre (`h1`), au style inchangé : le rotor « Titres » de
@@ -621,15 +612,15 @@ export default function FinDePartie() {
             onPliPose={() => vibrer('tick')}
             apres={couture}
             entete={
-              <div style={{ ...mono, fontStyle: 'normal', fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-                CADAVRE EXQUIS · {new Date(poeme.dateCreation).toLocaleDateString(tr('fr-FR', 'en-GB'), { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase()}
+              <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+                Cadavre Exquis · {new Date(poeme.dateCreation).toLocaleDateString(tr('fr-FR', 'en-GB'), { day: '2-digit', month: 'long', year: 'numeric' })}
               </div>
             }
             papier={{ couleur: feuille.couleur, sombre: feuille.sombre, ombre: feuille.ombreVolet, grain, bord: BORD_FEUILLE, dos: feuille.dos, ombreFeuille: feuille.ombre }}
             // Le pied est écrit sur le dernier volet : il arrive avec lui.
             pied={
-              <div style={{ ...mono, fontStyle: 'normal', fontSize: 13, lineHeight: 1.5, color: encre, opacity: 0.75, marginTop: 14, paddingTop: 8, borderTop: `0.5px solid ${encre}20` }}>
-                {libelleMorceaux(poeme.structureId, voixCount)} · {structLabel.toUpperCase()} · {heureStr}
+              <div style={{ ...mono, fontStyle: 'normal', fontSize: 15, lineHeight: 1.5, color: encre, opacity: 0.75, marginTop: 14, paddingTop: 8, borderTop: `0.5px solid ${encre}20` }}>
+                {libelleMorceaux(poeme.structureId, voixCount)} · {structLabel} · {heureStr}
               </div>
             }
             style={{
@@ -658,9 +649,9 @@ export default function FinDePartie() {
                 <div className="flex justify-end">
                   <button
                     onClick={() => setDevoilees(poeme.cases.length)}
-                    style={{ ...mono, fontSize: 11, letterSpacing: '0.15em', color: encre, opacity: 0.6, background: 'none', border: 'none', cursor: 'pointer', minHeight: 44 }}
+                    style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.6, background: 'none', border: 'none', cursor: 'pointer', minHeight: 44 }}
                   >
-                    {tr('TOUT DÉVOILER', 'REVEAL ALL')}
+                    {tr('Tout dévoiler', 'Reveal all')}
                   </button>
                 </div>
               )}
@@ -725,14 +716,14 @@ export default function FinDePartie() {
             </button>
             <div className="flex justify-between items-center">
               {labelStyle && !generatingIllustration && (
-                <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75 }}>{labelStyle.toUpperCase()}</span>
+                <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75 }}>{labelStyle}</span>
               )}
               {!generatingIllustration && (
                 <button
                   onClick={() => setPleinEcran(true)}
                   aria-label="Agrandir l'illustration"
-                  style={{ ...mono, fontSize: 13, color: accent, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', marginLeft: 'auto' }}
-                >↗ {tr('AGRANDIR', 'ENLARGE')}</button>
+                  style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', marginLeft: 'auto' }}
+                >↗ {tr('Agrandir', 'Enlarge')}</button>
               )}
             </div>
             {/* Prompt reveal — always visible after generation */}
@@ -740,7 +731,7 @@ export default function FinDePartie() {
               <div className="w-full">
                 <button
                   onClick={() => setPromptVisible(v => !v)}
-                  style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >
                   {promptVisible ? tr('↑ masquer le prompt', '↑ hide the prompt') : tr('→ voir le prompt IA', '→ see the AI prompt')}
                 </button>
@@ -782,7 +773,7 @@ export default function FinDePartie() {
                 animate={{ opacity: [0.3, 1, 0.3] }}
                 transition={{ duration: 1.8, repeat: Infinity }}
               >✦</motion.span>
-              <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8 }}>{labelStyle?.toUpperCase()} {tr('EN COURS…', 'IN PROGRESS…')}</p>
+              <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8 }}>{labelStyle} {tr('En cours…', 'In progress…')}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -801,19 +792,9 @@ export default function FinDePartie() {
             <button
               onClick={memeTable}
               disabled={relance}
-              className="w-full flex items-center justify-center"
-              style={{
-                background: accent, color: btnText,
-                ...mono, fontSize: 17,
-                textTransform: 'uppercase',
-                padding: '1.15em 1em',
-                border: 'none', cursor: relance ? 'default' : 'pointer',
-                gap: 2,
-                borderRadius: 3,
-                opacity: relance ? 0.7 : 1,
-              }}
+              className="btn-primaire w-full"
             >
-              <span>{tr('Une autre, à la même table', 'Another, at the same table')}&nbsp;→</span>
+              {tr('Une autre, à la même table', 'Another, at the same table')}
             </button>
           ) : (
           <button
@@ -822,18 +803,9 @@ export default function FinDePartie() {
               if (tutActif && tutEtape >= T_FIN_REVEL && tutEtape < T_BIBLIO) tutAllerA(T_BIBLIO)
               navigate('/bibliotheque')
             }}
-            className="w-full flex items-center justify-center"
-            style={{
-              background: accent, color: btnText,
-              ...mono, fontSize: 17,
-              textTransform: 'uppercase',
-              padding: '1.15em 1em',
-              border: 'none', cursor: 'pointer',
-              gap: 2,
-              borderRadius: 3,
-            }}
+            className="btn-primaire w-full"
           >
-            <span>{tr('Sceller au recueil', 'Seal into the collection')}&nbsp;→</span>
+            {tr('Sceller au recueil', 'Seal into the collection')}
           </button>
           )}
 
@@ -850,27 +822,27 @@ export default function FinDePartie() {
             onClick={partager}
             disabled={partage.enCours}
             className="appui"
-            style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', whiteSpace: 'nowrap', color: partage.actif ? accent : encre, opacity: partage.actif ? 0.9 : 0.7, background: 'none', border: 'none', cursor: partage.enCours ? 'default' : 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44 }}
+            style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', whiteSpace: 'nowrap', color: partage.actif ? accent : encre, opacity: partage.actif ? 0.9 : 0.7, background: 'none', border: 'none', cursor: partage.enCours ? 'default' : 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44 }}
           >
-            {partage.libelle(tr('PARTAGER', 'SHARE'))}
+            {partage.libelle(tr('Partager', 'Share'))}
           </button>
           <button
             onClick={() => setActiveSection(s => s === 'coutures' ? null : 'coutures')}
             aria-expanded={couturesOuvertes}
             aria-controls="feuillet-fin"
             className="appui"
-            style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', whiteSpace: 'nowrap', color: activeSection === 'coutures' ? accent : encre, opacity: activeSection === 'coutures' ? 0.9 : 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
+            style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', whiteSpace: 'nowrap', color: activeSection === 'coutures' ? accent : encre, opacity: activeSection === 'coutures' ? 0.9 : 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
           >
-            {tr('COUTURES', 'SEAMS')}
+            {tr('Coutures', 'Seams')}
           </button>
           <button
             onClick={() => setActiveSection(s => s === 'image' ? null : 'image')}
             className="appui"
             aria-expanded={activeSection === 'image'}
             aria-controls="panneau-image"
-            style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', whiteSpace: 'nowrap', color: activeSection === 'image' ? accent : encre, opacity: activeSection === 'image' ? 0.9 : 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
+            style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', whiteSpace: 'nowrap', color: activeSection === 'image' ? accent : encre, opacity: activeSection === 'image' ? 0.9 : 0.7, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'center', padding: '12px 0', minHeight: 44, borderLeft: `0.5px solid ${encre}1f` }}
           >
-            {tr('IMAGE', 'IMAGE')}
+            {tr('Image', 'Image')}
           </button>
         </div>
 
@@ -924,9 +896,9 @@ export default function FinDePartie() {
                 {promptLibre.trim() && (
                   <button
                     onClick={() => choisirStyle(styleChoisi || 'libre')}
-                    style={{ ...mono, fontSize: 13, color: accent, background: 'none', border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '8px 12px', cursor: 'pointer', marginTop: 8, width: '100%' }}
+                    style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '8px 12px', cursor: 'pointer', marginTop: 8, width: '100%' }}
                   >
-                    ✦ {tr('GÉNÉRER AVEC CETTE DIRECTION', 'GENERATE WITH THIS DIRECTION')}
+                    ✦ {tr('Générer avec cette direction', 'Generate with this direction')}
                   </button>
                 )}
               </div>
@@ -950,9 +922,9 @@ export default function FinDePartie() {
                   {(illustrationUrl || erreurIllustration) && (
                     <button
                       onClick={relancer}
-                      style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8, background: 'none', border: `0.5px solid ${encre}20`, borderRadius: 3, padding: '8px', cursor: 'pointer' }}
+                      style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, background: 'none', border: `0.5px solid ${encre}20`, borderRadius: 3, padding: '8px', cursor: 'pointer' }}
                     >
-                      ↺ {tr('RELANCER', 'RETRY')}
+                      ↺ {tr('Relancer', 'Retry')}
                     </button>
                   )}
                   {STYLES.map(s => (
@@ -960,7 +932,7 @@ export default function FinDePartie() {
                       key={s.id}
                       onClick={() => choisirStyle(s.id)}
                       style={{
-                        ...mono, fontSize: 13,
+                        ...mono, fontSize: 15,
                         color: styleChoisi === s.id && illustrationUrl ? accent : encre,
                         opacity: styleChoisi === s.id && illustrationUrl ? 0.9 : 0.55,
                         background: 'transparent',
@@ -970,7 +942,7 @@ export default function FinDePartie() {
                         transition: 'all 0.15s',
                       }}
                     >
-                      {s.label.toUpperCase()}
+                      {s.label}
                     </button>
                   ))}
                 </div>
@@ -981,9 +953,9 @@ export default function FinDePartie() {
                 <div className="flex flex-col items-center mt-3">
                   <button
                     onClick={() => setPromptVisible(v => !v)}
-                    style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer' }}
+                    style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer' }}
                   >
-                    {promptVisible ? tr('↑ MASQUER LE PROMPT', '↑ HIDE THE PROMPT') : tr('→ VOIR LE PROMPT IA', '→ SEE THE AI PROMPT')}
+                    {promptVisible ? tr('↑ Masquer le prompt', '↑ Hide the prompt') : tr('→ Voir le prompt IA', '→ See the AI prompt')}
                   </button>
                   {promptVisible && (
                     <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, marginTop: 6, textAlign: 'center', lineHeight: 1.5, maxWidth: 280 }}>
@@ -1016,7 +988,7 @@ export default function FinDePartie() {
               disabled={relance}
               style={{ ...lienBas, cursor: relance ? 'default' : 'pointer' }}
             >
-              {tr('— UNE AUTRE, À LA MÊME TABLE —', '— ANOTHER, AT THE SAME TABLE —')}
+              {tr('Une autre, à la même table', 'Another, at the same table')}
             </button>
           )}
           {aPlusieurs && (
@@ -1024,14 +996,14 @@ export default function FinDePartie() {
               onClick={() => navigate('/bibliotheque')}
               style={{ ...lienBas, cursor: 'pointer' }}
             >
-              {tr('— VOIR AU RECUEIL —', '— SEE IN THE COLLECTION —')}
+              {tr('Voir au recueil', 'See in the collection')}
             </button>
           )}
           <button
             onClick={() => navigate('/config')}
             style={{ ...lienBas, cursor: 'pointer' }}
           >
-            {table ? tr('— CHANGER DE TABLE —', '— CHANGE THE TABLE —') : tr('— NOUVELLE PARTIE —', '— NEW GAME —')}
+            {table ? tr('Changer de table', 'Change the table') : tr('Nouvelle partie', 'New game')}
           </button>
         </div>
         </motion.div>
@@ -1065,11 +1037,11 @@ export default function FinDePartie() {
           'Another one, right away — or tonight, with friends on this phone: each writes a strip without seeing the next one.',
         )}
         gestes={[
-          { libelle: tr('ENCORE UNE', 'ONE MORE'), onClick: encoreUne },
-          { libelle: tr('À PLUSIEURS, SUR CE TÉLÉPHONE', 'WITH FRIENDS, ON THIS PHONE'), onClick: aPlusieursIci },
+          { libelle: tr('Encore une', 'One more'), onClick: encoreUne },
+          { libelle: tr('À plusieurs, sur ce téléphone', 'With friends, on this phone'), onClick: aPlusieursIci },
         ]}
         onCompris={() => { tutAvancer(); navigate('/bibliotheque') }}
-        labelCompris={tr('VOIR MON RECUEIL →', 'SEE MY COLLECTION →')}
+        labelCompris={tr('Voir mon recueil →', 'See my collection →')}
         onPasser={tutTerminer}
         accent={accent} encre={encre} bg={bg}
       />

@@ -1,3 +1,5 @@
+import { Bande, FaceFermee } from '../components/Papier'
+import BandeauReseau from '../components/BandeauReseau'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { partieTerminee } from '../lib/tablee'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -9,7 +11,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
 import { supabase } from '../lib/supabase'
 import { getStructure, nombreCasesEffectif } from '../structures'
-import { mono } from '../lib/typo'
+import { mono, rubrique } from '../lib/typo'
 import { CLAVIER_FRAGMENT } from '../lib/clavier'
 import { api } from '../lib/apiBase'
 import { tr } from '../i18n'
@@ -27,28 +29,28 @@ type RoomPlayer = { id: string; player_id: string; pseudo: string; avatar_url: s
 type Contribution = { case_index: number; texte: string; player_id: string }
 
 const TYPE_LABEL_FR: Record<string, string> = {
-  'nom': 'NOM · AVEC OU SANS ARTICLE',
-  'verbe': "À L'INFINITIF · OU CONJUGUÉ",
-  'adjectif': 'ÉPITHÈTE · OU ATTRIBUT',
-  'adverbe': 'DE MANIÈRE · OU DEGRÉ',
-  'groupe-nominal': 'DÉT. · NOM · ÉPITHÈTE',
-  'groupe-nominal-riche': 'GROUPE NOMINAL COMPLET',
-  'groupe-verbal': 'VERBE · COMPLÉMENT',
-  'proposition': 'PHRASE COMPLÈTE · AVEC PONCTUATION',
-  'libre': 'LIBRE · SANS CONTRAINTE',
-  'article-adj': 'ARTICLE + ADJECTIF · 2 MOTS',
+  'nom': 'Nom · avec ou sans article',
+  'verbe': "À l'infinitif · ou conjugué",
+  'adjectif': 'Épithète · ou attribut',
+  'adverbe': 'De manière · ou degré',
+  'groupe-nominal': 'Dét. · nom · épithète',
+  'groupe-nominal-riche': 'Groupe nominal complet',
+  'groupe-verbal': 'Verbe · complément',
+  'proposition': 'Phrase complète · avec ponctuation',
+  'libre': 'Libre · sans contrainte',
+  'article-adj': 'Article + adjectif · 2 mots',
 }
 const TYPE_LABEL_EN: Record<string, string> = {
-  'nom': 'NOUN · WITH OR WITHOUT DETERMINER',
-  'verbe': 'INFINITIVE · OR CONJUGATED',
-  'adjectif': 'ATTRIBUTIVE · OR PREDICATIVE',
-  'adverbe': 'MANNER · OR DEGREE',
-  'groupe-nominal': 'DET. · NOUN · ADJECTIVE',
-  'groupe-nominal-riche': 'FULL NOUN PHRASE',
-  'groupe-verbal': 'VERB · COMPLEMENT',
-  'proposition': 'COMPLETE SENTENCE · WITH PUNCTUATION',
-  'libre': 'FREE · NO CONSTRAINT',
-  'article-adj': 'ARTICLE + ADJECTIVE · 2 WORDS',
+  'nom': 'Noun · with or without determiner',
+  'verbe': 'Infinitive · or conjugated',
+  'adjectif': 'Attributive · or predicative',
+  'adverbe': 'Manner · or degree',
+  'groupe-nominal': 'Det. · noun · adjective',
+  'groupe-nominal-riche': 'Full noun phrase',
+  'groupe-verbal': 'Verb · complement',
+  'proposition': 'Complete sentence · with punctuation',
+  'libre': 'Free · no constraint',
+  'article-adj': 'Article + adjective · 2 words',
 }
 
 
@@ -432,12 +434,7 @@ export default function JeuOnline() {
   if (authLoading || !room || (!myPlayer && !isSpectator)) {
     return (
       <PageTransition className="page-carnet flex items-center justify-center min-h-dvh">
-        {connectionStatus !== 'connected' && (
-          <div style={{ position: 'fixed', top: 'max(8px,var(--sa-top))', left: '50%', transform: 'translateX(-50%)', padding: '8px 14px', borderRadius: 3, background: connectionStatus === 'disconnected' ? 'rgba(178,44,32,0.95)' : 'rgba(212,168,56,0.95)', color: '#fff', fontFamily: "'Raleway',sans-serif", letterSpacing: '0.16em', fontSize: 13, zIndex: 100 }}>
-            {connectionStatus === 'disconnected' ? tr('⚠ HORS LIGNE — RECONNEXION…', '⚠ OFFLINE — RECONNECTING…') : tr('⟳ RECONNEXION…', '⟳ RECONNECTING…')}
-          </div>
-        )}
-        <span style={{ ...mono, fontSize: 13, color: accent, opacity: 0.8 }}>{tr('CHARGEMENT…', 'LOADING…')}</span>
+        <span style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8 }}>{tr('Chargement…', 'Loading…')}</span>
       </PageTransition>
     )
   }
@@ -450,25 +447,29 @@ export default function JeuOnline() {
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onClick={() => setShowIntro(false)}
-          style={{ position: 'fixed', inset: 0, zIndex: 50, background: encre, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, cursor: 'pointer', textAlign: 'center', padding: '0 28px' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 50, background: bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, cursor: 'pointer', textAlign: 'center', padding: '0 28px' }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em' }}>
-            {tr('— BANDE', '— BAND')} {(myEffectiveIndex ?? 0) + 1} {tr('SUR', 'OF')} {nbTotal}
-            {partieNue(myEffectiveIndex ?? 0, nbTotal, langueRoom) && <> · {partieNue(myEffectiveIndex ?? 0, nbTotal, langueRoom)!.toUpperCase()}</>} —
+          <div style={{ width: 'min(320px, 100%)' }}>
+            <FaceFermee tranches={myEffectiveIndex ?? 0} encre={encre}>
+              <div style={{ minHeight: 190, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                <span className="font-fraunces font-black" style={{ fontSize: 'clamp(2rem, 9vw, 2.7rem)', color: encre, lineHeight: 1.05 }}>
+                  {tr('À toi', 'Your turn')}<br />{tr('de dessiner', 'to draw')}
+                </span>
+                <span style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)' }}>
+                  {tr('Bande', 'Band')} {(myEffectiveIndex ?? 0) + 1} {tr('sur', 'of')} {nbTotal}
+                  {partieNue(myEffectiveIndex ?? 0, nbTotal, langueRoom) && <> · {partieNue(myEffectiveIndex ?? 0, nbTotal, langueRoom)}</>}
+                </span>
+                {raccordDataUrl && (
+                  <span style={{ ...mono, fontSize: 14, color: 'var(--reve-ink-soft)' }}>
+                    {tr('Raccord du joueur précédent visible', "Previous player's join visible")}
+                  </span>
+                )}
+              </div>
+            </FaceFermee>
           </div>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(2rem,9vw,3rem)', color: bg, lineHeight: 1.25 }}>
-            {tr('À toi', 'Your turn')}<br />{tr('de dessiner', 'to draw')}
-          </div>
-          {raccordDataUrl && (
-            <div style={{ ...mono, fontSize: 13, color: `${bg}60`, letterSpacing: '0.16em' }}>
-              ← {tr('RACCORD DU JOUEUR PRÉCÉDENT VISIBLE', "PREVIOUS PLAYER'S JOIN VISIBLE")}
-            </div>
-          )}
-          <motion.div style={{ ...mono, fontSize: 13, color: `${bg}50`, letterSpacing: '0.2em', marginTop: 12 }}
-            animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.8 }}>
-            {tr('TOUCHER POUR COMMENCER', 'TAP TO BEGIN')}
-          </motion.div>
-          <motion.span style={{ fontSize: 20, color: accent }} animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.5 }}>✦</motion.span>
+          <span style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent }}>
+            {tr('Toucher pour commencer', 'Tap to begin')}
+          </span>
         </motion.div>
       )
     }
@@ -488,15 +489,11 @@ export default function JeuOnline() {
   const submitted_count = contributions.length
 
   // ── Connection banner (reused in multiple views) ──────────────────────────
-  const connBanner = connectionStatus !== 'connected' ? (
-    <div style={{ position: 'fixed', top: 'max(8px,var(--sa-top))', left: '50%', transform: 'translateX(-50%)', padding: '8px 14px', borderRadius: 3, background: connectionStatus === 'disconnected' ? 'rgba(178,44,32,0.95)' : 'rgba(212,168,56,0.95)', color: '#fff', fontFamily: "'Raleway',sans-serif", letterSpacing: '0.16em', fontSize: 13, zIndex: 100 }}>
-      {connectionStatus === 'disconnected' ? tr('⚠ HORS LIGNE — RECONNEXION…', '⚠ OFFLINE — RECONNECTING…') : tr('⟳ RECONNEXION…', '⟳ RECONNECTING…')}
-    </div>
-  ) : null
+  const connBanner = <BandeauReseau etat={connectionStatus} />
 
   // ── Player avatars row ────────────────────────────────────────────────────
   const avatarsRow = (
-    <div style={{ display: 'flex', gap: 8, marginTop: 16, marginBottom: 20, overflowX: 'auto', paddingBottom: 4 }}>
+    <div style={{ display: 'flex', gap: 8, marginTop: 6, marginBottom: 20, overflowX: 'auto', paddingBottom: 4 }}>
       {orderedPlayers.map((p, idx) => {
         const isTheirTurn = idx === whoseTurnIdx && currentCase < nbTotal
         const isMe = p.player_id === user?.id
@@ -505,12 +502,12 @@ export default function JeuOnline() {
           : contributions.some(c2 => c2.player_id === p.player_id)
         return (
           <div key={p.player_id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 48 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 3, overflow: 'hidden', border: `2px solid ${isTheirTurn ? accent : hasDone ? `${accent}50` : `${encre}20`}`, opacity: hasDone || isTheirTurn ? 1 : 0.5, boxShadow: isTheirTurn ? `0 0 8px ${accent}60` : 'none' }}>
+            <div style={{ width: 40, height: 40, borderRadius: 3, overflow: 'hidden', border: `2px solid ${isTheirTurn ? accent : hasDone ? `${accent}50` : `${encre}20`}`, opacity: hasDone || isTheirTurn ? 1 : 0.6 }}>
               {p.avatar_url ? <img src={p.avatar_url} alt={p.pseudo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 : <div style={{ width: '100%', height: '100%', background: `${accent}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontFamily: "'Bodoni Moda',serif", fontWeight: 900, fontSize: 17, color: accent }}>{p.pseudo[0]?.toUpperCase()}</span></div>}
             </div>
-            <span style={{ ...mono, fontSize: 13, color: isTheirTurn ? accent : `${encre}50` }}>
-              {isMe ? (isTheirTurn ? tr('À TOI', 'YOU') : submitted ? '✓' : '…') : isTheirTurn ? '▸' : hasDone ? '✓' : '…'}
+            <span style={{ ...mono, fontSize: 15, fontWeight: isTheirTurn ? 600 : 500, color: isTheirTurn ? accent : 'var(--reve-ink-soft)' }}>
+              {isMe ? (isTheirTurn ? tr('À toi', 'You') : submitted ? '✓' : '…') : isTheirTurn ? '▸' : hasDone ? '✓' : '…'}
             </span>
           </div>
         )
@@ -523,13 +520,11 @@ export default function JeuOnline() {
     return (
       <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom">
         <Decor variant="aide" />
-        {connBanner}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85 }}>{code}</span>
-          <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700 }}>{submitted_count}/{nbTotal} {tr('SOUMIS', 'SUBMITTED')}</span>
+        <div className="entete">
+          <span style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre }}>{tr('Spectateur', 'Spectator')} · {code}</span>
+          <span style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)' }}>{submitted_count}/{nbTotal}</span>
         </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 16, marginBottom: 4 }}>👁 {tr('SPECTATEUR', 'SPECTATOR')}</div>
+        {connBanner}
         {avatarsRow}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           {currentTurnPlayer && currentCase < nbTotal && (
@@ -547,7 +542,6 @@ export default function JeuOnline() {
   return (
     <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="jeu" />
-      {connBanner}
 
       <MurAbonnement
         visible={refusIA !== null}
@@ -573,12 +567,13 @@ export default function JeuOnline() {
       />
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85 }}>{code}</span>
-        <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700 }}>{submitted_count}/{nbTotal}</span>
+      <div className="entete">
+        <span style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre }}>{code}</span>
+        <span style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)' }}>
+          {room.mode === 'dessin' ? tr('Bande', 'Band') : tr('Case', 'Slot')} {Math.min(currentCase + 1, nbTotal)} {tr('sur', 'of')} {nbTotal}
+        </span>
       </div>
-      <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
-
+      {connBanner}
       {avatarsRow}
 
       {/* Timer bar */}
@@ -587,7 +582,7 @@ export default function JeuOnline() {
           <div style={{ height: 2, background: `${encre}15`, borderRadius: 1, overflow: 'hidden' }}>
             <div style={{ height: '100%', width: `${Math.round((secondsLeft / room.turn_seconds) * 100)}%`, background: secondsLeft < 30 ? '#b22c20' : accent, transition: 'width 1s linear' }} />
           </div>
-          <div style={{ ...mono, fontSize: 13, color: secondsLeft < 30 ? '#b22c20' : accent, marginTop: 4, textAlign: 'right' }}>
+          <div style={{ ...mono, fontSize: 15, color: secondsLeft < 30 ? '#b22c20' : accent, marginTop: 4, textAlign: 'right' }}>
             {secondsLeft >= 60
               ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
               : `${secondsLeft}s`}
@@ -602,13 +597,13 @@ export default function JeuOnline() {
         {submitted ? (
           <motion.div key="waiting" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 16 }}>
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em' }}>{tr('✓ CONTRIBUTION REÇUE', '✓ CONTRIBUTION RECEIVED')}</div>
+            <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>{tr('✓ Contribution reçue', '✓ Contribution received')}</div>
             {(() => {
               if (!myContrib) return null
               const displayUrl = myContrib.startsWith('data:') ? myContrib : (() => { try { return (JSON.parse(myContrib) as { imageDataUrl: string }).imageDataUrl } catch { return null } })()
               return displayUrl
                 ? <img src={displayUrl} alt={tr('ton dessin', 'your drawing')} style={{ width: '100%', maxWidth: 280, borderRadius: 3, border: `1px solid ${accent}30` }} />
-                : <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 20, color: encre, padding: '16px 0', borderTop: `0.5px solid ${encre}20`, borderBottom: `0.5px solid ${encre}20` }}>« {myContrib} »</div>
+                : <div className="feuille" style={{ width: 'min(320px, 100%)', fontFamily: "'Playfair Display',serif", fontStyle: 'italic', fontSize: 21, lineHeight: 1.4, padding: '24px 20px' }}>{myContrib}</div>
             })()}
             {room.mode === 'ecrit' && currentCase < nbTotal ? (
               <p style={{ fontFamily: "'Playfair Display',serif", fontSize: 17, color: encre, opacity: 0.75, lineHeight: 1.6 }}>
@@ -627,74 +622,71 @@ export default function JeuOnline() {
           <motion.div key={`intro-${currentCase}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setShowIntro(false)}
             style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, cursor: 'pointer', textAlign: 'center' }}>
-            <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em' }}>
-              {tr('— CASE', '— SLOT')} {currentCase + 1} {tr('SUR', 'OF')} {nbTotal} —
+            <div style={{ width: 'min(320px, 100%)' }}>
+              <FaceFermee tranches={currentCase} encre={encre}>
+                <div style={{ minHeight: 170, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                  <span className="font-fraunces font-black" style={{ fontSize: 'clamp(2rem, 9vw, 2.7rem)', color: encre, lineHeight: 1.05 }}>
+                    {tr('À toi', 'Your turn')}<br />{tr("d'écrire", 'to write')}
+                  </span>
+                  <span style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)' }}>
+                    {tr('Case', 'Slot')} {currentCase + 1} {tr('sur', 'of')} {nbTotal}
+                  </span>
+                </div>
+              </FaceFermee>
             </div>
-            <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, lineHeight: 1.3 }}>
-              {tr('À toi', 'Your turn')}<br />{tr("d'écrire", 'to write')}
-            </div>
-            <motion.div style={{ ...mono, fontSize: 13, color: `${encre}45`, letterSpacing: '0.2em', marginTop: 8 }}
-              animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.8 }}>
-              {tr('TOUCHER POUR COMMENCER', 'TAP TO BEGIN')}
-            </motion.div>
-            <motion.span style={{ fontSize: 20, color: accent }} animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.5 }}>✦</motion.span>
+            <span style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent }}>
+              {tr('Toucher pour commencer', 'Tap to begin')}
+            </span>
           </motion.div>
 
         ) : isMyTurnEcrit && caseDef ? (
           // ── Écrit : my turn ──
           <motion.div key={`form-${currentCase}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
 
-            {/* Consigne */}
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 6 }}>{tr('— CONSIGNE —', '— PROMPT —')}</div>
-              <div className="font-fraunces font-black" style={{ fontSize: 'clamp(1.6rem, 7vw, 2.4rem)', lineHeight: 1.05, letterSpacing: '-0.01em', color: encre, marginBottom: 4 }}>
-                {caseDef.consigne.charAt(0).toUpperCase() + caseDef.consigne.slice(1)}
-              </div>
-              {TYPE_LABEL[caseDef.type] && (
-                <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, marginBottom: 12 }}>{TYPE_LABEL[caseDef.type]}</div>
-              )}
-            </div>
-
-            {/* Last word hint */}
-            {currentCase > 0 && prevLastWord && (
-              <div style={{ marginBottom: 18 }}>
-                {showLastWord ? (
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                    <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.55 }}>{tr('DERNIER MOT', 'LAST WORD')}&nbsp;:</span>
-                    <span style={{ fontFamily: "'Playfair Display',serif", fontSize: 20, color: accent, fontStyle: 'italic' }}>…{prevLastWord}</span>
-                    <button type="button" onClick={() => setShowLastWord(false)} style={{ ...mono, fontSize: 13, color: encre, opacity: 0.6, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>{tr('masquer', 'hide')}</button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setShowLastWord(true)} style={{ ...mono, fontSize: 13, color: accent, background: 'transparent', border: `0.5px solid ${accent}50`, padding: '7px 14px', borderRadius: 3, cursor: 'pointer', letterSpacing: '0.16em' }}>
-                    👁 {tr('VOIR LE DERNIER MOT', 'SEE THE LAST WORD')}
-                  </button>
+            {/* La même feuille que dans le jeu local : la consigne en tête,
+                le vers dessous, l'action en bas. */}
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+              <Bande>
+                <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: 22, lineHeight: 1.3, color: encre, marginBottom: 4 }}>
+                  {caseDef.consigne.charAt(0).toUpperCase() + caseDef.consigne.slice(1)}
+                </div>
+                {TYPE_LABEL[caseDef.type] && (
+                  <div style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)', marginBottom: 8 }}>{TYPE_LABEL[caseDef.type]}</div>
                 )}
-              </div>
-            )}
-
-            {/* Input */}
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 8 }}>{tr('— ÉCRIS ICI · TOI SEUL LE VERRAS —', '— WRITE HERE · ONLY YOU WILL SEE IT —')}</div>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
-              <textarea
-                value={input}
-                onChange={e => { setInput(e.target.value); setSubmitError(null); setIaVoixNom(null) }}
-                onKeyDown={handleKeyDown}
-                placeholder="…"
-                aria-label={caseDef.consigne}
-                {...CLAVIER_FRAGMENT}
-                autoFocus
-                rows={3}
-                style={{ fontFamily: "'Playfair Display',serif", fontSize: 20, color: encre, background: 'rgba(255,253,247,0.5)', border: 'none', borderLeft: `2px solid ${encre}`, padding: '12px 16px', outline: 'none', caretColor: accent, width: '100%', resize: 'none' }}
-              />
-              {submitError && <div role="alert" style={{ ...mono, fontSize: 13, color: '#b22c20' }}>{submitError}</div>}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" onClick={handleIa} disabled={iaLoading}
-                  style={{ flex: 1, ...mono, fontSize: 13, padding: '0.85em', background: 'transparent', color: encre, border: `0.5px solid ${encre}30`, borderRadius: 3, cursor: iaLoading ? 'wait' : 'pointer', opacity: iaLoading ? 0.5 : 0.8 }}>
+                {currentCase > 0 && prevLastWord && (
+                  <div style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    {showLastWord ? (
+                      <>
+                        <span style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)' }}>{tr('Dernier mot', 'Last word')}</span>
+                        <span style={{ fontFamily: "'Playfair Display',serif", fontSize: 20, color: accent, fontStyle: 'italic' }}>…{prevLastWord}</span>
+                        <button type="button" onClick={() => setShowLastWord(false)} style={{ ...mono, fontSize: 15, color: encre, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', padding: '10px 4px' }}>{tr('masquer', 'hide')}</button>
+                      </>
+                    ) : (
+                      <button type="button" onClick={() => setShowLastWord(true)} style={{ ...mono, fontSize: 15, fontWeight: 600, color: accent, background: 'none', border: 'none', padding: '10px 0', cursor: 'pointer' }}>
+                        {tr('Voir le dernier mot', 'See the last word')}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <textarea
+                  value={input}
+                  onChange={e => { setInput(e.target.value); setSubmitError(null); setIaVoixNom(null) }}
+                  onKeyDown={handleKeyDown}
+                  placeholder={tr('Écris ici — toi seul le verras…', 'Write here — only you will see it…')}
+                  aria-label={caseDef.consigne}
+                  {...CLAVIER_FRAGMENT}
+                  autoFocus
+                  rows={3}
+                  className="champ-carnet champ-bande w-full resize-none"
+                />
+              </Bande>
+              {submitError && <div role="alert" style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: 10 }}>{submitError}</div>}
+              <div style={{ display: 'flex', gap: 10, marginTop: 'auto', paddingTop: 20, paddingBottom: 12 }}>
+                <button type="button" onClick={handleIa} disabled={iaLoading} className="btn-second" style={{ flex: 1, minHeight: 56 }}>
                   {iaLoading ? '…' : '✦ IA'}
                 </button>
-                <button type="submit" disabled={!input.trim() || submitting}
-                  style={{ flex: 3, background: input.trim() ? accent : 'transparent', color: input.trim() ? btnText : `${encre}40`, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.85em 1.5em', borderRadius: 3, border: input.trim() ? 'none' : `1px solid ${encre}30`, cursor: input.trim() && !submitting ? 'pointer' : 'not-allowed' }}>
-                  {submitting ? tr('ENVOI…', 'SENDING…') : tr('SCELLER CETTE VOIX →', 'SEAL THIS VOICE →')}
+                <button type="submit" disabled={!input.trim() || submitting} className="btn-primaire btn-attente" style={{ flex: 3 }}>
+                  {submitting ? tr('Envoi…', 'Sending…') : tr('Sceller cette voix', 'Seal this voice')}
                 </button>
               </div>
             </form>
@@ -706,7 +698,7 @@ export default function JeuOnline() {
             style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, textAlign: 'center' }}>
             {currentTurnPlayer && currentCase < nbTotal ? (
               <>
-                <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.55, letterSpacing: '0.22em' }}>{tr('— EN ATTENTE —', '— WAITING —')}</div>
+                <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.55, letterSpacing: '0.01em' }}>{tr('En attente', 'Waiting')}</div>
                 <p style={{ fontFamily: "'Playfair Display',serif", fontSize: 18, color: encre, lineHeight: 1.6 }}>
                   {tr("C'est le tour de", "It's the turn of")} <strong>{currentTurnPlayer.pseudo}</strong>…
                 </p>

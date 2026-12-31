@@ -232,7 +232,7 @@ test('les coutures se posent sous chaque vers, sans recopier le poème', async (
   await rideau.waitFor({ state: 'detached', timeout: 4000 }).catch(() => {})
   await page.mouse.click(195, 700)
 
-  await page.getByRole('button', { name: /^COUTURES$/ }).click()
+  await page.getByRole('button', { name: /^COUTURES$/i }).click()
   const carte = page.locator('#feuillet-fin')
   await expect(carte.locator('[data-couture]')).toHaveCount(VERS.length)
   await expect(page.getByRole('button', { name: 'Garder ce vers dans le carnet' })).toHaveCount(VERS.length)
@@ -307,7 +307,7 @@ test('le poème posé de lui-même, un appui ne remonte plus le feuillet', async
     return mot?.__marque === true
   })
   await marquer()
-  await page.getByRole('button', { name: /^COUTURES$/ }).click()
+  await page.getByRole('button', { name: /^COUTURES$/i }).click()
   await page.waitForTimeout(300)
   expect(await intact(), 'le feuillet n’est pas remonté').toBe(true)
   await expect(page.locator('#feuillet-fin [data-couture]')).toHaveCount(3)
@@ -355,7 +355,7 @@ test('au recueil, une phrase sans titre ne se recopie pas en titre', async ({ pa
   const titre = page.getByRole('heading', { level: 1 })
   await expect(titre).toBeVisible({ timeout: 8000 })
   const corps = (await page.locator('#poeme-detail').innerText()).replace(/\s+/g, ' ').trim()
-  const nom = (await titre.innerText()).replace(/TOUCHER POUR NOMMER/, '').replace(/\s+/g, ' ').trim()
+  const nom = (await titre.innerText()).replace(/TOUCHER POUR NOMMER/i, '').replace(/\s+/g, ' ').trim()
   expect(corps).toContain('cire exquise boira le vin nouveau')
   expect(nom, 'le titre n’est pas le poème entier').not.toContain('le vin nouveau')
   expect(nom).toMatch(/^la cire exquise boira…$|^Sans titre$/)

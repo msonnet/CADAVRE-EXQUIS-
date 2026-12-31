@@ -92,7 +92,7 @@ test('un cercle tenu à la fin devient une ellipse, et le dit', async ({ page })
   const gribouillis = Array.from({ length: 40 }, (_, i) => [80 + 50 * Math.sin(i * 1.7), 470 + 40 * Math.cos(i * 2.9) + i] as [number, number])
   await page.waitForTimeout(1300)
   await tracer(page, gribouillis, 900)
-  await expect(page.getByRole('status').filter({ hasText: /ELLIPSE|DROITE|RECTANGLE|TRIANGLE/ })).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: /ELLIPSE|DROITE|RECTANGLE|TRIANGLE/i })).toHaveCount(0)
 })
 
 test('la règle : un trait qui part de son bord le suit, droit', async ({ page }) => {

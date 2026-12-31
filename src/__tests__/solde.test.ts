@@ -24,12 +24,12 @@ function essai(n: number): Reserve {
 
 describe('libelleSolde', () => {
   it('accorde le singulier et le pluriel', () => {
-    expect(libelleSolde('partie_ia', essai(1))).toBe('ENCRIER · 1 PARTIE AVEC LES VOIX')
-    expect(libelleSolde('partie_ia', essai(4))).toBe('ENCRIER · 4 PARTIES AVEC LES VOIX')
-    expect(libelleSolde('image_pro', essai(1))).toBe('ENCRIER · 1 ILLUSTRATION')
-    expect(libelleSolde('image_pro', essai(5))).toBe('ENCRIER · 5 ILLUSTRATIONS')
-    expect(libelleSolde('lecture_dessin', essai(1))).toBe('ENCRIER · 1 LECTURE DE DESSIN')
-    expect(libelleSolde('lecture_dessin', essai(3))).toBe('ENCRIER · 3 LECTURES DE DESSIN')
+    expect(libelleSolde('partie_ia', essai(1))).toBe('Encrier · 1 partie avec les voix')
+    expect(libelleSolde('partie_ia', essai(4))).toBe('Encrier · 4 parties avec les voix')
+    expect(libelleSolde('image_pro', essai(1))).toBe('Encrier · 1 illustration')
+    expect(libelleSolde('image_pro', essai(5))).toBe('Encrier · 5 illustrations')
+    expect(libelleSolde('lecture_dessin', essai(1))).toBe('Encrier · 1 lecture de dessin')
+    expect(libelleSolde('lecture_dessin', essai(3))).toBe('Encrier · 3 lectures de dessin')
   })
 
   it('additionne les trois réserves en un seul nombre', () => {
@@ -37,9 +37,9 @@ describe('libelleSolde', () => {
     // on y puise n'intéresse personne avant d'appuyer. Ce que le joueur veut
     // savoir, c'est combien de fois encore.
     expect(libelleSolde('image_pro', { essai: 2, flacon: 12, encrier: 0 }))
-      .toBe('ENCRIER · 14 ILLUSTRATIONS')
+      .toBe('Encrier · 14 illustrations')
     expect(libelleSolde('partie_ia', { essai: 8, flacon: 0, encrier: 1 }))
-      .toBe('ENCRIER · 9 PARTIES AVEC LES VOIX')
+      .toBe('Encrier · 9 parties avec les voix')
     expect(resteTotal({ essai: 2, flacon: 12, encrier: 1 })).toBe(15)
   })
 
@@ -47,15 +47,15 @@ describe('libelleSolde', () => {
     // C'est la seule exception, et la seule qui apprenne quelque chose : le
     // moment où le joueur découvre que la réserve revient toute seule.
     expect(libelleSolde('partie_ia', { essai: 0, flacon: 0, encrier: 1 }))
-      .toBe('ENCRIER · 1 PARTIE CETTE SEMAINE')
+      .toBe('Encrier · 1 partie cette semaine')
   })
 
   it('ne parle pas de semaine tant qu’il reste autre chose', () => {
     // Sinon le libellé annoncerait « 1 cette semaine » à qui en a neuf.
     expect(libelleSolde('partie_ia', { essai: 8, flacon: 0, encrier: 1 }))
-      .not.toMatch(/SEMAINE/)
+      .not.toMatch(/semaine/i)
     expect(libelleSolde('image_pro', { essai: 0, flacon: 3, encrier: 0 }))
-      .not.toMatch(/SEMAINE/)
+      .not.toMatch(/semaine/i)
   })
 
   it('dit l’encrier à sec sans vendre quoi que ce soit', () => {
@@ -63,13 +63,13 @@ describe('libelleSolde', () => {
     // qu'une ligne de onze pixels. Ce qu'il faut savoir AVANT d'appuyer,
     // c'est seulement que l'appui ne passera pas.
     for (const acte of ACTES) {
-      expect(libelleSolde(acte, essai(0))).toBe('ENCRIER À SEC')
+      expect(libelleSolde(acte, essai(0))).toBe('Encrier à sec')
       expect(libelleSolde(acte, { essai: -1, flacon: 0, encrier: 0 }),
-        'un solde négatif reste un solde vide').toBe('ENCRIER À SEC')
+        'un solde négatif reste un solde vide').toBe('Encrier à sec')
     }
   })
 
-  it('tient la voix de la revue — capitales, pas d’emoji, pas d’exclamation', () => {
+  it('se lit comme une phrase — ni capitales criées, ni emoji, pas d’exclamation', () => {
     for (const acte of ACTES) {
       for (const r of [
         essai(0), essai(1), essai(5),
@@ -77,7 +77,7 @@ describe('libelleSolde', () => {
         { essai: 2, flacon: 12, encrier: 1 },
       ]) {
         const l = libelleSolde(acte, r)
-        expect(l, l).toBe(l.toUpperCase())
+        expect(l, l).toMatch(/^[A-ZÉ][^A-ZÉ]*$/)
         expect(l, l).not.toMatch(/[!\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u)
       }
     }

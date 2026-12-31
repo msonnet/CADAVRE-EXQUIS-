@@ -172,7 +172,7 @@ export default function RevealAssemblageTexte({
           >
             {f.texte}
             {f.auteur && (
-              <span style={{ ...mono, fontStyle: 'normal', fontSize: 11, color: accent, opacity: 0.7, marginLeft: 8 }}>
+              <span style={{ ...mono, fontStyle: 'normal', fontSize: 13, color: accent, opacity: 0.7, marginLeft: 8 }}>
                 · {f.auteur}
               </span>
             )}
@@ -186,8 +186,8 @@ export default function RevealAssemblageTexte({
         animate={{ scale: phase === 'battement' ? 1.06 : 1 }}
         transition={{ duration: 0.5, ease: 'easeOut' }}
       >
-        <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em', marginBottom: 18, opacity: 0.8 }}>
-          — {libelle} —
+        <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em', marginBottom: 18, opacity: 0.8 }}>
+          {libelle}
         </div>
         <div style={{
           fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontStyle: 'italic',

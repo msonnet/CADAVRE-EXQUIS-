@@ -2,7 +2,8 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageTransition from '../components/PageTransition'
 import { useReve } from '../reve'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 
 /**
@@ -268,29 +269,23 @@ export default function Conditions() {
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
-        <div className="flex justify-between items-baseline">
-          <button onClick={() => navigate(-1)}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>
-            ← {tr('RETOUR', 'BACK')}
-          </button>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45, marginBottom: 24 }} />
+        <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate(-1)} />
 
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 8 }}>
-          {tr('— CONDITIONS D’UTILISATION —', '— TERMS OF USE —')}
+        <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
+          {tr('Conditions d’utilisation', 'Terms of use')}
         </div>
 
         <h1 style={{ ...serif, fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, fontWeight: 700, marginBottom: 4, lineHeight: 1.2 }}>
           {tr('Ce qui est permis, et ce qui ne l’est pas.', 'What is allowed, and what is not.')}
         </h1>
-        <p style={{ ...mono, fontSize: 13, color: `${encre}66`, marginBottom: 28 }}>
+        <p style={{ ...mono, fontSize: 15, color: `${encre}66`, marginBottom: 28 }}>
           {tr(MAJ_FR, MAJ_EN)}
         </p>
 
         {sections.map(({ titre, texte }) => (
           <div key={titre} style={{ marginBottom: 24 }}>
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.18em', marginBottom: 8 }}>
-              {titre.toUpperCase()}
+            <div style={{ ...rubrique, color: encre, marginBottom: 8 }}>
+              {titre}
             </div>
             <div style={{ ...serif, fontSize: 16, color: encre, opacity: 0.85, lineHeight: 1.7, whiteSpace: 'pre-line' }}>
               {texte}
@@ -299,8 +294,8 @@ export default function Conditions() {
         ))}
 
         <div style={{ marginTop: 8, marginBottom: 32, paddingTop: 20, borderTop: `0.5px solid ${encre}15` }}>
-          <div style={{ ...mono, fontSize: 13, color: `${encre}55` }}>
-            {tr('CADAVRE EXQUIS · CONDITIONS D’UTILISATION · 2026', 'CADAVRE EXQUIS · TERMS OF USE · 2026')}
+          <div style={{ ...mono, fontSize: 15, color: `${encre}55` }}>
+            {tr('Cadavre Exquis · conditions d’utilisation · 2026', 'Cadavre Exquis · terms of use · 2026')}
           </div>
         </div>
       </div>

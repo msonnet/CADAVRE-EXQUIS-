@@ -93,7 +93,7 @@ test.describe('le sommaire', () => {
     await expect(liste.locator('p', { hasText: /^craquelé$/ })).toHaveCount(0)
 
     // Les coutures, nommées : la voix et la main qui publie.
-    await liste.getByRole('button', { name: /COUTURES/ }).click()
+    await liste.getByRole('button', { name: /COUTURES/i }).click()
     await expect(liste.getByText(/Le greffier/)).toBeVisible()
     await expect(liste.getByText('Mireille', { exact: true }).first()).toBeVisible()
 
@@ -104,7 +104,7 @@ test.describe('le sommaire', () => {
     // Aucun emoji imprimé ; les lectures en mots.
     const texte = await page.evaluate(() => document.body.innerText)
     expect(texte).not.toMatch(/\p{Emoji_Presentation}|[\u{10000}-\u{10FFFF}]/u)
-    expect(texte).toMatch(/LECTURES/)
+    expect(texte).toMatch(/LECTURES/i)
     expect(texte).toMatch(/☾/)
   })
 
@@ -130,7 +130,7 @@ test.describe('le sommaire', () => {
     const lien = liste.getByRole('link', { name: 'HYACINTHE' })
     const r = (await lien.boundingBox())!
     const sous = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a')?.textContent ?? null, [r.x + 10, r.y + r.height + 12])
-    expect(sous).toBe('HYACINTHE')
+    expect(sous.toUpperCase()).toBe('HYACINTHE')
   })
 
   // Ouverte, la planche passait en pleine largeur et `row dense` comblait le
@@ -186,9 +186,9 @@ test.describe('le sommaire', () => {
 
     const liste = page.locator('section[aria-label="Publications"]')
     await liste.getByRole('button', { name: /un drap glisse le long du couloir/ }).click()
-    await liste.getByRole('button', { name: /COUTURES/ }).click()
-    await expect(liste.getByText(/14 SEPTEMBRE 2026 · LE VERNIS/)).toBeVisible()
-    await expect(liste.getByText('Mireille', { exact: true })).toBeVisible()
+    await liste.getByRole('button', { name: /COUTURES/i }).click()
+    await expect(liste.getByText(/14 SEPTEMBRE 2026 · LE VERNIS/i)).toBeVisible()
+    await expect(liste.getByText('Mireille', { exact: true }).last()).toBeVisible()
     await expect(liste.getByText('toi', { exact: true })).toHaveCount(0)
 
     const garder = liste.getByRole('button', { name: /Garder ce vers dans le carnet/ })
@@ -200,7 +200,7 @@ test.describe('le sommaire', () => {
     await page.waitForLoadState('networkidle')
     await franchir(page)
     await expect(page.getByText('un drap glisse le long du couloir')).toBeVisible()
-    await page.getByRole('button', { name: /SOURCES/ }).click()
+    await page.getByRole('button', { name: /SOURCES/i }).click()
     await expect(page.getByText(/^Mireille · 29 septembre 2026 · un drap glisse le long du couloir$/)).toBeVisible()
   })
 
@@ -256,13 +256,13 @@ test.describe('les numéros du poème du jour', () => {
     await expect(numeros).toBeVisible({ timeout: 5000 })
     await expect(numeros.getByRole('link')).toHaveCount(3)
     // Pas un palmarès : aucun chiffre de vers ni de mains.
-    expect(await numeros.innerText()).not.toMatch(/VERS|MAINS/)
+    expect(await numeros.innerText()).not.toMatch(/VERS|MAINS/i)
 
     await numeros.getByRole('link', { name: /une échelle/ }).click()
     await expect(page).toHaveURL(/\/poeme-du-jour\?jour=2026-09-28/)
     await franchir(page)
     // C'est bien ce jour-là qui s'ouvre, plié, et non le dernier.
-    await expect(page.getByText(/— DANS L’ALMANACH —/)).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText(/(?:— )?DANS L’ALMANACH(?: —)?/i)).toBeVisible({ timeout: 5000 })
     await page.getByRole('button', { name: /Déplier le poème/ }).click()
     await expect(page.getByText('une échelle monte dans le puits')).toBeVisible({ timeout: 15000 })
   })
@@ -320,7 +320,7 @@ test.describe('le feuillet et sa publication', () => {
 
     await page.getByRole('button', { name: 'Publier ce poème dans la galerie' }).click()
     const mention = page.locator('[data-publication]')
-    await expect(mention).toContainText('PUBLIÉ EN GALERIE LE 22 SEPTEMBRE', { timeout: 5000 })
+    await expect(mention).toContainText(/PUBLIÉ EN GALERIE LE 22 SEPTEMBRE/i, { timeout: 5000 })
 
     // Deux secondes plus tard, le bouton ne revient pas.
     await page.waitForTimeout(2500)
@@ -330,14 +330,14 @@ test.describe('le feuillet et sa publication', () => {
     await page.reload()
     await page.waitForLoadState('networkidle')
     await franchir(page)
-    await expect(page.locator('[data-publication]')).toContainText('12 LECTURES', { timeout: 5000 })
+    await expect(page.locator('[data-publication]')).toContainText(/12 LECTURES/i, { timeout: 5000 })
     expect(publications).toBe(1)
 
     // Au recueil, la carte porte ses lectures, et le courrier les annonce.
     await page.goto('/bibliotheque')
     await page.waitForLoadState('networkidle')
     await franchir(page)
-    await expect(page.locator('[data-echos]').first()).toContainText('12 LECTURES', { timeout: 5000 })
+    await expect(page.locator('[data-echos]').first()).toContainText(/12 LECTURES/i, { timeout: 5000 })
     await expect(page.locator('[data-courrier]')).toContainText('12 lectures')
   })
 
@@ -375,7 +375,7 @@ test('un poème s’ouvre sur sa feuille : la ligne glisse et grandit, puis refa
   // Une bande par main, sur le papier ; sans titre, la tête se réduit à
   // l'incipit : le poème n'est pas écrit deux fois.
   await expect(liste.locator('[data-volet-papier]')).toHaveCount(5)
-  await expect(liste.getByRole('button', { name: /COUTURES/ })).toBeVisible()
+  await expect(liste.getByRole('button', { name: /COUTURES/i })).toBeVisible()
   const ouverte = liste.getByRole('button', { expanded: true })
   await expect(ouverte).not.toHaveText('le vernis craquelé avale une lampe sourde')
 

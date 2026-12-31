@@ -280,6 +280,36 @@ function scinderRubrique(titre: string): { rubrique: string; precision: string |
   return m ? { rubrique: m[1], precision: m[2] } : { rubrique: titre, precision: null }
 }
 
+/**
+ * Où l'on en est : un volet par case, plein quand il est scellé. « Acte II »
+ * tout seul ne disait pas la longueur du chemin ; le compte reste écrit pour
+ * l'oreille et pour l'œil qui le cherche.
+ */
+function Marche({ acte, total, libelle, accent, encre }: { acte: number; total: number; libelle: string; accent: string; encre: string }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      <span style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre }}>{libelle}</span>
+      <span aria-hidden style={{ display: 'flex', gap: 3 }}>
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} style={{
+            width: total > 7 ? 10 : 18, height: 4, borderRadius: 1,
+            background: i <= acte ? accent : encre, opacity: i < acte ? 1 : i === acte ? 0.55 : 0.18,
+          }} />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function HautParleur({ muet }: { muet: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: muet ? 0.6 : 1 }}>
+      <path d="M3.5 8.5v5h3.2l4.3 3.6V4.9L6.7 8.5z" fill="currentColor" />
+      {muet ? <path d="M14.5 8.7l4.6 4.6M19.1 8.7l-4.6 4.6" /> : <path d="M14.3 8.2a4 4 0 0 1 0 5.6M16.8 6a7 7 0 0 1 0 10" />}
+    </svg>
+  )
+}
+
 // ─── Composant ───────────────────────────────────────────────────────────────
 
 export default function Jeu() {
@@ -787,7 +817,7 @@ export default function Jeu() {
     ? tr('Le poème se referme.', 'The poem is closing.')
     : participantActuel?.type === 'ia'
       ? iaTexteRevele !== null
-        ? `${nomVoixActuelle} ${tr('a déposé son fragment.', 'has laid down its fragment.')}${iaFallbackRevele ? ` ${libelleReserve(iaReserveDe).toLowerCase()}.` : ''}`
+        ? `${nomVoixActuelle} ${tr('a déposé son fragment.', `has laid down ${pronomsVoix.possessif} fragment.`)}${iaFallbackRevele ? ` ${libelleReserve(iaReserveDe).toLowerCase()}.` : ''}`
         : `${acteParle} ${nomVoixActuelle} ${tr('écrit.', 'writes.')}`
       : attendPassage
         ? multiJoueurs
@@ -800,8 +830,6 @@ export default function Jeu() {
   const accent = sc?.hex ?? '#b22c20'
   const encre = sc?.encre ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = sc?.name.toUpperCase() ?? ''
 
   // Écran de fin / transition
   if (!defActuelle || cases.length >= total) {
@@ -827,58 +855,65 @@ export default function Jeu() {
     return (
       <PageTransition className="page-carnet flex flex-col items-center justify-center min-h-dvh safe-top safe-bottom">
         {zoneAnnonce}
-        {multiJoueurs && (
+        {multiJoueurs ? (
+          <>
+            <motion.p
+              style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 21, color: encre, marginBottom: 20 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.15 }}
+            >
+              {tr('Passe le téléphone à', 'Pass the phone to')}
+            </motion.p>
+            {/* La feuille qu'on se passe, avec le nom de la main qui la
+                reçoit. Une tranche par case scellée, et la face ne dit que
+                leur nombre — jamais un mot de ce qui est dessous.
+                Le prénom quand la table l'a donné : « Joueur 2 », personne
+                autour de la table ne savait plus qui c'était. Le trait
+                d'union ASCII n'a pas de dessin dans la Bodoni auto-hébergée
+                (« Marie-Christine » s'affichait « Marie Christine ») ; le
+                trait d'union typographique, lui, en a un. */}
+            <motion.div
+              initial={reduit ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25, duration: 0.5, ease: COURBE_DEPLI }}
+              style={{ width: 'min(320px, 100%)' }}
+            >
+              <FaceFermee tranches={cases.length} accent={accent} encre={encre}>
+                <div style={{ minHeight: 190, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+                  <p style={{
+                    fontFamily: "'Bodoni Moda', serif", fontWeight: 900, color: encre,
+                    // Un prénom est plus long qu'un numéro : il se réduit
+                    // avec sa longueur, et tient dans la feuille à 320 points.
+                    fontSize: nomMainActuelle ? `min(${corpsDuNom(nomMainActuelle)}, 3.4rem)` : 'clamp(2.6rem, 12vw, 3.4rem)',
+                    lineHeight: 1, letterSpacing: '-0.02em',
+                    textAlign: 'center', maxWidth: '100%', overflowWrap: 'anywhere', textWrap: 'balance',
+                  }}>
+                    {appelMain.replace(/-/g, '\u2010')}
+                  </p>
+                  <p style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)', textAlign: 'center', lineHeight: 1.5 }}>
+                    {cases.length === 0
+                      ? tr('Feuillet vierge', 'Blank sheet')
+                      : `${libelleMorceaux(config.structureId, cases.length)} ${tr('sous le pli', 'under the fold')}`}
+                  </p>
+                </div>
+              </FaceFermee>
+            </motion.div>
+          </>
+        ) : (
           <motion.p
-            className="nav-discrete mb-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            className="text-encre"
+            style={{
+              fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
+              fontSize: 'clamp(4rem, 18vw, 7rem)', lineHeight: 0.95, letterSpacing: '-0.02em',
+              textAlign: 'center',
+            }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            {tr('Passe le téléphone à', 'Pass the phone to')}
+            {`${tr('Acte', 'Act')} ${toRomain(caseIndex + 1)}`}
           </motion.p>
-        )}
-        <motion.p
-          className="text-encre"
-          style={{
-            fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
-            // Un prénom est plus long qu'un numéro : à 18vw, « Christophe »
-            // sortait de l'écran à 320 points. Il se réduit avec sa longueur.
-            fontSize: nomMainActuelle ? corpsDuNom(nomMainActuelle) : 'clamp(4rem, 18vw, 7rem)',
-            lineHeight: 0.95, letterSpacing: '-0.02em',
-            textAlign: 'center', maxWidth: '100%', overflowWrap: 'anywhere', textWrap: 'balance',
-          }}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: multiJoueurs ? 0.4 : 0.2 }}
-        >
-          {/* Le prénom quand la table l'a donné : « Joueur 2 », personne
-              autour de la table ne savait plus qui c'était. */}
-          {/* Le trait d'union ASCII n'a pas de dessin dans la Bodoni
-              auto-hébergée : « Marie-Christine » s'affichait « Marie
-              Christine ». Le trait d'union typographique, lui, en a un. */}
-          {multiJoueurs
-            ? appelMain.replace(/-/g, '\u2010')
-            : `${tr('Acte', 'Act')} ${toRomain(caseIndex + 1)}`}
-        </motion.p>
-        {/* La feuille qu'on se passe. L'écran n'était que du texte : rien
-            ne montrait que la feuille s'épaississait d'une main à l'autre.
-            Une tranche par case scellée, et la face ne dit que leur nombre —
-            jamais un mot de ce qui est dessous. */}
-        {multiJoueurs && (
-          <motion.div
-            initial={reduit ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.5, ease: COURBE_DEPLI }}
-            style={{ width: 'min(240px, 72vw)', marginTop: 36 }}
-          >
-            <FaceFermee tranches={cases.length} accent={accent} encre={encre}>
-              <div style={{ ...mono, fontSize: 11, letterSpacing: '0.22em', color: encre, opacity: 0.75, textAlign: 'center', lineHeight: 1.6 }}>
-                {cases.length === 0
-                  ? tr('FEUILLET VIERGE', 'BLANK SHEET')
-                  : `${libelleMorceaux(config.structureId, cases.length)} ${tr('SOUS LE PLI', 'UNDER THE FOLD')}`}
-              </div>
-            </FaceFermee>
-          </motion.div>
         )}
         {multiJoueurs ? (
           <motion.div
@@ -895,7 +930,7 @@ export default function Jeu() {
               onClick={() => { if (passagePret) setAttendPassage(false) }}
               className="btn-primaire"
             >
-              {tr("C'est à moi →", 'My turn →')}
+              {tr("C'est à moi", 'My turn')}
             </button>
           </motion.div>
         ) : (
@@ -918,7 +953,7 @@ export default function Jeu() {
     inputValue.length > 0 &&
     !inputValue.includes('?')
 
-  const acteLabel = `${tr('ACTE', 'ACT')} ${toRomain(caseIndex + 1)} / ${toRomain(total)}`
+  const acteLabel = `${tr('Acte', 'Act')} ${toRomain(caseIndex + 1)} / ${toRomain(total)}`
   // Une seule série d'exemples : ceux de la consigne (spécifiques à la case)
   // quand elle en contient, sinon les génériques du type.
   const { titre: consigneTitre, exemples: exemplesInline } = separerConsigne(defActuelle?.consigne ?? '')
@@ -942,7 +977,7 @@ export default function Jeu() {
       poursuivre()
     }
     return (
-      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+      <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
         {zoneAnnonce}
         <Decor variant="jeu-ia" />
         <div
@@ -950,148 +985,85 @@ export default function Jeu() {
           className="flex flex-col flex-1"
           onClick={tapAbrege ? abreger : undefined}
         >
-          {/* Header */}
-          <div className="flex justify-between items-baseline">
-            <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.7 }}>{acteLabel}</span>
-            <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
+          <div className="entete" style={{ justifyContent: 'center' }}>
+            <Marche acte={caseIndex} total={total} libelle={acteLabel} accent={accent} encre={encre} />
           </div>
-          <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
 
           <div className="flex flex-col items-center flex-1 text-center justify-center">
-            {/* Espaceur souple — centre le nom de la voix verticalement,
-                équilibré par le <div flex:1 /> en bas */}
-            <div style={{ flex: 1 }} />
-
             {/* La voix se nomme pendant qu'elle écrit.
                 L'écran disait « La voix parle… » : anonyme, alors que le nom
                 est connu du client depuis le tirage des voix, et n'apparaissait
                 qu'après la partie dans les coutures. C'est ici que le joueur
                 apprend à reconnaître le fossoyeur ou l'apiculteur — d'autant
                 plus en mode aveugle, où le nom est la seule chose qu'il voit
-                du tour de l'IA. */}
-            {/* Le focus s'y pose dès l'attente : le bouton « TOUCHER POUR
-                CONTINUER » n'existe qu'une fois le fragment révélé, et
-                pendant l'appel au réseau — jusqu'à douze secondes — le
-                focus tombait sur BODY. On ne le prend qu'à BODY : le bouton,
-                lui, le reprend en apparaissant. */}
+                du tour de l'IA.
+
+                Depuis le 31 décembre la feuille est là aussi : c'est elle
+                qu'on a passée à la voix, avec ses plis. L'écran n'était que
+                du texte flottant, trois lignes l'une sous l'autre, dont deux
+                se chevauchaient en bas. Sa hauteur est fixe : ce qui change
+                entre « écrit » et « scellé » ne déplace rien. */}
             <motion.div
-              ref={el => {
-                if (el && (!document.activeElement || document.activeElement === document.body)) el.focus({ preventScroll: true })
-              }}
-              tabIndex={-1}
-              style={{
-                fontFamily: "'Playfair Display', serif",
-                fontStyle: 'italic',
-                fontSize: 'clamp(1.8rem, 7vw, 2.5rem)',
-                color: encre,
-                lineHeight: 1.15,
-                letterSpacing: '-0.01em',
-                textWrap: 'balance',
-                outline: 'none',
-              }}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reduit ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
+              transition={{ duration: 0.5, ease: 'easeOut' }}
+              style={{ width: 'min(320px, 100%)' }}
             >
-              {nomVoixActuelle}
-            </motion.div>
-
-            <motion.div
-              style={{
-                fontFamily: "'Playfair Display', serif",
-                fontStyle: 'italic',
-                fontSize: 'clamp(1rem, 4vw, 1.15rem)',
-                color: encre,
-                opacity: 0.6,
-                marginTop: 6,
-              }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.6 }}
-              transition={{ duration: 0.6, delay: 0.15, ease: 'easeOut' }}
-            >
-              {tr('écrit', 'writes')}<motion.span
-                animate={{ opacity: [1, 0, 1] }}
-                transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
-              >…</motion.span>
-            </motion.div>
-
-            {/* Contenu variable rendu en flux nul (hauteur 0) : il flotte sous le
-                titre sans jamais le décaler entre l'état « chargement » et « révélé ». */}
-            <div style={{ position: 'relative', height: 0, width: '100%', display: 'flex', justifyContent: 'center' }}>
-              <div style={{ position: 'absolute', top: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                {iaChargement ? (
-                  <motion.div
-                    className="flex gap-2 mt-8"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
+              <FaceFermee tranches={cases.length} accent={accent} encre={encre}>
+                <div style={{ minHeight: 200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  {/* Le focus s'y pose dès l'attente : le bouton « Toucher
+                      pour continuer » n'existe qu'une fois le fragment
+                      révélé, et pendant l'appel au réseau — jusqu'à douze
+                      secondes — le focus tombait sur BODY. On ne le prend
+                      qu'à BODY : le bouton, lui, le reprend en apparaissant. */}
+                  <div
+                    ref={el => {
+                      if (el && (!document.activeElement || document.activeElement === document.body)) el.focus({ preventScroll: true })
+                    }}
+                    tabIndex={-1}
+                    style={{
+                      fontFamily: "'Bodoni Moda', serif", fontWeight: 900,
+                      fontSize: 'clamp(1.9rem, 8.6vw, 2.5rem)', color: encre,
+                      lineHeight: 1.08, letterSpacing: '-0.01em',
+                      textWrap: 'balance', outline: 'none',
+                    }}
                   >
-                    {[0, 1, 2].map(i => (
-                      <motion.span
-                        key={i}
-                        style={{ width: 5, height: 5, borderRadius: '50%', background: accent, display: 'inline-block' }}
-                        animate={{ opacity: [0.2, 1, 0.2] }}
-                        transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.4 }}
-                      />
-                    ))}
-                  </motion.div>
-                ) : (
-                  <>
-                    <motion.div
-                      style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, marginTop: 16, lineHeight: 1.7, textAlign: 'center' }}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 0.7 }}
-                      transition={{ delay: 0.3, duration: 0.5 }}
-                    >
-                      {tr(`${pronomsVoix.sujet} dépose son fragment`, `${pronomsVoix.sujet} lays down ${pronomsVoix.possessif} fragment`)}<br />{tr("à l'abri des regards", 'hidden from every eye')}
-                    </motion.div>
-
-                    <motion.div
-                      style={{ fontSize: 17, color: accent, marginTop: 22 }}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-                    >
-                      ✦
-                    </motion.div>
-
-                    {iaFallbackRevele && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.4, duration: 0.4 }}
-                        style={{
-                          ...mono,
-                          fontSize: 11,
-                          color: accent,
-                          opacity: 0.55,
-                          marginTop: 18,
-                          letterSpacing: '0.22em',
-                          border: `1px solid ${accent}55`,
-                          padding: '2px 8px',
-                          borderRadius: 3,
-                          // « RÉSERVE DU SOUFFLEUR DE VERRE » : le badge se
-                          // replie plutôt que de sortir d'un écran étroit.
-                          maxWidth: 'calc(100vw - 48px)',
-                          textAlign: 'center',
-                          textWrap: 'balance',
-                        }}
-                      >
-                        {libelleReserve(iaReserveDe)}
-                      </motion.div>
+                    {nomVoixActuelle}
+                  </div>
+                  <div style={{
+                    fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
+                    fontSize: 19, lineHeight: 1.45, color: encre, marginTop: 10, minHeight: 56,
+                  }}>
+                    {iaChargement ? (
+                      <>{tr('écrit', 'writes')}<motion.span
+                        animate={{ opacity: [1, 0, 1] }}
+                        transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+                      >…</motion.span></>
+                    ) : (
+                      <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+                        {tr('a déposé son fragment.', `has laid down ${pronomsVoix.possessif} fragment.`)}<br />{tr('Il reste sous le pli.', 'It stays under the fold.')}
+                      </motion.span>
                     )}
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div style={{ flex: 1 }} />
+                  </div>
+                  {!iaChargement && iaFallbackRevele && (
+                    <div style={{
+                      ...mono, fontSize: 14, color: encre, opacity: 0.75, marginTop: 8,
+                      // « Réserve du souffleur de verre » se replie plutôt que
+                      // de sortir d'un écran étroit.
+                      textAlign: 'center', textWrap: 'balance',
+                    }}>
+                      {libelleReserve(iaReserveDe)}
+                    </div>
+                  )}
+                </div>
+              </FaceFermee>
+            </motion.div>
           </div>
 
           {/* Bouton de passage manuel (découverte hors coach tutoriel) */}
           {iaAttendValidation && !(tutActif && tutEtape === T_JEU_IA) && (
             <motion.div
-              className="px-5 pb-4"
+              className="pb-3"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4, duration: 0.4 }}
@@ -1104,15 +1076,9 @@ export default function Jeu() {
                     iaAvancePendingRef.current = null
                   }
                 }}
-                className="w-full flex items-center justify-center"
-                style={{
-                  background: accent, color: btnText,
-                  ...mono, fontSize: 17, textTransform: 'uppercase',
-                  padding: '1.1em 1em', border: 'none', cursor: 'pointer',
-                  gap: 2, borderRadius: 3,
-                }}
+                className="btn-primaire w-full"
               >
-                <span>{apresLaVoix}&nbsp;→</span>
+                {apresLaVoix}&nbsp;→
               </button>
             </motion.div>
           )}
@@ -1122,25 +1088,20 @@ export default function Jeu() {
               d'écran il n'existait pas, et le focus tombait dans le vide
               pendant tout le tour de la voix. C'est maintenant la commande
               qu'il annonçait, au même dessin, et le focus s'y pose. */}
-          {tapAbrege && (
-            <motion.button
-              type="button"
-              autoFocus
-              onClick={e => { e.stopPropagation(); abreger() }}
-              style={{ ...mono, fontSize: 13, color: accent, textAlign: 'center', paddingBottom: 6, letterSpacing: '0.18em', background: 'none', border: 'none', cursor: 'pointer', alignSelf: 'center' }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0.4, 1, 0.4] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              {tr('TOUCHER POUR CONTINUER', 'TAP TO CONTINUE')}
-            </motion.button>
-          )}
-
-          {/* Footer */}
-          <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, textAlign: 'center', paddingBottom: 8 }}>
-            {iaChargement
-              ? tr(`— NE PAS ${pronomsVoix.objet.toUpperCase()} DÉRANGER —`, '— DO NOT DISTURB —')
-              : tr('— SES MOTS RESTENT SCELLÉS —', `— ${pronomsVoix.possessif.toUpperCase()} WORDS REMAIN SEALED —`)}
+          <div style={{ minHeight: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 8 }}>
+            {tapAbrege && (
+              <motion.button
+                type="button"
+                autoFocus
+                onClick={e => { e.stopPropagation(); abreger() }}
+                style={{ ...mono, fontSize: 16, fontWeight: 600, color: accent, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', outlineOffset: -4 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.3 }}
+              >
+                {tr('Toucher pour continuer', 'Tap to continue')}
+              </motion.button>
+            )}
           </div>
         </div>
         <TutorielCoach
@@ -1165,24 +1126,63 @@ export default function Jeu() {
 
   // ── Human turn screen ──────────────────────────────────────────────────────
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       {zoneAnnonce}
       <Decor variant="jeu" />
       <div style={{ position: 'relative', zIndex: 10, paddingBottom: tutActif ? 230 : 0 }} className="flex flex-col flex-1">
 
-        {/* Header */}
-        <div className="flex justify-between items-baseline">
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.7 }}>{acteLabel}</span>
+        {/* L'en-tête : sortir à gauche, où l'on en est au milieu, le son à
+            droite. Le son était caché sous le nom de l'ambiance (« Lin
+            écru »), et l'abandon posé sous le bouton « Sceller », là où le
+            pouce passe à chaque tour. */}
+        <div className="entete">
+          <button
+            onClick={() => setConfirmAbandon(true)}
+            aria-label={tr('Abandonner la partie', 'Abandon the game')}
+            className="entete-retour"
+            style={{ minWidth: 44 }}
+          >
+            ✕
+          </button>
+          <Marche acte={caseIndex} total={total} libelle={acteLabel} accent={accent} encre={encre} />
           <button
             onClick={toggleMute}
-            aria-label={muted ? 'Activer le son' : 'Couper le son'}
+            aria-label={muted ? tr('Activer le son', 'Turn sound on') : tr('Couper le son', 'Turn sound off')}
             aria-pressed={!muted}
-            style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, opacity: muted ? 0.35 : 0.7, background: 'none', border: 'none', cursor: 'pointer' }}
+            className="entete-retour"
+            style={{ minWidth: 44, padding: '10px 0', display: 'flex', justifyContent: 'flex-end' }}
           >
-            {colorLabel}
+            <HautParleur muet={muted} />
           </button>
         </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+
+        {confirmAbandon && (
+          <motion.div
+            role="alertdialog"
+            aria-label={tr('Abandonner la partie', 'Abandon the game')}
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            style={{ marginTop: 8, padding: '14px 0 16px', borderTop: `1px solid ${encre}24`, borderBottom: `1px solid ${encre}24` }}
+          >
+            <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.4, color: encre, marginBottom: 12 }}>
+              {tr('Abandonner la partie ? Les fragments déjà écrits seront perdus.', 'Abandon the game? The fragments already written will be lost.')}
+            </p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                onClick={abandonner}
+                style={{ flex: 1, minHeight: 48, padding: '0 8px', background: '#7B0000', color: '#f6e8d4', ...mono, fontWeight: 700, fontSize: 16, border: 'none', cursor: 'pointer', borderRadius: 4 }}
+              >
+                {tr("Confirmer l'abandon", 'Confirm abandon')}
+              </button>
+              <button
+                onClick={() => setConfirmAbandon(false)}
+                style={{ flex: 1, minHeight: 48, padding: '0 8px', background: 'transparent', color: encre, ...mono, fontWeight: 600, fontSize: 16, border: `1px solid ${encre}55`, cursor: 'pointer', borderRadius: 4 }}
+              >
+                {tr('Annuler', 'Cancel')}
+              </button>
+            </div>
+          </motion.div>
+        )}
 
         <AnimatePresence mode="wait">
           <motion.div
@@ -1208,7 +1208,7 @@ export default function Jeu() {
                 >
                   {tempsRestant}
                 </motion.span>
-                <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75 }}>s</span>
+                <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75 }}>s</span>
               </motion.div>
             )}
 
@@ -1218,7 +1218,7 @@ export default function Jeu() {
                 en vedette. Dessous, la bande où l'on écrit, qui se rabat à
                 son tour quand on la scelle. */}
             <motion.div
-              style={{ marginTop: modeHypnotique ? 6 : 22 }}
+              style={{ marginTop: modeHypnotique ? 6 : 18 }}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25 }}
@@ -1228,8 +1228,8 @@ export default function Jeu() {
                 encre={encre}
                 levre={contexteVisible ? (
                   <>
-                    <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 8 }}>
-                      {tr('— VOIX PRÉCÉDENTE —', '— PREVIOUS VOICE —')}
+                    <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, opacity: 0.75, marginBottom: 8 }}>
+                      {tr('Voix précédente', 'Previous voice')}
                     </div>
                     <EchoDuPli id="jeu-echo" texte={contexteVisible} visibilite={config.visibilite} accent={accent} />
                   </>
@@ -1246,33 +1246,22 @@ export default function Jeu() {
                     <div
                       id="jeu-consigne"
                       style={{
-                        ...mono, fontSize: 13, letterSpacing: '0.2em', textTransform: 'uppercase',
-                        color: encre, lineHeight: 1.5, marginBottom: precisionLigne ? 4 : 8,
+                        fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: 22,
+                        color: encre, lineHeight: 1.3, marginBottom: precisionLigne ? 4 : 10,
                       }}
                     >
-                      <span aria-hidden style={{ opacity: 0.5 }}>— </span>
                       {renderConsigneTitre(rubrique, accent)}
-                      <span aria-hidden style={{ opacity: 0.5 }}> —</span>
                     </div>
                     {precisionLigne && (
-                      <div id="jeu-exemple" style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontWeight: 700, fontSize: 17, color: encre, opacity: 0.9, marginBottom: 6, lineHeight: 1.5 }}>
+                      <div id="jeu-exemple" style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 17, color: encre, opacity: 0.8, marginBottom: 10, lineHeight: 1.45 }}>
                         {example && <span className="sr-only">{tr('par exemple :', 'for example:')} </span>}{precisionLigne}
                       </div>
                     )}
-                    {/* Encre qui transperce le papier — reflet renversé du texte en cours */}
-                    <div
-                      aria-hidden
-                      style={{
-                        fontFamily: "'Playfair Display', serif", fontStyle: 'italic',
-                        fontSize: '1.35rem', lineHeight: 1.55, padding: '0 2px',
-                        transform: 'scaleY(-1)', filter: 'blur(2.5px)',
-                        opacity: inputValue ? 0.10 : 0, color: encre,
-                        maxHeight: 48, overflow: 'hidden', pointerEvents: 'none',
-                        transition: 'opacity 0.6s', userSelect: 'none',
-                      }}
-                    >{inputValue}</div>
                     <textarea
-                      className="champ-carnet champ-bande w-full min-h-[96px] resize-none"
+                      className="champ-carnet champ-bande w-full resize-none"
+                      // La feuille prend la place d'une feuille ; clavier
+                      // ouvert, elle se tasse pour laisser voir le bouton.
+                      style={{ minHeight: clavierOuvert || tutActif ? 96 : 'clamp(110px, 24dvh, 230px)' }}
                       value={inputValue}
                       readOnly={sealing}
                       onChange={(e) => { setInputValue(e.target.value); setErreur(null) }}
@@ -1292,8 +1281,8 @@ export default function Jeu() {
                 </Rabat>
               </Feuillet>
               {hintQuestion && (
-                <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.9, marginTop: 6 }}>
-                  {tr('LES QUESTIONS SE TERMINENT PAR UN ?', 'QUESTIONS END WITH A ?')}
+                <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, marginTop: 6 }}>
+                  {tr('Les questions se terminent par un ?', 'Questions end with a ?')}
                 </p>
               )}
               {erreur && (
@@ -1309,65 +1298,21 @@ export default function Jeu() {
 
             {/* CTA */}
             <motion.div
-              className="mt-4 mb-2"
+              className="mt-5 mb-3"
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              whileTap={{ scale: 0.98 }}
+              transition={{ delay: 0.3 }}
             >
               <button
                 onClick={soumettre}
                 disabled={!inputValue.trim() || sealing}
                 aria-label={tr('Sceller cette voix et passer à la suivante', 'Seal this voice and move on')}
-                className={`w-full flex items-center justify-center${tutActif && (tutEtape === T_JEU_1 || tutEtape === T_JEU_2) && inputValue.trim() ? ' tut-cible' : ''}`}
-                style={{
-                  ['--tut-ring' as string]: accent, ['--tut-glow' as string]: `${accent}8c`,
-                  background: !inputValue.trim() ? `${encre}30` : accent,
-                  color: btnText,
-                  ...mono, fontSize: 17,
-                  textTransform: 'uppercase',
-                  padding: '1.1em 1em',
-                  border: 'none',
-                  cursor: !inputValue.trim() ? 'not-allowed' : 'pointer',
-                  transition: 'background 0.2s',
-                  gap: 2,
-                  borderRadius: 3,
-                }}
+                className={`btn-primaire btn-attente w-full${tutActif && (tutEtape === T_JEU_1 || tutEtape === T_JEU_2) && inputValue.trim() ? ' tut-cible' : ''}`}
+                style={{ ['--tut-ring' as string]: accent, ['--tut-glow' as string]: `${accent}8c` }}
               >
-                <span>{tr('Sceller cette voix', 'Seal this voice')}&nbsp;→</span>
+                {tr('Sceller cette voix', 'Seal this voice')}
               </button>
             </motion.div>
-
-            {/* Footer + abandon */}
-            <div style={{ textAlign: 'center', paddingBottom: 4 }}>
-              {!confirmAbandon ? (
-                <button
-                  onClick={() => setConfirmAbandon(true)}
-                  style={{ ...mono, fontSize: 13, color: encre, opacity: 0.55, background: 'none', border: 'none', cursor: 'pointer' }}
-                >
-                  {tr('abandonner la partie', 'abandon the game')}
-                </button>
-              ) : (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    onClick={abandonner}
-                    style={{ flex: 1, padding: '0.75em', background: '#7B0000', color: '#e8d4b8', ...mono, fontSize: 17, border: 'none', cursor: 'pointer', borderRadius: 3 }}
-                  >
-                    {tr("Confirmer l'abandon", 'Confirm abandon')}
-                  </button>
-                  <button
-                    onClick={() => setConfirmAbandon(false)}
-                    style={{ padding: '0.75em 1em', background: 'transparent', color: encre, ...mono, fontSize: 17, border: `0.5px solid ${encre}30`, cursor: 'pointer', borderRadius: 3 }}
-                  >
-                    {tr('Annuler', 'Cancel')}
-                  </button>
-                </div>
-              )}
-              {/* Folio — mobilier de page : le vide devient une mise en page */}
-              <div aria-hidden style={{ ...mono, fontSize: 11, letterSpacing: '0.3em', color: encre, opacity: 0.35, marginTop: 10 }}>
-                · {toRomain(caseIndex + 1)} ·
-              </div>
-            </div>
           </motion.div>
         </AnimatePresence>
       </div>
@@ -1376,7 +1321,7 @@ export default function Jeu() {
         etape={T_JEU_1} total={TUTORIEL_TOTAL}
         titre={tr("À toi d'écrire", 'Your turn to write')}
         corps={tr('Écris ce qui te passe par la tête — personne ne le verra avant la fin.', 'Write whatever crosses your mind — no one will see it before the end.')}
-        cible={tr('SCELLER CETTE VOIX', 'SEAL THIS VOICE')}
+        cible={tr('Sceller cette voix', 'Seal this voice')}
         onPasser={tutTerminer}
         accent={accent} encre={encre} bg={bg}
       />
@@ -1395,7 +1340,7 @@ export default function Jeu() {
         etape={T_JEU_2} total={TUTORIEL_TOTAL}
         titre={tr('Le dernier fragment', 'The last fragment')}
         corps={tr("Tu ignores ce que la voix a écrit — c'est l'assemblage aveugle qui fera la surprise.", 'You don’t know what the voice wrote — the blind assembly holds the surprise.')}
-        cible={tr('SCELLER CETTE VOIX', 'SEAL THIS VOICE')}
+        cible={tr('Sceller cette voix', 'Seal this voice')}
         onPasser={tutTerminer}
         accent={accent} encre={encre} bg={bg}
       />

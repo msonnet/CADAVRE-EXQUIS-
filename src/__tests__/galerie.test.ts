@@ -149,8 +149,8 @@ describe('des signes de la maison, pas des emoji', () => {
 
   it('les vues deviennent des LECTURES, et zéro se tait', () => {
     expect(libelleLectures(0)).toBe('')
-    expect(libelleLectures(1)).toBe('1 LECTURE')
-    expect(libelleEchos({ lectures: 14, reactions: { '🌙': 3, '✦': 0, '🜔': 1 } })).toBe('☾ 3 · ⁂ 1 · 14 LECTURES')
+    expect(libelleLectures(1)).toBe('1 lecture')
+    expect(libelleEchos({ lectures: 14, reactions: { '🌙': 3, '✦': 0, '🜔': 1 } })).toBe('☾ 3 · ⁂ 1 · 14 lectures')
     expect(libelleEchos({ lectures: 0, reactions: {} })).toBe('')
   })
 })
@@ -176,8 +176,8 @@ describe('la signature', () => {
   })
 
   it('la date tait l’année quand c’est celle-ci', () => {
-    expect(dateSignature('2026-09-29T10:00:00Z', new Date('2026-10-01T00:00:00Z'))).toBe('29 SEPTEMBRE')
-    expect(dateSignature('2025-09-29T10:00:00Z', new Date('2026-10-01T00:00:00Z'))).toBe('29 SEPTEMBRE 2025')
+    expect(dateSignature('2026-09-29T10:00:00Z', new Date('2026-10-01T00:00:00Z'))).toBe('29 septembre')
+    expect(dateSignature('2025-09-29T10:00:00Z', new Date('2026-10-01T00:00:00Z'))).toBe('29 septembre 2025')
   })
 })
 

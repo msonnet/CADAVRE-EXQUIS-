@@ -82,7 +82,7 @@ async function allerALaFin(page: Page) {
 }
 
 async function demanderUneIllustration(page: Page) {
-  await page.getByRole('button', { name: /^IMAGE$/ }).click().catch(() => {})
+  await page.getByRole('button', { name: /^IMAGE$/i }).click().catch(() => {})
   await page.waitForTimeout(300)
   await page.getByRole('button', { name: /Encre de Chine|India ink/i }).click({ timeout: 8000 })
 }
@@ -90,9 +90,9 @@ async function demanderUneIllustration(page: Page) {
 const etat = (page: Page) => page.evaluate(() => {
   const img = document.querySelector('img[alt*="Illustration du poème"]') as HTMLImageElement | null
   return {
-    enCours: /EN COURS/.test(document.body.innerText),
+    enCours: /en cours/i.test(document.body.innerText),
     peinte: !!img && img.complete && img.naturalWidth > 0,
-    relancer: [...document.querySelectorAll('button')].some(b => /RELANCER|RETRY/.test(b.textContent ?? '')),
+    relancer: [...document.querySelectorAll('button')].some(b => /relancer|retry/i.test(b.textContent ?? '')),
   }
 })
 
@@ -135,6 +135,6 @@ test('un échec laisse une erreur et de quoi relancer', async ({ page }) => {
 
   // Et il relance pour de bon : le style est perdu par l'échec, la relance
   // doit le retrouver dans la référence.
-  await page.getByRole('button', { name: /RELANCER|RETRY/ }).click()
+  await page.getByRole('button', { name: /RELANCER|RETRY/i }).click()
   await expect.poll(async () => (await etat(page)).enCours, { timeout: 3_000 }).toBe(true)
 })

@@ -8,7 +8,8 @@ import TutorielCoach from '../components/TutorielCoach'
 import { useTutoriel, TUTORIEL_TOTAL, T_BIBLIO } from '../hooks/useTutoriel'
 import type { Poeme, DessinCadavre } from '../types'
 import { useSound } from '../hooks/useSound'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { getStructure, reconstruirePoeme } from '../structures'
 import { libelleMorceaux, libelleMains } from '../lib/attribution'
 import { mainsDuPoeme } from '../lib/versRecueil'
@@ -112,7 +113,7 @@ export default function Bibliotheque() {
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
   const bg = c?.bg ?? '#f0e4cc'
   // Le papier du feuillet qui voyage : celui de la feuille, sur la table de l'ambiance.
   const feuille = papierDeLaFeuille(seance?.ambiance.bg ?? bg, encre)
@@ -137,13 +138,13 @@ export default function Bibliotheque() {
   }
   const metaDe = (poeme: Poeme) => [
     poeme.origine === 'jour'
-      ? tr('POÈME DU JOUR', 'POEM OF THE DAY')
+      ? tr('Poème du jour', 'Poem of the day')
       : poeme.origine === 'carnet'
-      ? tr('RECUEILLI PAR TOI', 'GATHERED BY YOU')
-      : (NOMS_STRUCTURES[poeme.structureId] ?? poeme.structureId).toUpperCase(),
+      ? tr('Recueilli par toi', 'Gathered by you')
+      : NOMS_STRUCTURES[poeme.structureId] ?? poeme.structureId,
     libelleMorceaux(poeme.structureId, poeme.cases.length),
     ...(mainsDuPoeme(poeme) !== null ? [libelleMains(mainsDuPoeme(poeme)!)] : []),
-    formatDate(poeme.dateCreation).toUpperCase(),
+    formatDate(poeme.dateCreation),
   ].join(' · ')
   const ouvrirPoeme = (poeme: Poeme, bouton: HTMLElement) => {
     const carte = bouton.closest('[data-carte]') as HTMLElement | null
@@ -217,11 +218,11 @@ export default function Bibliotheque() {
     const e = lien?.id ? echos[lien.id] : undefined
     const l = e ? libelleEchos(e) : ''
     if (!l) return null
-    return <p data-echos style={{ ...mono, fontSize: 11, letterSpacing: '0.16em', color: encre, opacity: 0.6, marginTop: 2 }}>{l}</p>
+    return <p data-echos style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.6, marginTop: 2 }}>{l}</p>
   }
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="biblio" />
 
       {voyage && (
@@ -257,21 +258,8 @@ export default function Bibliotheque() {
       <div ref={contenuRef} style={{ position: 'relative', zIndex: 10, ...(retour ? { opacity: 0 } : {}) }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('ACCUEIL', 'HOME')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— LE RECUEIL —', '— THE COLLECTION —')}
-        </div>
 
         {/* ── TITRE ── */}
         <motion.div
@@ -280,18 +268,12 @@ export default function Bibliotheque() {
           transition={{ duration: 0.5 }}
         >
           <div
-            className="font-fraunces font-black leading-tight mb-1"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre }}
+            className="titre-page mb-1"style={{ color: encre }}
           >
             {tr('Mes', 'My')} <span style={{ color: accent }}>{tr('poèmes', 'poems')}</span>
           </div>
-          <p style={{
-            fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85, marginBottom: 10,
-          }}>
-            {tr('Ta bibliothèque personnelle', 'Your personal collection')}
-          </p>
           {!chargement && (poemes.length > 0 || dessins.length > 0) && (
-            <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.18em', opacity: 0.75, marginBottom: 14 }}>
+            <div style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)', marginBottom: 18 }}>
               {/*
                 Le second compte est retiré, et pas par paresse : il
                 additionnait les cases de tous les poèmes, or une case
@@ -300,55 +282,36 @@ export default function Bibliotheque() {
                 l'était encore moins. Le compte des poèmes suffit ; le détail
                 est sur chaque carte, juste en dessous.
               */}
-              {poemes.length > 0 && `${poemes.length} ${tr('POÈME', 'POEM')}${poemes.length > 1 ? 'S' : ''}`}
+              {poemes.length > 0 && `${poemes.length} ${tr('poème', 'poem')}${poemes.length > 1 ? 's' : ''}`}
               {poemes.length > 0 && dessins.length > 0 && '  ·  '}
-              {dessins.length > 0 && `${dessins.length} DESSIN${dessins.length > 1 ? 'S' : ''}`}
+              {dessins.length > 0 && `${dessins.length} dessin${dessins.length > 1 ? 's' : ''}`}
             </div>
           )}
         </motion.div>
 
-        {/* ── LE CARNET ── */}
-        {/* Le carnet vit à part du recueil : un poème est une séance, le
-            carnet est ce qu'on en garde. On n'affiche l'entrée que lorsqu'il
-            contient quelque chose — un carnet vide n'est pas une invitation,
-            c'est un reproche. */}
-        {!chargement && nRecolte > 0 && (
-          <button
-            onClick={() => { jouer('clic'); navigate('/recolte') }}
-            style={{
-              ...mono, fontSize: 12, letterSpacing: '0.15em', color: accent,
-              background: 'none', border: `1px solid ${accent}44`, borderRadius: 3,
-              cursor: 'pointer', padding: '10px 14px', marginBottom: 14, minHeight: 44,
-              textAlign: 'left', width: '100%',
-            }}
-          >
-            ◆ {tr('LE CARNET', 'THE NOTEBOOK')}
-            <span style={{ color: encre, opacity: 0.45, marginLeft: 10 }}>
-              {nRecolte} {tr('vers gardé', 'line kept')}{nRecolte > 1 ? tr('s', 's') : ''}
-            </span>
-          </button>
-        )}
-
-        {/* ── LE REGISTRE DES VOIX ── */}
-        {/* Même règle que le carnet : l'entrée n'existe que si une voix a
-            écrit dans un poème du recueil. Un registre vide n'apprendrait
-            rien, sinon qu'il reste quarante-six places à remplir — et le
-            registre n'est pas une collection. */}
-        {!chargement && nVoix > 0 && (
-          <button
-            onClick={() => { jouer('clic'); navigate('/voix') }}
-            style={{
-              ...mono, fontSize: 12, letterSpacing: '0.15em', color: accent,
-              background: 'none', border: `1px solid ${accent}44`, borderRadius: 3,
-              cursor: 'pointer', padding: '10px 14px', marginBottom: 14, minHeight: 44,
-              textAlign: 'left', width: '100%',
-            }}
-          >
-            ✦ {tr('LE REGISTRE DES VOIX', 'THE REGISTER OF VOICES')}
-            <span style={{ color: encre, opacity: 0.45, marginLeft: 10 }}>
-              {nVoix === 1 ? tr('une voix', 'one voice') : tr(`${nVoix} voix`, `${nVoix} voices`)}
-            </span>
-          </button>
+        {/* ── LE CARNET ET LE REGISTRE ──
+            Deux feuillets côte à côte. Chacun n'existe que s'il contient
+            quelque chose : un carnet vide n'est pas une invitation, c'est un
+            reproche, et le registre n'est pas une collection à remplir. */}
+        {!chargement && (nRecolte > 0 || nVoix > 0) && (
+          <div style={{ display: 'grid', gridTemplateColumns: nRecolte > 0 && nVoix > 0 ? '1fr 1fr' : '1fr', gap: 12, marginBottom: 18 }}>
+            {nRecolte > 0 && (
+              <button onClick={() => { jouer('clic'); navigate('/recolte') }} className="feuille" style={{ padding: '14px 14px 13px', minHeight: 78 }}>
+                <span style={{ display: 'block', fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: 18, lineHeight: 1.2 }}>{tr('Le carnet', 'The notebook')}</span>
+                <span style={{ ...mono, display: 'block', fontSize: 14, color: 'var(--reve-ink-soft)', marginTop: 4 }}>
+                  {nRecolte} {tr('vers gardé', 'line kept')}{nRecolte > 1 ? 's' : ''}
+                </span>
+              </button>
+            )}
+            {nVoix > 0 && (
+              <button onClick={() => { jouer('clic'); navigate('/voix') }} className="feuille" style={{ padding: '14px 14px 13px', minHeight: 78 }}>
+                <span style={{ display: 'block', fontFamily: "'Playfair Display', serif", fontWeight: 600, fontSize: 18, lineHeight: 1.2 }}>{tr('Le registre des voix', 'The register of voices')}</span>
+                <span style={{ ...mono, display: 'block', fontSize: 14, color: 'var(--reve-ink-soft)', marginTop: 4 }}>
+                  {nVoix === 1 ? tr('une voix', 'one voice') : tr(`${nVoix} voix`, `${nVoix} voices`)}
+                </span>
+              </button>
+            )}
+          </div>
         )}
 
         {/* ── LE COURRIER ── une ligne, et seulement s'il y a du nouveau. */}
@@ -362,8 +325,8 @@ export default function Bibliotheque() {
               padding: '6px 0 6px 12px', marginBottom: 14, cursor: 'pointer',
             }}
           >
-            <span style={{ ...mono, display: 'block', fontSize: 11, letterSpacing: '0.22em', color: accent, fontWeight: 700, marginBottom: 2 }}>
-              {tr('LE COURRIER', 'LETTERS')}
+            <span style={{ ...mono, display: 'block', fontSize: 13, letterSpacing: '0.01em', color: accent, fontWeight: 700, marginBottom: 2 }}>
+              {tr('Le courrier', 'Letters')}
             </span>
             <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, lineHeight: 1.45, color: encre, opacity: 0.85 }}>
               {courrier.phrase}
@@ -380,13 +343,10 @@ export default function Bibliotheque() {
               onChange={e => setRecherche(e.target.value)}
               placeholder={tr('Rechercher…', 'Search…')}
               aria-label={tr('Rechercher dans le recueil', 'Search the collection')}
-              className="champ-carnet w-full"
-              style={{ borderLeftColor: accent, fontSize: 17 }}
+              className="champ-net"
             />
           </div>
         )}
-
-        <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12, marginBottom: 4 }} />
 
         {/* ── CHARGEMENT ── */}
         {chargement && (
@@ -415,21 +375,13 @@ export default function Bibliotheque() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
               <button
                 onClick={() => navigate('/config')}
-                style={{
-                  width: '100%', background: accent, color: btnText,
-                  ...mono, fontSize: 15, letterSpacing: '0.1em', textTransform: 'uppercase',
-                  padding: '0.9em 1em', border: 'none', cursor: 'pointer', borderRadius: 3,
-                }}
+                className="btn-primaire w-full"
               >
                 {tr('Cadavre Écrit', 'Written Cadavre')} →
               </button>
               <button
                 onClick={() => navigate('/config-dessin')}
-                style={{
-                  width: '100%', background: 'transparent', color: encre,
-                  ...mono, fontSize: 15, letterSpacing: '0.1em', textTransform: 'uppercase',
-                  padding: '0.9em 1em', border: `0.5px solid ${encre}30`, cursor: 'pointer', borderRadius: 3,
-                }}
+                className="btn-second"
               >
                 {tr('Cadavre Dessiné', 'Drawn Cadavre')} →
               </button>
@@ -451,8 +403,8 @@ export default function Bibliotheque() {
             <AnimatePresence>
               <div>
                 {termes.length > 0 && (
-                  <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75, marginBottom: 8 }}>
-                    {poemesFiltres.length} RÉSULTAT{poemesFiltres.length !== 1 ? 'S' : ''}
+                  <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75, marginBottom: 8 }}>
+                    {poemesFiltres.length} {tr('résultat', 'result')}{poemesFiltres.length !== 1 ? 's' : ''}
                   </p>
                 )}
                 {poemesFiltres.length === 0 && (
@@ -467,18 +419,14 @@ export default function Bibliotheque() {
                   <motion.div
                     key={poeme.id}
                     data-carte
+                    className="ligne-liste"
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: voyage?.id === poeme.id || retour?.id === poeme.id ? 0 : 1, y: 0 }}
                     // La ligne du feuillet reparaît d'un coup, sous lui : un fondu la faisait clignoter.
                     transition={voyage?.id === poeme.id || revenu.current === poeme.id ? { duration: 0 } : { delay: i * 0.04 }}
                     style={{
-                      display: 'flex', alignItems: 'stretch', gap: 12,
-                      borderBottom: `0.5px solid ${encre}12`,
-                      borderLeft: '2px solid transparent',
-                      transition: 'border-left-color 0.15s',
+                      display: 'flex', alignItems: 'stretch', gap: 14,
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.borderLeftColor = accent)}
-                    onMouseLeave={e => (e.currentTarget.style.borderLeftColor = 'transparent')}
                   >
                     {/*
                       La vignette n'apparaît que si l'illustration existe : une
@@ -492,12 +440,12 @@ export default function Bibliotheque() {
                         alt=""
                         style={{
                           width: 54, height: 72, objectFit: 'cover', flexShrink: 0,
-                          marginLeft: 12, marginTop: 13, marginBottom: 13,
+                          marginTop: 15, marginBottom: 15,
                           border: `0.5px solid ${accent}30`, filter: 'contrast(0.97)',
                         }}
                       />
                     )}
-                    <div style={{ flex: 1, minWidth: 0, paddingLeft: poeme.illustration?.url ? 0 : 12 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <button
                         onClick={e => { jouer('clic'); if (tutActif && tutEtape === T_BIBLIO) tutAvancer(); ouvrirPoeme(poeme, e.currentTarget) }}
                         className={tutActif && tutEtape === T_BIBLIO && i === 0 ? 'tut-cible' : undefined}
@@ -515,7 +463,7 @@ export default function Bibliotheque() {
                         } as React.CSSProperties}>
                           {poeme.titre || premierVers(poeme) || tr('Sans titre', 'Untitled')}
                         </p>
-                        <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75 }}>
+                        <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75 }}>
                           {metaDe(poeme)}
                         </p>
                         {ligneEchos(poeme.publication)}
@@ -530,12 +478,12 @@ export default function Bibliotheque() {
                         onClick={() => { jouer('clic'); navigate(`/bibliotheque/${poeme.id}?coutures`) }}
                         aria-label={tr('Ouvrir les coutures de ce poème', 'Open this poem’s seams')}
                         style={{
-                          ...mono, fontSize: 11, letterSpacing: '0.16em',
-                          color: accent, opacity: 0.7, background: 'none', border: 'none',
-                          cursor: 'pointer', padding: '2px 0 13px',
+                          ...mono, fontSize: 14,
+                          color: accent, fontWeight: 600, background: 'none', border: 'none',
+                          cursor: 'pointer', padding: '6px 24px 15px 0',
                         }}
                       >
-                        ⟡ {tr('COUTURES', 'SEAMS')}
+                        {tr('Coutures', 'Seams')}
                       </button>
                     </div>
                   </motion.div>
@@ -553,8 +501,8 @@ export default function Bibliotheque() {
             transition={{ delay: 0.3 }}
             style={{ marginTop: 16 }}
           >
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12, marginTop: 8 }}>
-              — CADAVRES DESSINÉS —
+            <div style={{ ...rubrique, color: encre, marginBottom: 12, marginTop: 8 }}>
+              {tr('Cadavres dessinés', 'Drawn cadavres')}
             </div>
             {dessins.map((dessin, i) => (
               <motion.button
@@ -563,16 +511,12 @@ export default function Bibliotheque() {
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
+                className="ligne-liste"
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '10px 0 10px 12px', width: '100%', textAlign: 'left',
-                  borderBottom: `0.5px solid ${encre}12`,
-                  borderLeft: `2px solid transparent`,
-                  background: 'transparent', cursor: 'pointer',
-                  transition: 'border-left-color 0.15s',
+                  display: 'flex', alignItems: 'center', gap: 14,
+                  paddingBlock: 13, width: 'calc(100% + 24px)', textAlign: 'left',
+                  background: 'transparent', border: 'none', cursor: 'pointer',
                 }}
-                onMouseEnter={e => (e.currentTarget.style.borderLeftColor = accent)}
-                onMouseLeave={e => (e.currentTarget.style.borderLeftColor = 'transparent')}
               >
                 {/* Miniature */}
                 <div style={{ width: 44, height: 56, flexShrink: 0, border: `0.5px solid ${encre}20`, overflow: 'hidden', background: '#fff' }}>
@@ -585,10 +529,10 @@ export default function Bibliotheque() {
                 {/* Infos */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 17, lineHeight: 1.3, marginBottom: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {dessin.titre ?? (dessin.texteVision ? dessin.texteVision.split('\n')[0].slice(0, 40) : 'Sans titre')}
+                    {dessin.titre ?? (dessin.texteVision ? dessin.texteVision.split('\n')[0].slice(0, 40) : tr('Sans titre', 'Untitled'))}
                   </p>
-                  <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75 }}>
-                    {dessin.nbBandes} BANDES · {formatDate(dessin.dateCreation).toUpperCase()}
+                  <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75 }}>
+                    {dessin.nbBandes} {tr('bandes', 'bands')} · {formatDate(dessin.dateCreation)}
                   </p>
                   {ligneEchos(dessin.publication)}
                   {dessin.texteVision && (
@@ -612,13 +556,9 @@ export default function Bibliotheque() {
           >
             <button
               onClick={() => navigate('/config')}
-              style={{
-                width: '100%', background: accent, color: btnText,
-                ...mono, fontSize: 17, letterSpacing: '0.1em', textTransform: 'uppercase',
-                padding: '0.9em 1em', border: 'none', cursor: 'pointer', borderRadius: 3,
-              }}
+              className="btn-primaire w-full"
             >
-              Nouvelle partie →
+              {tr('Nouvelle partie', 'New game')}
             </button>
           </motion.div>
         )}
@@ -651,14 +591,14 @@ export default function Bibliotheque() {
                   )}
             </p>
             <div className="grid grid-cols-3" style={{ gap: 0 }}>
-              <button onClick={emporterLisible} disabled={!aQuelqueChose} style={{ ...mono, fontSize: 12, letterSpacing: '0.08em', color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', minHeight: 44 }}>
-                {tr('À LIRE', 'READABLE')}
+              <button onClick={emporterLisible} disabled={!aQuelqueChose} style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', minHeight: 44 }}>
+                {tr('À lire', 'Readable')}
               </button>
-              <button onClick={emporterSauvegarde} disabled={!aQuelqueChose} style={{ ...mono, fontSize: 12, letterSpacing: '0.08em', color: encre, opacity: aQuelqueChose ? 0.8 : 0.3, background: 'none', border: 'none', borderLeft: `0.5px solid ${encre}1f`, borderRight: `0.5px solid ${encre}1f`, cursor: aQuelqueChose ? 'pointer' : 'default', padding: '12px 0', minHeight: 44 }}>
-                {tr('SAUVEGARDE', 'BACKUP')}
+              <button onClick={emporterSauvegarde} disabled={!aQuelqueChose} style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: aQuelqueChose ? 0.8 : 0.3, background: 'none', border: 'none', borderLeft: `0.5px solid ${encre}1f`, borderRight: `0.5px solid ${encre}1f`, cursor: aQuelqueChose ? 'pointer' : 'default', padding: '12px 0', minHeight: 44 }}>
+                {tr('Sauvegarde', 'Backup')}
               </button>
-              <button onClick={() => fichierRef.current?.click()} style={{ ...mono, fontSize: 12, letterSpacing: '0.08em', color: accent, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', minHeight: 44 }}>
-                {tr('REMETTRE', 'RESTORE')}
+              <button onClick={() => fichierRef.current?.click()} style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: accent, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '12px 0', minHeight: 44 }}>
+                {tr('Remettre', 'Restore')}
               </button>
             </div>
             <input
@@ -670,7 +610,7 @@ export default function Bibliotheque() {
               onChange={e => { const f = e.target.files?.[0]; if (f) restaurer(f); e.target.value = '' }}
             />
             {restauration && (
-              <p role="status" aria-live="polite" style={{ ...mono, fontSize: 12, color: accent, opacity: 0.9, textAlign: 'center', marginTop: 4 }}>
+              <p role="status" aria-live="polite" style={{ ...mono, fontSize: 14, color: accent, opacity: 0.9, textAlign: 'center', marginTop: 4 }}>
                 {restauration}
               </p>
             )}
@@ -683,9 +623,9 @@ export default function Bibliotheque() {
         etape={T_BIBLIO} total={TUTORIEL_TOTAL}
         titre={tr('Ton recueil', 'Your collection')}
         corps={tr("Tes poèmes vivent ici. Ouvre celui que tu viens d'écrire.", 'Your poems live here. Open the one you just wrote.')}
-        cible={tr('TAPE SUR TON POÈME', 'TAP YOUR POEM')}
+        cible={tr('Tape sur ton poème', 'Tap your poem')}
         onCompris={tutAvancer}
-        labelCompris={tr('PLUS TARD →', 'LATER →')}
+        labelCompris={tr('Plus tard →', 'Later →')}
         onPasser={tutTerminer}
         accent={accent} encre={encre} bg={bg}
       />

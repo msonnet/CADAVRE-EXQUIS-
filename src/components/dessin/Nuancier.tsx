@@ -50,7 +50,7 @@ export default function Nuancier({ couleur, recentes, onChoisir, onPipette, onFe
       >
         <div style={{ width: 38, height: 5, borderRadius: 3, background: 'rgba(40,28,16,0.18)', margin: '0 auto 10px' }} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.24em' }}>{tr('COULEURS', 'COLORS')}</span>
+          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.01em' }}>{tr('Couleurs', 'Colors')}</span>
           <button type="button" onClick={onFermer} aria-label={tr('Fermer', 'Close')}
             style={{ width: 32, height: 32, borderRadius: '50%', border: 'none', background: 'rgba(40,28,16,0.08)', color: '#5d554a', fontSize: 15, cursor: 'pointer' }}>✕</button>
         </div>
@@ -81,7 +81,7 @@ export default function Nuancier({ couleur, recentes, onChoisir, onPipette, onFe
           {onglet === 'curseurs' && <Curseurs couleur={couleur} onChoisir={onChoisir} />}
         </div>
 
-        <div style={{ marginTop: 14, fontSize: 11, fontWeight: 600, letterSpacing: '0.2em', color: '#6d6558' }}>{tr('ENCRES', 'INKS')}</div>
+        <div style={{ marginTop: 14, fontSize: 11, fontWeight: 600, letterSpacing: '0.01em', color: '#6d6558' }}>{tr('Encres', 'Inks')}</div>
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           {ENCRES.map(e => pastille(e.c, e.c === couleur.toLowerCase(), en ? e.nom[1] : e.nom[0]))}
         </div>
@@ -139,28 +139,28 @@ function Curseurs({ couleur, onChoisir }: { couleur: string; onChoisir: (c: stri
   const [saisie, setSaisie] = useState(couleur.replace('#', '').toUpperCase())
   useEffect(() => { setSaisie(couleur.replace('#', '').toUpperCase()) }, [couleur])
   const canaux: [string, number, (v: number) => string, string][] = [
-    [tr('ROUGE', 'RED'), r, v => depuisRgb(v, g, b), `linear-gradient(to right, ${depuisRgb(0, g, b)}, ${depuisRgb(255, g, b)})`],
-    [tr('VERT', 'GREEN'), g, v => depuisRgb(r, v, b), `linear-gradient(to right, ${depuisRgb(r, 0, b)}, ${depuisRgb(r, 255, b)})`],
-    [tr('BLEU', 'BLUE'), b, v => depuisRgb(r, g, v), `linear-gradient(to right, ${depuisRgb(r, g, 0)}, ${depuisRgb(r, g, 255)})`],
+    [tr('Rouge', 'Red'), r, v => depuisRgb(v, g, b), `linear-gradient(to right, ${depuisRgb(0, g, b)}, ${depuisRgb(255, g, b)})`],
+    [tr('Vert', 'Green'), g, v => depuisRgb(r, v, b), `linear-gradient(to right, ${depuisRgb(r, 0, b)}, ${depuisRgb(r, 255, b)})`],
+    [tr('Bleu', 'Blue'), b, v => depuisRgb(r, g, v), `linear-gradient(to right, ${depuisRgb(r, g, 0)}, ${depuisRgb(r, g, 255)})`],
   ]
   return (
     <div>
       {canaux.map(([nom, v, faire, fond]) => (
         <label key={nom} style={{ display: 'block', marginBottom: 14 }}>
-          <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, letterSpacing: '0.18em', color: '#6d6558', marginBottom: 6 }}>
+          <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, letterSpacing: '0.01em', color: '#6d6558', marginBottom: 6 }}>
             <span>{nom}</span><span style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: 0 }}>{v}</span>
           </span>
           <input type="range" min={0} max={255} value={v} onChange={e => onChoisir(faire(Number(e.target.value)))} className="curseur-couleur"
             style={{ width: '100%', height: 28, borderRadius: 14, background: fond, appearance: 'none', WebkitAppearance: 'none', cursor: 'pointer', boxShadow: 'inset 0 0 0 1px rgba(40,28,16,0.12)' }} />
         </label>
       ))}
-      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, fontSize: 11, fontWeight: 600, letterSpacing: '0.18em', color: '#6d6558' }}>
-        {tr('CODE', 'HEX')}
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, fontSize: 11, fontWeight: 600, letterSpacing: '0.01em', color: '#6d6558' }}>
+        {tr('Code', 'HEX')}
         <span style={{ display: 'flex', alignItems: 'center', background: 'rgba(40,28,16,0.07)', borderRadius: 8, padding: '0 10px', height: 36 }}>
           <span aria-hidden style={{ color: '#8b8274' }}>#</span>
           <input value={saisie} maxLength={7} spellCheck={false} autoCapitalize="characters" autoCorrect="off" inputMode="text"
             onChange={e => { setSaisie(e.target.value); const c = lireHex(e.target.value); if (c) onChoisir(c) }}
-            style={{ width: 86, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 16, letterSpacing: '0.08em', color: '#2a241d', outline: 'none' }} />
+            style={{ width: 86, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 16, letterSpacing: '0.01em', color: '#2a241d', outline: 'none' }} />
         </span>
       </label>
     </div>

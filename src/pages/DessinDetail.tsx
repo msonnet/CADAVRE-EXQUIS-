@@ -11,7 +11,8 @@ import { usePartage } from '../hooks/usePartage'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
 import type { DessinCadavre } from '../types'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 
 function formatDate(ts: number): string {
@@ -34,7 +35,7 @@ export default function DessinDetail() {
   const [publishing, setPublishing] = useState(false)
   const [publishError, setPublishError] = useState<false | 'erreur' | 'refus'>(false)
   const [pdfBusy, setPdfBusy] = useState(false)
-  const partage = usePartage({ libelleTravail: tr('✦ COMPOSITION…', '✦ COMPOSING…') })
+  const partage = usePartage({ libelleTravail: tr('✦ Composition…', '✦ Composing…') })
   const { profile } = useAuth()
   const { jouer } = useSound()
 
@@ -42,7 +43,7 @@ export default function DessinDetail() {
   const accent = c?.second ?? '#1d3a8c'
   const encre = c?.encre ?? '#0f0805'
   const fond = c?.bg ?? '#faf8f3'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   useEffect(() => {
     if (!id) return
@@ -148,7 +149,7 @@ export default function DessinDetail() {
     return (
       <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
         <div style={{ position: 'relative', zIndex: 10 }}>
-          <button onClick={() => navigate(-1)} style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>← {tr('RETOUR', 'BACK')}</button>
+          <button onClick={() => navigate(-1)} style={{ ...mono, fontSize: 15, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>← {tr('Retour', 'Back')}</button>
           <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75, marginTop: 40, textAlign: 'center' }}>
             {tr('Dessin introuvable.', 'Drawing not found.')}
           </p>
@@ -166,21 +167,8 @@ export default function DessinDetail() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/bibliotheque')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('RECUEIL', 'COLLECTION')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Recueil', 'Collection')} onRetour={() => navigate('/bibliotheque')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— CADAVRE DESSINÉ —', '— DRAWN CADAVRE —')}
-        </div>
 
         {/* ── TITRE ── */}
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} style={{ marginBottom: 16 }}>
@@ -196,21 +184,21 @@ export default function DessinDetail() {
                 style={{ borderLeftColor: accent, fontSize: 17 }}
                 placeholder={tr('Titre du dessin…', 'Title of the drawing…')}
               />
-              <button onClick={sauvegarderTitre} style={{ ...mono, fontSize: 13, color: accent, background: 'none', border: 'none', cursor: 'pointer' }}>OK</button>
-              <button onClick={() => setEditTitre(false)} style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
+              <button onClick={sauvegarderTitre} style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: 'none', cursor: 'pointer' }}>OK</button>
+              <button onClick={() => setEditTitre(false)} style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
             </div>
           ) : (
             <button
               onClick={() => { setTitreDraft(dessin.titre ?? ''); setEditTitre(true) }}
               style={{ background: 'none', border: 'none', cursor: 'text', textAlign: 'left', padding: 0 }}
             >
-              <div className="font-fraunces font-black leading-tight" style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre }}>
+              <div className="titre-page"style={{ color: encre }}>
                 {titre}
               </div>
             </button>
           )}
-          <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, marginTop: 6 }}>
-            {dessin.nbBandes} {tr('BANDES', 'BANDS')} · {formatDate(dessin.dateCreation).toUpperCase()}
+          <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, marginTop: 6 }}>
+            {dessin.nbBandes} {tr('bandes', 'bands')} · {formatDate(dessin.dateCreation)}
           </p>
         </motion.div>
 
@@ -233,8 +221,8 @@ export default function DessinDetail() {
               style={{ width: '100%', display: 'block', border: `0.5px solid ${encre}15` }}
             />
           </button>
-          <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.9, marginTop: 6, textAlign: 'right' }}>
-            {tr('TOUCHER POUR AGRANDIR', 'TAP TO ENLARGE')}
+          <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, marginTop: 6, textAlign: 'right' }}>
+            {tr('Toucher pour agrandir', 'Tap to enlarge')}
           </div>
         </motion.div>
 
@@ -246,8 +234,8 @@ export default function DessinDetail() {
             transition={{ delay: 0.35 }}
             style={{ marginBottom: 24 }}
           >
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-              {tr('— VISION —', '— VISION —')}
+            <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+              {tr('Vision', 'Vision')}
             </div>
             <div style={{
               borderLeft: `1.5px solid ${accent}`,
@@ -281,14 +269,14 @@ export default function DessinDetail() {
               width: '100%', padding: '0.85em',
               background: 'transparent',
               color: partage.actif ? accent : encre,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
+              ...mono, fontSize: 17,
               border: `0.5px solid ${partage.actif ? accent : `${encre}25`}`,
               borderRadius: 3,
               cursor: partage.enCours ? 'default' : 'pointer',
               opacity: partage.actif ? 0.9 : 0.75,
             }}
           >
-            {partage.libelle(tr('↗ PARTAGER CE DESSIN', '↗ SHARE THIS DRAWING'))}
+            {partage.libelle(tr('↗ Partager ce dessin', '↗ Share this drawing'))}
           </button>
         </motion.div>
 
@@ -306,7 +294,7 @@ export default function DessinDetail() {
             style={{
               width: '100%', padding: '0.85em',
               background: 'transparent', color: encre,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
+              ...mono, fontSize: 17,
               border: `0.5px solid ${encre}25`,
               borderRadius: 3,
               cursor: pdfBusy ? 'wait' : 'pointer',
@@ -342,7 +330,7 @@ export default function DessinDetail() {
               width: '100%', padding: '0.85em',
               background: 'transparent',
               color: publishError ? accent : encre,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
+              ...mono, fontSize: 17,
               border: `0.5px solid ${encre}25`,
               borderRadius: 3,
               cursor: publishing ? 'wait' : 'pointer',
@@ -352,7 +340,7 @@ export default function DessinDetail() {
             {publishError === 'refus'
               ? tr('Refusé par le filtre de la galerie', 'Held back by the gallery filter')
               : publishError
-              ? tr('ERREUR', 'ERROR')
+              ? tr('Erreur', 'Error')
               : publishing
                 ? tr('✦ Publication…', '✦ Publishing…')
                 : tr('✦ Publier dans la galerie', '✦ Publish to the gallery')}
@@ -374,7 +362,7 @@ export default function DessinDetail() {
                 style={{
                   flex: 1, padding: '0.9em',
                   background: '#7B0000', color: '#e8d4b8',
-                  ...mono, fontSize: 17, textTransform: 'uppercase',
+                  ...mono, fontSize: 17,
                   border: 'none', borderRadius: 3, cursor: 'pointer',
                 }}
               >
@@ -398,7 +386,7 @@ export default function DessinDetail() {
               style={{
                 width: '100%', padding: '0.75em',
                 background: 'transparent', color: encre,
-                ...mono, fontSize: 17, textTransform: 'uppercase', opacity: 0.7,
+                ...mono, fontSize: 17, opacity: 0.7,
                 border: `0.5px solid ${encre}20`, borderRadius: 3, cursor: 'pointer',
               }}
             >

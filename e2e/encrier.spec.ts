@@ -32,13 +32,14 @@ test('les Règles disent ce qui est compté, et ce qui ne l’est pas', async ({
   await ouvrirAide(page)
 
   // L'ordre compte : le gratuit d'abord. C'est l'essentiel du jeu.
-  await expect(page.getByText(/CE QUI NE COÛTE RIEN/)).toBeVisible()
-  await expect(page.getByText(/CE QUI EST COMPTÉ/)).toBeVisible()
+  await expect(page.getByText(/CE QUI NE COÛTE RIEN/i)).toBeVisible()
+  await expect(page.getByText(/CE QUI EST COMPTÉ/i)).toBeVisible()
 
   const vu = await page.evaluate(() => document.body.innerText)
-  const rien = vu.indexOf('CE QUI NE COÛTE RIEN')
-  const compte = vu.indexOf('CE QUI EST COMPTÉ')
+  const rien = vu.toUpperCase().indexOf('CE QUI NE COÛTE RIEN')
+  const compte = vu.toUpperCase().indexOf('CE QUI EST COMPTÉ')
   expect(rien, 'le gratuit s’annonce avant le payant').toBeLessThan(compte)
+  expect(rien, 'le gratuit est bien écrit').toBeGreaterThan(-1)
 })
 
 test('les quatre réserves y sont, et le flacon avec', async ({ page }) => {
@@ -46,8 +47,8 @@ test('les quatre réserves y sont, et le flacon avec', async ({ page }) => {
   // L'apostrophe est DROITE dans la source et typographique ailleurs dans
   // l'app : on accepte les deux plutôt que de figer un caractère qui se
   // corrigera un jour.
-  for (const titre of [/L['’]ESSAI, UNE FOIS/, /L['’]ENCRIER SE REMPLIT/, /LE FLACON/, /L['’]ABONNEMENT/]) {
-    await expect(page.getByText(titre)).toBeVisible()
+  for (const titre of [/^L['’]essai, une fois/i, /^L['’]encrier se remplit/i, /^Le flacon/i, /^L['’]abonnement/i]) {
+    await expect(page.getByText(titre).first()).toBeVisible()
   }
 })
 
@@ -66,14 +67,14 @@ test('aucun prix n’est cité — le magasin seul les connaît', async ({ page 
   // et le montant viennent du magasin, au moment de l'achat.
   await ouvrirAide(page)
   const vu = await page.evaluate(() => document.body.innerText)
-  const section = vu.slice(vu.indexOf('CE QUI NE COÛTE RIEN'))
+  const section = vu.slice(vu.toUpperCase().indexOf('CE QUI NE COÛTE RIEN'))
   expect(section, 'pas de montant dans les Règles').not.toMatch(/\d+[,.]\d{2}\s*[€$£]/)
 })
 
 test('la voix de la revue tient — pas d’emoji, pas d’exclamation', async ({ page }) => {
   await ouvrirAide(page)
   const vu = await page.evaluate(() => document.body.innerText)
-  const section = vu.slice(vu.indexOf('CE QUI NE COÛTE RIEN'))
+  const section = vu.slice(vu.toUpperCase().indexOf('CE QUI NE COÛTE RIEN'))
   expect(section).not.toMatch(/[!\u{1F300}-\u{1FAFF}]/u)
 })
 
@@ -100,14 +101,14 @@ async function ouvrirReglages(page: Page) {
 
 test('on peut remplir son encrier sans s’être fait refuser', async ({ page }) => {
   await ouvrirReglages(page)
-  await expect(page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/i })).toBeVisible()
 })
 
 test('le panneau ouvert depuis les Réglages n’annonce aucun refus', async ({ page }) => {
   // Une visite volontaire n'est pas un non : le mur ne doit pas prétendre
   // que la réserve est épuisée alors qu'elle est pleine.
   await ouvrirReglages(page)
-  await page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/ }).click()
+  await page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/i }).click()
   await page.waitForTimeout(700)
 
   const vu = await page.evaluate(() => document.body.innerText)
@@ -120,7 +121,7 @@ test('hors natif, le panneau dit OÙ les achats vivent', async ({ page }) => {
   // Sur le web aucun achat n'est possible. Se taire laisserait le joueur
   // chercher indéfiniment ce que les Règles lui ont promis.
   await ouvrirReglages(page)
-  await page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/ }).click()
+  await page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/i }).click()
   await page.waitForTimeout(700)
   await expect(page.getByText(/Les flacons et l’abonnement s’ouvrent depuis l’application/)).toBeVisible()
 })

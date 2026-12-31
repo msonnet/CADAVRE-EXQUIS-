@@ -27,6 +27,13 @@ export interface Accent {
 
 export type AmbianceKey = 'minuit' | 'encre' | 'argile' | 'lin' | 'aube' | 'rose' | 'celadon'
 
+/**
+ * La lumière des ambiances claires : elle vient du haut et blanchit à peine
+ * le papier. Les halos colorés qu'elle remplace (rouge, violet ou bleu à
+ * 5 %) faisaient sur un fond clair des taches grises, avec leurs marches.
+ */
+const LUMIERE = 'linear-gradient(to bottom, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 62%)'
+
 export const AMBIANCES: Record<AmbianceKey, Ambiance> = {
 
   // ── SOMBRES ──
@@ -99,7 +106,7 @@ export const AMBIANCES: Record<AmbianceKey, Ambiance> = {
     inkSoft: '#2c2820',
     inkFaint: '#5a5040',
     rule: 'rgba(12, 10, 6, 0.13)',
-    halo: 'radial-gradient(ellipse at 70% 78%, rgba(20, 40, 160, 0.05), transparent 55%)',
+    halo: LUMIERE,
     buttonText: '#f2ede2',
     accents: [
       { name: 'rouge sang',  hex: '#c01c14', hover: '#d42c22' },
@@ -118,7 +125,7 @@ export const AMBIANCES: Record<AmbianceKey, Ambiance> = {
     inkSoft: '#2c3048',
     inkFaint: '#4c5068',
     rule: 'rgba(8, 12, 24, 0.13)',
-    halo: 'radial-gradient(ellipse at 20% 28%, rgba(100, 20, 80, 0.06), transparent 55%)',
+    halo: LUMIERE,
     buttonText: '#e4e8f0',
     accents: [
       { name: 'bleu nuit',   hex: '#1428a0', hover: '#1c38c0' },
@@ -137,7 +144,7 @@ export const AMBIANCES: Record<AmbianceKey, Ambiance> = {
     inkSoft: '#5c3a46',
     inkFaint: '#8a6470',
     rule: 'rgba(48, 24, 32, 0.14)',
-    halo: 'radial-gradient(ellipse at 24% 22%, rgba(160, 24, 40, 0.07), transparent 52%), radial-gradient(ellipse at 78% 80%, rgba(102, 20, 78, 0.05), transparent 50%)',
+    halo: LUMIERE,
     buttonText: '#f8ece8',
     accents: [
       { name: 'carmin',         hex: '#a01828', hover: '#b82838' },
@@ -156,7 +163,7 @@ export const AMBIANCES: Record<AmbianceKey, Ambiance> = {
     inkSoft: '#40523f',
     inkFaint: '#6c7c64',
     rule: 'rgba(26, 40, 28, 0.13)',
-    halo: 'radial-gradient(ellipse at 76% 24%, rgba(176, 40, 24, 0.06), transparent 52%), radial-gradient(ellipse at 22% 78%, rgba(14, 74, 82, 0.06), transparent 50%)',
+    halo: LUMIERE,
     buttonText: '#eef4e4',
     accents: [
       { name: 'cinabre',        hex: '#b02818', hover: '#c83a26' },

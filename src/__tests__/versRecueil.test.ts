@@ -42,7 +42,7 @@ describe('le poème du salon', () => {
   })
 
   it('compte ses mains', () => {
-    expect(libelleMains(mainsDuPoeme(p)!)).toBe('2 MAINS')
+    expect(libelleMains(mainsDuPoeme(p)!)).toBe('2 mains')
   })
 
   it('une voix garde son nom de persona', () => {

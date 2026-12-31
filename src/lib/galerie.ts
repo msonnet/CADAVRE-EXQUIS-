@@ -138,7 +138,7 @@ export function dateSignature(iso: string | number, maintenant: Date = new Date(
   const memeAnnee = d.getFullYear() === maintenant.getFullYear()
   return d.toLocaleDateString(tr('fr-FR', 'en-GB'), {
     day: 'numeric', month: 'long', ...(memeAnnee ? {} : { year: 'numeric' }),
-  }).toUpperCase()
+  })
 }
 
 // ── Les coutures d'une publication ───────────────────────────────────────
@@ -237,7 +237,7 @@ export function totalReactions(e: Pick<Echos, 'reactions'>): number {
 /** « 14 LECTURES » — et rien du tout pour zéro, qui ne dit rien. */
 export function libelleLectures(n: number): string {
   if (n <= 0) return ''
-  return n === 1 ? tr('1 LECTURE', '1 READ') : tr(`${n} LECTURES`, `${n} READS`)
+  return n === 1 ? tr('1 lecture', '1 read') : tr(`${n} lectures`, `${n} reads`)
 }
 
 /**

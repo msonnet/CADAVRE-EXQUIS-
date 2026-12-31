@@ -5,7 +5,8 @@ import PageTransition from '../components/PageTransition'
 import { Decor, useReve } from '../reve'
 import { useSound } from '../hooks/useSound'
 import { VOICE_IDS } from '../data/voiceIds'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { groupeRadio, optionRadio } from '../lib/a11y'
 import { tr } from '../i18n'
 import MurAbonnement from '../components/MurAbonnement'
@@ -292,7 +293,7 @@ export default function Atelier() {
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   const toutes = nbVoix === VOICE_IDS.length
 
@@ -323,21 +324,8 @@ export default function Atelier() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('ACCUEIL', 'HOME')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 24, marginBottom: 8 }}>
-          {tr("— L'ATELIER —", '— THE WORKSHOP —')}
-        </div>
 
         {/* ── TITRE ── */}
         <motion.div
@@ -347,8 +335,7 @@ export default function Atelier() {
           style={{ marginBottom: 18 }}
         >
           <h1
-            className="font-fraunces font-black leading-tight"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, marginBottom: 6 }}
+            className="titre-page"style={{ color: encre, marginBottom: 6 }}
           >
             {tr('Écrire avec', 'Writing with')} <span style={{ color: accent }}>{tr('les voix', 'the voices')}</span>
           </h1>
@@ -370,14 +357,14 @@ export default function Atelier() {
           transition={{ delay: 0.25 }}
           style={{ marginBottom: 26 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— VOIX CONVOQUÉES —', '— SUMMONED VOICES —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Voix convoquées', 'Summoned voices')}
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
             <span className="font-fraunces font-black" style={{ fontSize: 44, color: accent, lineHeight: 1 }}>
               {nbVoix === 0 ? tr('Seul', 'Alone') : nbVoix}
             </span>
-            <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, textTransform: 'uppercase' }}>
+            <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, }}>
               {nbVoix === 0 ? tr('ta main uniquement', 'your hand only') : toutes ? tr('Toutes les voix', 'All the voices') : nbVoix === 1 ? tr('une seule voix', 'a single voice') : tr(`${nbVoix} voix`, `${nbVoix} voices`)}
             </span>
           </div>
@@ -409,13 +396,13 @@ export default function Atelier() {
           transition={{ delay: 0.4 }}
           style={{ marginBottom: 28 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— VISIBILITÉ —', '— VISIBILITY —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Visibilité', 'Visibility')}
           </div>
-          <div className="flex gap-2 mb-3" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
+          <div className="choix mb-3" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
             {[
-              { id: true,  label: tr("L'ÉCHO", 'THE ECHO') },
-              { id: false, label: tr('OBSCURITÉ', 'DARKNESS') },
+              { id: true,  label: tr("L'écho", 'The echo') },
+              { id: false, label: tr('Obscurité', 'Darkness') },
             ].map(opt => {
               const active = echo === opt.id
               return (
@@ -423,16 +410,7 @@ export default function Atelier() {
                   key={String(opt.id)}
                   {...optionRadio(active)}
                   onClick={() => setEcho(opt.id)}
-                  style={{
-                    flex: 1, padding: '8px 4px',
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}60`,
-                    transition: 'all 0.15s',
-                  }}
+                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
                 >
                   {opt.label}
                 </button>
@@ -453,25 +431,14 @@ export default function Atelier() {
         <div style={{ flex: 1 }} />
 
         {/* ── CTA ── */}
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.55 }}
+        <button
           onClick={ouvrirSeance}
           disabled={ouverture}
-          style={{
-            width: '100%',
-            background: encre, color: bg,
-            ...mono, fontSize: 16, letterSpacing: '0.12em', textTransform: 'uppercase',
-            padding: '0.9em 1em', border: 'none',
-            cursor: ouverture ? 'default' : 'pointer',
-            borderRadius: 3,
-            marginBottom: 10,
-            opacity: ouverture ? 0.7 : 1,
-          }}
+          className="btn-primaire w-full"
+          style={{ marginBottom: 10 }}
         >
-          {tr('Ouvrir la séance', 'Open the séance')} ✧
-        </motion.button>
+          {tr('Ouvrir la séance', 'Open the séance')}
+        </button>
 
         {/*
           Le solde sous le bouton, et seulement quand des voix sont

@@ -125,7 +125,7 @@ export default function FeuilletVoyageur(props: Props) {
           } as React.CSSProperties}>
             {titre}
           </p>
-          <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.75, margin: 0 }}>{meta}</p>
+          <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.75, margin: 0 }}>{meta}</p>
         </div>
         )}
         <div ref={tete} style={{ position: 'absolute', left: 0, top: 0, opacity: 0 }} />

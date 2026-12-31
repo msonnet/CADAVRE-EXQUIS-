@@ -105,7 +105,7 @@ test('on ne voit qu’un mot — jamais le poème en cours', async ({ page }) =>
   await poser(page)
   await ouvrir(page)
 
-  await expect(page.getByText(/— L’ÉCHO —|— THE ECHO —/)).toBeVisible()
+  await expect(page.getByText(/(?:— )?L’ÉCHO(?: —)?|(?:— )?THE ECHO(?: —)?/i)).toBeVisible()
   await expect(page.getByText('poches', { exact: true })).toBeVisible()
 
   // Le pli du papier : rien du poème en cours ne doit paraître à l'écran.
@@ -114,7 +114,7 @@ test('on ne voit qu’un mot — jamais le poème en cours', async ({ page }) =>
     expect(vu, `« ${v.texte} » ne doit pas être lisible`).not.toContain(v.texte)
   }
   // Et l'on sait seulement COMBIEN de mains sont passées, jamais lesquelles.
-  expect(vu).toMatch(/11 MAINS SONT PASSÉES|11 HANDS HAVE PASSED/)
+  expect(vu).toMatch(/11 MAINS SONT PASSÉES|11 HANDS HAVE PASSED/i)
   expect(vu).not.toContain('Nadja')
 })
 
@@ -126,9 +126,9 @@ test('la première main reçoit l’amorce ENTIÈRE, déterminant compris', asyn
   await poser(page, { etat: { mains: 0, rang: 1, echo: 'une balance penche', amorce: 'une balance penche' } })
   await ouvrir(page)
 
-  await expect(page.getByText(/— L’AMORCE DU JOUR —|— TODAY’S SEED —/)).toBeVisible()
+  await expect(page.getByText(/(?:— )?L’AMORCE DU JOUR(?: —)?|(?:— )?TODAY’S SEED(?: —)?/i)).toBeVisible()
   await expect(page.getByText('une balance penche', { exact: true })).toBeVisible()
-  await expect(page.getByText(/TU OUVRES LE POÈME|YOU OPEN THE POEM/)).toBeVisible()
+  await expect(page.getByText(/TU OUVRES LE POÈME|YOU OPEN THE POEM/i)).toBeVisible()
 })
 
 test('les Règles décrivent le rendez-vous, et y mènent', async ({ page }) => {
@@ -140,10 +140,10 @@ test('les Règles décrivent le rendez-vous, et y mènent', async ({ page }) => 
   await page.getByRole('button', { name: /poème du jour|poem of the day/i }).first().click()
   await page.waitForTimeout(700)
 
-  await expect(page.getByText(/UNE MAIN, UN VERS|ONE HAND, ONE LINE/)).toBeVisible()
-  await expect(page.getByText(/L’AMORCE|THE SEED/).first()).toBeVisible()
-  await expect(page.getByText(/L’ÉCHO|THE ECHO/).first()).toBeVisible()
-  await expect(page.getByText(/LE SCELLEMENT|THE SEALING/)).toBeVisible()
+  await expect(page.getByText(/UNE MAIN, UN VERS|ONE HAND, ONE LINE/i)).toBeVisible()
+  await expect(page.getByText(/L’AMORCE|THE SEED/i).first()).toBeVisible()
+  await expect(page.getByText(/L’ÉCHO|THE ECHO/i).first()).toBeVisible()
+  await expect(page.getByText(/LE SCELLEMENT|THE SEALING/i)).toBeVisible()
 
   await page.getByRole('button', { name: /Donner ma main aujourd’hui|Give my hand today/ }).click()
   await expect(page).toHaveURL(/\/poeme-du-jour$/, { timeout: 5000 })
@@ -157,7 +157,7 @@ test('un vers posé change l’écran, et le champ disparaît', async ({ page })
   await page.getByRole('button', { name: /Donner ma main|Give my hand/ }).click()
   await page.waitForTimeout(1200)
 
-  await expect(page.getByText(/— TON VERS —|— YOUR LINE —/)).toBeVisible()
+  await expect(page.getByText(/^(Ton vers|Your line)$/)).toBeVisible()
   await expect(page.getByText('le sel dort dans les poches')).toBeVisible()
   // On n'écrit qu'une fois par jour : le champ n'est plus là.
   await expect(page.getByLabel(/Ton vers|Your line/)).toHaveCount(0)
@@ -198,10 +198,10 @@ test('le poème achevé s’ouvre sur ton vers et ses voisins', async ({ page })
   await poser(page, { hier: true })
   await ouvrir(page)
 
-  await expect(page.getByText(/— LE POÈME ACHEVÉ —|— THE FINISHED POEM —/)).toBeVisible()
+  await expect(page.getByText(/(?:— )?LE POÈME ACHEVÉ(?: —)?|(?:— )?THE FINISHED POEM(?: —)?/i)).toBeVisible()
   // Cinq vers, quatre mains : la voix est comptée à part et annoncée telle.
-  await expect(page.getByText(/5 VERS|5 LINES/)).toBeVisible()
-  await expect(page.getByText(/4 MAINS|4 HANDS/)).toBeVisible()
+  await expect(page.getByText(/5 VERS|5 LINES/i)).toBeVisible()
+  await expect(page.getByText(/4 MAINS|4 HANDS/i)).toBeVisible()
 
   /*
     Le poème scellé arrive PLIÉ depuis le 24 septembre : aucun vers n'est
@@ -210,12 +210,12 @@ test('le poème achevé s’ouvre sur ton vers et ses voisins', async ({ page })
   */
   const ferme = await page.evaluate(() => document.body.innerText)
   expect(ferme, 'la couverture ne montre aucun vers').not.toContain('le cuivre chante')
-  expect(ferme).toMatch(/TOUCHER POUR DÉPLIER|TOUCH TO UNFOLD/)
+  expect(ferme).toMatch(/TOUCHER POUR DÉPLIER|TOUCH TO UNFOLD/i)
 
   await page.getByRole('button', { name: /Déplier le poème|Unfold the poem/ }).click()
   // Le bouton disparaît sous le doigt : le focus ne tombe plus sur BODY, il
   // se pose sur le titre du poème, que le lecteur d'écran annonce.
-  await expect(page.getByRole('heading', { level: 2, name: /LE POÈME ACHEVÉ|THE FINISHED POEM/ })).toBeFocused()
+  await expect(page.getByRole('heading', { level: 2, name: /LE POÈME ACHEVÉ|THE FINISHED POEM/i })).toBeFocused()
   // Pendant le dépli, chaque vers a deux nœuds : le dessin, et sa copie pour
   // le lecteur d'écran (`.sr-only`, la première). On regarde le dessin.
   await expect(page.getByText('le cuivre chante quand on l’oublie').last()).toBeVisible({ timeout: 15000 })
@@ -233,7 +233,7 @@ test('le feuillet ne se replie pas dans la même journée', async ({ page }) => 
 
   await expect(page.getByText('le cuivre chante quand on l’oublie')).toBeVisible()
   const vu = await page.evaluate(() => document.body.innerText)
-  expect(vu, 'plus de couverture à toucher').not.toMatch(/TOUCHER POUR DÉPLIER|TOUCH TO UNFOLD/)
+  expect(vu, 'plus de couverture à toucher').not.toMatch(/TOUCHER POUR DÉPLIER|TOUCH TO UNFOLD/i)
 })
 
 test('le poème déplié se lit nu, et se partage', async ({ page }) => {
@@ -253,7 +253,7 @@ test('le poème déplié se lit nu, et se partage', async ({ page }) => {
   await poser(page, { hier: true })
   await ouvrir(page)
 
-  const couture = page.getByText(/3 · MOI|3 · TOI|3 · YOU/)
+  const couture = page.getByText(/3 · MOI|3 · TOI|3 · YOU/i)
   await expect(couture, 'les noms sont là d’abord').toBeVisible()
 
   // Toucher le poème les retire — la commodité au pointeur.
@@ -263,10 +263,10 @@ test('le poème déplié se lit nu, et se partage', async ({ page }) => {
   await expect(page.getByText('le cuivre chante quand on l’oublie')).toBeVisible()
 
   // Et la commande accessible fait exactement la même chose.
-  await page.getByRole('button', { name: /COUTURES|SEAMS/ }).click()
+  await page.getByRole('button', { name: /COUTURES|SEAMS/i }).click()
   await expect(couture).toBeVisible()
 
-  await expect(page.getByRole('button', { name: /PARTAGER|SHARE/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /PARTAGER|SHARE/i })).toBeVisible()
 })
 
 test('l’accueil mène au poème du jour', async ({ page }) => {
@@ -292,7 +292,7 @@ test('qui a écrit garde le poème : il entre au recueil, avec ses mains', async
 
   const vu = await page.evaluate(() => document.body.innerText)
   expect(vu).toContain('la porte bat dans le grenier')
-  expect(vu).toMatch(/POÈME DU JOUR · 5 VERS · 4 MAINS|POEM OF THE DAY · 5 LINES · 4 HANDS/)
+  expect(vu).toMatch(/POÈME DU JOUR · 5 VERS · 4 MAINS|POEM OF THE DAY · 5 LINES · 4 HANDS/i)
 
   // Rouvrir la page ne le duplique pas.
   await ouvrir(page)
@@ -341,15 +341,15 @@ test('un vers d’une autre main se garde au carnet', async ({ page }) => {
   // lit APRÈS leur sortie animée (0,2 s) — lu pendant, le texte est encore
   // là et l'assertion passait même quand le clic les avait démontées.
   await page.waitForTimeout(600)
-  await expect(page.getByRole('button', { name: /COUTURES|SEAMS/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText(/4 · DESNOS/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /COUTURES|SEAMS/i })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText(/4 · DESNOS/i)).toBeVisible()
   await expect(page.getByRole('button', { name: /Retirer ce vers du carnet|Remove this line from the notebook/ })).toHaveCount(1)
 
   await page.goto('/recolte')
   await page.waitForLoadState('networkidle')
   await franchir(page)
   await expect(page.getByText('un drap glisse le long du couloir')).toBeVisible()
-  await page.getByRole('button', { name: /SOURCES/ }).click()
+  await page.getByRole('button', { name: /SOURCES/i }).click()
   await expect(page.getByText(/Desnos · 20 septembre 2026 · Poème du jour|Desnos · 20 September 2026 · Poem of the day/)).toBeVisible()
 })
 
@@ -386,15 +386,15 @@ test('l’almanach garde les jours d’avant, et chacun s’ouvre plié', async 
   await expect(almanach.getByText('le sel')).toHaveCount(0)
 
   await almanach.getByRole('button', { name: /une échelle/ }).click()
-  await expect(page.getByText(/— DANS L’ALMANACH —|— FROM THE ALMANAC —/)).toBeVisible()
+  await expect(page.getByText(/(?:— )?DANS L’ALMANACH(?: —)?|(?:— )?FROM THE ALMANAC(?: —)?/i)).toBeVisible()
   // Il arrive plié : rien du poème avant le geste.
   expect(await page.evaluate(() => document.body.innerText)).not.toContain('une échelle monte')
   await page.getByRole('button', { name: /Déplier le poème|Unfold the poem/ }).click()
   await expect(page.getByText('une échelle monte dans le puits').last()).toBeVisible({ timeout: 15000 })
 
   // Et l'on revient au dernier.
-  await page.getByRole('button', { name: /LE DERNIER|THE LATEST/ }).click()
-  await expect(page.getByText(/— LE POÈME ACHEVÉ —|— THE FINISHED POEM —/)).toBeVisible()
+  await page.getByRole('button', { name: /LE DERNIER|THE LATEST/i }).click()
+  await expect(page.getByText(/(?:— )?LE POÈME ACHEVÉ(?: —)?|(?:— )?THE FINISHED POEM(?: —)?/i)).toBeVisible()
 })
 
 test.describe('le rendez-vous, vu de Paris', () => {
@@ -407,15 +407,15 @@ test.describe('le rendez-vous, vu de Paris', () => {
     await ouvrir(page)
     await page.getByLabel(/Ton vers|Your line/).fill('le sel dort dans les poches')
     await page.getByRole('button', { name: /Donner ma main|Give my hand/ }).click()
-    await expect(page.getByText(/— TON VERS —|— YOUR LINE —/)).toBeVisible()
+    await expect(page.getByText(/^(Ton vers|Your line)$/)).toBeVisible()
 
     const vu = await page.evaluate(() => document.body.innerText)
     expect(vu, 'minuit UTC tombe à 2 h à Paris en septembre').not.toMatch(/à minuit|at midnight/)
     expect(vu).toMatch(/se referme à 2 h|closes at 2 AM/)
     // Sur le web, rien ne notifie : on ne propose pas ce qu'on ne peut pas tenir.
-    expect(vu).not.toMatch(/M’ÉCRIRE|TELL ME WHEN/)
+    expect(vu).not.toMatch(/M’ÉCRIRE|TELL ME WHEN/i)
 
-    await page.getByRole('button', { name: /EN ATTENDANT — UN CADAVRE ÉCRIT|IN THE MEANTIME — A WRITTEN CADAVRE/ }).click()
+    await page.getByRole('button', { name: /EN ATTENDANT — UN CADAVRE ÉCRIT|IN THE MEANTIME — A WRITTEN CADAVRE/i }).click()
     await expect(page).toHaveURL(/\/config$/, { timeout: 5000 })
   })
 })
@@ -432,7 +432,7 @@ test('le sceau de l’accueil dit que ta main est posée', async ({ page }) => {
   await ouvrir(page)
   await page.getByLabel(/Ton vers|Your line/).fill('le sel dort dans les poches')
   await page.getByRole('button', { name: /Donner ma main|Give my hand/ }).click()
-  await expect(page.getByText(/— TON VERS —|— YOUR LINE —/)).toBeVisible()
+  await expect(page.getByText(/^(Ton vers|Your line)$/)).toBeVisible()
 
   await page.goto('/')
   await page.waitForLoadState('networkidle')
@@ -450,18 +450,18 @@ test('l’accueil annonce le poème achevé où l’on a écrit, jusqu’à ce q
   await poser(page, { hier: true })
   await ouvrir(page, '/')
 
-  const ligne = page.getByRole('button', { name: /EST ACHEVÉ|IS FINISHED/ })
+  const ligne = page.getByRole('button', { name: /EST ACHEVÉ|IS FINISHED/i })
   await expect(ligne).toBeVisible()
   await ligne.click()
   await expect(page).toHaveURL(/\/poeme-du-jour\?jour=2026-09-20$/, { timeout: 5000 })
 
   await page.getByRole('button', { name: /Déplier le poème|Unfold the poem/ }).click()
-  await expect(page.getByRole('button', { name: /COUTURES|SEAMS/ })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('button', { name: /COUTURES|SEAMS/i })).toBeVisible({ timeout: 15000 })
 
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(600)
-  await expect(page.getByRole('button', { name: /EST ACHEVÉ|IS FINISHED/ }), 'lu : la ligne s’éteint').toHaveCount(0)
+  await expect(page.getByRole('button', { name: /EST ACHEVÉ|IS FINISHED/i }), 'lu : la ligne s’éteint').toHaveCount(0)
 })
 
 test('un registre pendu rend la main, et le poème gardé s’affiche sans attendre', async ({ page }) => {
@@ -479,9 +479,9 @@ test('un registre pendu rend la main, et le poème gardé s’affiche sans atten
   await page.reload()
   await franchir(page)
   await expect(page.getByText('le sel', { exact: true }), 'le feuillet gardé, tout de suite').toBeVisible({ timeout: 3000 })
-  await expect(page.getByText(/TOUCHER POUR DÉPLIER|TOUCH TO UNFOLD/)).toBeVisible()
+  await expect(page.getByText(/TOUCHER POUR DÉPLIER|TOUCH TO UNFOLD/i)).toBeVisible()
 
   await expect(page.getByText(/Le registre ne répond pas|The register is not answering/)).toBeVisible({ timeout: 9000 })
   expect(Date.now() - t0, 'six secondes, pas quarante-cinq').toBeLessThan(11000)
-  await expect(page.getByRole('button', { name: /RÉESSAYER|TRY AGAIN/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /RÉESSAYER|TRY AGAIN/i })).toBeVisible()
 })

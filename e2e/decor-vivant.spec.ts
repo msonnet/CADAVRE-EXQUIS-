@@ -103,7 +103,7 @@ test('les autres pages n\'ont plus de symbole : ni disque, ni dessin', async ({ 
   const s = page.getByLabel(/Entrer dans le jeu|Enter the game/)
   await s.click({ timeout: 4000 }).catch(() => {})
   await s.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
-  await expect(page.getByRole('heading', { name: /Choisir la structure/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Préparer la/ })).toBeVisible()
   await expect(disque(page)).toHaveCount(0)
   await expect(page.locator('svg circle[r="52"]')).toHaveCount(0)   // l'ancien rotorelief
 })

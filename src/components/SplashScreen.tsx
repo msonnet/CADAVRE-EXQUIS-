@@ -14,10 +14,12 @@ const reduced =
 // Sans minuteur, un joueur qui attend — le réflexe normal devant un écran de
 // démarrage — restait bloqué sur un rideau opaque dont l'invite n'apparaissait
 // qu'au bout de 3,2 s, en 12 px à 30 % d'opacité.
-const DUREE_VOILE = 4200
+// 4,2 s jusqu'au 31 décembre : c'était long la première fois et pénible la
+// dixième. Les deux lignes sont écrites à 1,6 s, il en reste une pour lire.
+const DUREE_VOILE = 2600
 // Arrivé par un lien partagé, on sait déjà où l'on va : le rideau le dit et
 // se lève plus tôt. Assez pour lire les deux lignes, pas pour les attendre.
-const DUREE_VOILE_LIEN = 3000
+const DUREE_VOILE_LIEN = 2200
 
 function libelleDestination(d: Destination): string {
   return d.genre === 'jour'
@@ -53,7 +55,7 @@ export default function SplashScreen() {
           key="splash"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.65, ease: 'easeInOut' }}
+          transition={{ duration: 0.4, ease: 'easeInOut' }}
           onClick={() => setVisible(false)}
           role="button"
           tabIndex={0}
@@ -71,20 +73,6 @@ export default function SplashScreen() {
             cursor: 'pointer',
           }}
         >
-          {/* Halo radial — lumière qui s'ouvre */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: [0, 0.15, 0.08], scale: [0.4, 2.4, 3.2] }}
-            transition={{ delay: 0.1, duration: 2.4, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              position: 'absolute',
-              width: '80vmin', height: '80vmin',
-              borderRadius: '50%',
-              background: `radial-gradient(circle, ${accent} 0%, transparent 70%)`,
-              pointerEvents: 'none',
-            }}
-          />
-
           {/* Étoile — éclosion avec rebond */}
           <motion.div
             initial={{ opacity: 0, scale: 0, rotate: -30 }}
@@ -115,7 +103,7 @@ export default function SplashScreen() {
                 <motion.span
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.9, duration: 0.6 }}
+                  transition={{ delay: 0.3, duration: 0.4 }}
                   style={{ color: encre }}
                 >
                   {LINE1}
@@ -142,7 +130,7 @@ export default function SplashScreen() {
                               aria-hidden
                               initial={{ opacity: 0, filter: 'blur(7px)', y: 4 }}
                               animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                              transition={{ delay: 0.9 + i * 0.032, duration: 0.45, ease: 'easeOut' }}
+                              transition={{ delay: 0.3 + i * 0.018, duration: 0.35, ease: 'easeOut' }}
                               style={{ display: 'inline-block', color: encre }}
                             >
                               {char}
@@ -160,7 +148,7 @@ export default function SplashScreen() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1.95, duration: 0.75 }}
+              transition={{ delay: 1.15, duration: 0.45 }}
               style={{
                 fontStyle: 'italic',
                 color: accent,
@@ -175,13 +163,13 @@ export default function SplashScreen() {
           <motion.div
             data-destination={destination?.genre}
             initial={{ opacity: 0 }}
-            animate={{ opacity: destination ? 0.8 : 0.55 }}
-            transition={{ delay: destination ? 0.4 : 1.2, duration: destination ? 0.5 : 0.8 }}
+            animate={{ opacity: destination ? 0.9 : 0.75 }}
+            transition={{ delay: destination ? 0.3 : 0.7, duration: 0.4 }}
             style={{
               position: 'absolute',
               bottom: 'max(48px, var(--sa-bottom))',
-              fontFamily: "'Raleway', sans-serif", fontSize: 12,
-              letterSpacing: '0.26em', textTransform: 'uppercase',
+              fontFamily: "'Raleway', sans-serif", fontSize: 15, fontWeight: 600,
+              letterSpacing: '0.01em',
               color: encre,
             }}
           >

@@ -78,16 +78,16 @@ describe('attribution — le nom des voix', () => {
 
 describe('libelleReserve', () => {
   it('dit de quelle voix vient la conserve, article contracté', () => {
-    expect(libelleReserve('fossoyeur')).toBe('RÉSERVE DU FOSSOYEUR')
-    expect(libelleReserve('cartographe')).toBe('RÉSERVE DE LA CARTOGRAPHE')
-    expect(libelleReserve('notice')).toBe('RÉSERVE DE LA NOTICE')
-    expect(libelleReserve('herboriste')).toBe("RÉSERVE DE L'HERBORISTE")
-    expect(libelleReserve('souffleur de verre')).toBe('RÉSERVE DU SOUFFLEUR DE VERRE')
+    expect(libelleReserve('fossoyeur')).toBe('Réserve du fossoyeur')
+    expect(libelleReserve('cartographe')).toBe('Réserve de la cartographe')
+    expect(libelleReserve('notice')).toBe('Réserve de la notice')
+    expect(libelleReserve('herboriste')).toBe("Réserve de l'herboriste")
+    expect(libelleReserve('souffleur de verre')).toBe('Réserve du souffleur de verre')
   })
 
   it('reste nue quand le stock commun a parlé', () => {
-    expect(libelleReserve(undefined)).toBe('RÉSERVE')
-    expect(libelleReserve('inconnue')).toBe('RÉSERVE')
+    expect(libelleReserve(undefined)).toBe('Réserve')
+    expect(libelleReserve('inconnue')).toBe('Réserve')
   })
 })
 

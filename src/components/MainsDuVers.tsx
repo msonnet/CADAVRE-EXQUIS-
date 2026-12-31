@@ -36,14 +36,14 @@ export default function MainsDuVers({ mains, accent, encre, liens, main }: {
   return (
     <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: liens ? 0 : 3 }}>
       {mains.map((m, i) => (
-        <div key={i} style={{ ...mono, fontSize: 11, lineHeight: 1.5, color: encre, opacity: 0.75, ...ligne }}>
+        <div key={i} style={{ ...mono, fontSize: 13, lineHeight: 1.5, color: encre, opacity: 0.75, ...ligne }}>
           <span>
-          <span style={{ color: accent, opacity: 0.75, letterSpacing: '0.1em' }}>{m.role}</span>
+          <span style={{ color: accent, opacity: 0.75, letterSpacing: '0.01em' }}>{m.role}</span>
           <span style={{ opacity: 0.35, margin: '0 6px' }}>·</span>
           <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 13 }}>{m.texte}</span>
           <span style={{ opacity: 0.35, margin: '0 6px' }}>—</span>
           {m.reserve ? (
-            <span style={{ color: accent, letterSpacing: '0.14em' }}>{tr('RÉSERVE', 'RESERVE')}</span>
+            <span style={{ color: accent, letterSpacing: '0.01em' }}>{tr('Réserve', 'Reserve')}</span>
           ) : m.voixNom ? (
             <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 13, fontStyle: 'italic' }}>
               {liens ? <LienVoix nom={m.voixNom} /> : m.voixNom}

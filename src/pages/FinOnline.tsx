@@ -23,7 +23,8 @@ import { publierPoeme, publierDessin, PublicationRefusee } from '../lib/publier'
 import { poemeDuSalon, idSalon, idDessinSalon } from '../lib/versRecueil'
 import type { DessinCadavre, LienPublication, Poeme } from '../types'
 import BoutonRecolte from '../components/BoutonRecolte'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { attribution, libelleMains, nomAffiche } from '../lib/attribution'
 import { lignesDuFeuillet } from '../lib/plis'
 import { corpsDuPoeme, TAILLE_CORPS, RETRAIT_DEBORD } from '../lib/composition'
@@ -448,7 +449,7 @@ export default function FinOnline() {
   if (authLoading || !room) {
     return (
       <PageTransition className="page-carnet flex items-center justify-center min-h-dvh">
-        <span style={{ ...mono, fontSize: 13, color: accent, opacity: 0.8 }}>{tr('CHARGEMENT…', 'LOADING…')}</span>
+        <span style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8 }}>{tr('Chargement…', 'Loading…')}</span>
       </PageTransition>
     )
   }
@@ -481,11 +482,11 @@ export default function FinOnline() {
         transition={{ delay: 0.08 + Math.min(j, 12) * 0.06, duration: 0.4, ease: 'easeOut' }}
         style={{ paddingLeft: RETRAIT_DEBORD, marginTop: -2, marginBottom: 8 }}
       >
-        <div style={{ ...mono, fontSize: 11, letterSpacing: '0.12em', lineHeight: 1.4, fontStyle: 'normal', textTransform: 'uppercase', color: encre }}>
+        <div style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', lineHeight: 1.4, fontStyle: 'normal', color: encre }}>
           <span style={{ opacity: 0.5 }}>{j + 1} · </span>
           <span style={{ color: accent }}>{p?.pseudo ?? '?'}</span>
           {c.voice_name && (
-            <span style={{ opacity: 0.6 }}> · {tr('AVEC', 'WITH')} {nomAffiche(c.voice_name)}</span>
+            <span style={{ opacity: 0.6 }}> · {tr('avec', 'with')} {nomAffiche(c.voice_name)}</span>
           )}
           {/*
             Le salon est la table où l'on écrit avec de vraies autres mains, et
@@ -542,7 +543,7 @@ export default function FinOnline() {
                 style={{ position: 'absolute', left: 0, right: 0, height: `${100 / Math.max(players.length, 2)}%`, top: `${(i * 100) / Math.max(players.length, 2)}%`, background: accent, opacity: 0.12, pointerEvents: 'none' }} />
             ))}
             <motion.div style={{ position: 'relative', zIndex: 1 }} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7 }}>
-              <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.28em', marginBottom: 20, opacity: 0.8 }}>— {libelleMains(players.length)} —</div>
+              <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em', marginBottom: 20, opacity: 0.8 }}>{libelleMains(players.length)}</div>
               <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 'clamp(1.5rem, 7vw, 2.2rem)', color: encre, lineHeight: 1.3 }}>
                 {tr('Le cadavre', 'The cadavre')}<br />{tr('se reconstitue', 'is taking shape')}
                 <motion.span animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}>…</motion.span>
@@ -562,9 +563,9 @@ export default function FinOnline() {
             mains={[...contributions].sort((a, b) => a.case_index - b.case_index).map((c, i, tout) => {
               const partie = (partieNue(i, tout.length, langueActuelle()) ?? `${tr('bande', 'band')} ${i + 1}`).toUpperCase()
               const pseudo = players.find(p => p.player_id === c.player_id)?.pseudo
-              return pseudo ? `${partie} — ${pseudo.toUpperCase()}` : partie
+              return pseudo ? `${partie} — ${pseudo}` : partie
             })}
-            pied={`${tr('CADAVRE DESSINÉ', 'DRAWN CADAVRE')} · ${libelleMains(new Set(contributions.map(c => c.player_id)).size || players.length)} · ${new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()}`}
+            pied={`${tr('Cadavre dessiné', 'Drawn cadavre')} · ${libelleMains(new Set(contributions.map(c => c.player_id)).size || players.length)} · ${new Date().toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' })}`}
             accent={accent}
             encre={encre}
             bg={bg}
@@ -577,15 +578,13 @@ export default function FinOnline() {
       <PageTransition className="page-carnet flex flex-col min-h-dvh safe-top safe-bottom relative">
         <Decor variant="fin" />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <button onClick={() => navigate('/online')} style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>← {tr('ACCUEIL', 'HOME')}</button>
-          <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700 }}>{code}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/online')}>
+          <span style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700 }}>{code}</span>
+        </EnTete>
 
         {/* Un vrai titre, au style inchangé : il reçoit le focus quand le
             rideau est sorti, et le lecteur d'écran sait que le poème est là. */}
-        <h1 ref={titreRef} tabIndex={-1} style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 24, marginBottom: 12, outline: 'none' }}>{tr('— RÉVÉLATION —', '— THE REVEAL —')}</h1>
+        <h1 ref={titreRef} tabIndex={-1} style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em', marginTop: 24, marginBottom: 12, outline: 'none' }}>{tr('Révélation', 'The reveal')}</h1>
 
         {/* À l'écrit, la page attend que le rideau soit SORTI : pendant sa
             demi-seconde de sortie, son titre traversait le poème. */}
@@ -598,7 +597,7 @@ export default function FinOnline() {
                 {loadingDessin && (
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '32px 0' }}>
                     <div style={{ width: 32, height: 32, border: `2px solid ${accent}30`, borderTop: `2px solid ${accent}`, borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                    <span style={{ ...mono, fontSize: 13, color: accent }}>{tr('Assemblage du dessin…', 'Assembling the drawing…')}</span>
+                    <span style={{ ...mono, fontSize: 15, color: accent }}>{tr('Assemblage du dessin…', 'Assembling the drawing…')}</span>
                   </div>
                 )}
 
@@ -614,8 +613,8 @@ export default function FinOnline() {
                     </button>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
                       <button onClick={() => setPleinEcranDessin(true)}
-                        style={{ ...mono, fontSize: 13, color: `${encre}50`, background: 'none', border: 'none', cursor: 'pointer' }}>
-                        ↗ {tr('AGRANDIR', 'ENLARGE')}
+                        style={{ ...mono, fontSize: 15, color: `${encre}50`, background: 'none', border: 'none', cursor: 'pointer' }}>
+                        ↗ {tr('Agrandir', 'Enlarge')}
                       </button>
                     </div>
                   </div>
@@ -627,17 +626,17 @@ export default function FinOnline() {
                     <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.12, marginBottom: 16 }} />
                     {texteVision ? (
                       <>
-                        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>{tr('— LECTURE SURRÉALISTE —', '— SURREALIST READING —')}</div>
+                        <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>{tr('Lecture surréaliste', 'Surrealist reading')}</div>
                         <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.7, color: encre, whiteSpace: 'pre-line', marginBottom: 16 }}>{texteVision}</div>
                       </>
                     ) : erreurVision ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
                         <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.8 }}>{tr("La lecture surréaliste n'a pas pu avoir lieu.", 'The surrealist reading could not take place.')}</p>
-                        <button onClick={reessayerVision} style={{ alignSelf: 'flex-start', ...mono, fontSize: 13, background: 'transparent', color: accent, border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '7px 14px', cursor: 'pointer' }}>↺ {tr('RÉESSAYER', 'RETRY')}</button>
+                        <button onClick={reessayerVision} style={{ alignSelf: 'flex-start', ...mono, fontSize: 15, background: 'transparent', color: accent, border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '7px 14px', cursor: 'pointer' }}>↺ {tr('Réessayer', 'Retry')}</button>
                       </div>
                     ) : lectureEnCours ? (
-                      <div style={{ ...mono, fontSize: 12, letterSpacing: '0.22em', color: encre, opacity: 0.6, marginBottom: 16 }}>
-                        {tr('— LA LECTURE SE FAIT —', '— THE READING IS UNDER WAY —')}
+                      <div style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6, marginBottom: 16 }}>
+                        {tr('La lecture se fait', 'The reading is under way')}
                       </div>
                     ) : null}
 
@@ -645,21 +644,21 @@ export default function FinOnline() {
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <button onClick={() => { sauvegarderDessinLocal().catch(() => {}) }} disabled={sauvegardeDessin_}
                         style={{ flex: 1, ...mono, fontSize: 17, background: sauvegardeDessin_ ? `${accent}20` : accent, color: sauvegardeDessin_ ? accent : btnText, border: `0.5px solid ${accent}`, borderRadius: 3, padding: '10px 8px', cursor: sauvegardeDessin_ ? 'default' : 'pointer' }}>
-                        {sauvegardeDessin_ ? tr('✓ SAUVEGARDÉ', '✓ SAVED') : tr('↓ MA GALERIE', '↓ MY COLLECTION')}
+                        {sauvegardeDessin_ ? tr('✓ Sauvegardé', '✓ Saved') : tr('↓ Ma galerie', '↓ My collection')}
                       </button>
                       <button onClick={publierDansGalerieDessin} disabled={publishingGallery || publishedGallery}
                         style={{ flex: 1, ...mono, fontSize: 17, background: publishedGallery ? `${accent}20` : 'transparent', color: publishedGallery ? accent : `${encre}70`, border: `0.5px solid ${publishedGallery ? accent : encre}25`, borderRadius: 3, padding: '10px 8px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
-                        {publishedGallery ? tr('✓ PUBLIÉ', '✓ PUBLISHED') : publishingGallery ? '…' : refusGalerie ? tr('REFUSÉ PAR LE FILTRE', 'HELD BACK BY THE FILTER') : tr('✦ GALERIE COMMUNE', '✦ SHARED GALLERY')}
+                        {publishedGallery ? tr('✓ Publié', '✓ Published') : publishingGallery ? '…' : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('✦ Galerie commune', '✦ Shared gallery')}
                       </button>
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                       <button onClick={partagerDessin} disabled={partageEnCours}
-                        style={{ ...mono, fontSize: 13, background: 'transparent', color: partageEnCours ? accent : `${encre}70`, border: `0.5px solid ${partageEnCours ? accent : `${encre}25`}`, borderRadius: 3, padding: '10px 12px', cursor: partageEnCours ? 'default' : 'pointer' }}>
-                        {partageEnCours ? tr('✦ COMPOSITION…', '✦ COMPOSING…') : tr('↗ PARTAGER', '↗ SHARE')}
+                        style={{ ...mono, fontSize: 15, background: 'transparent', color: partageEnCours ? accent : `${encre}70`, border: `0.5px solid ${partageEnCours ? accent : `${encre}25`}`, borderRadius: 3, padding: '10px 12px', cursor: partageEnCours ? 'default' : 'pointer' }}>
+                        {partageEnCours ? tr('✦ Composition…', '✦ Composing…') : tr('↗ Partager', '↗ Share')}
                       </button>
                       <button onClick={() => setPleinEcranDessin(true)}
-                        style={{ ...mono, fontSize: 13, background: 'transparent', color: `${encre}70`, border: `0.5px solid ${encre}25`, borderRadius: 3, padding: '10px 12px', cursor: 'pointer' }}>
-                        ⛶ {tr('PLEIN ÉCRAN', 'FULL SCREEN')}
+                        style={{ ...mono, fontSize: 15, background: 'transparent', color: `${encre}70`, border: `0.5px solid ${encre}25`, borderRadius: 3, padding: '10px 12px', cursor: 'pointer' }}>
+                        ⛶ {tr('Plein écran', 'Full screen')}
                       </button>
                     </div>
                   </div>
@@ -668,8 +667,8 @@ export default function FinOnline() {
                 {/* Coutures dessin */}
                 <div style={{ marginBottom: 20 }}>
                   <button onClick={() => setShowCoutures(!showCoutures)}
-                    style={{ ...mono, fontSize: 13, color: showCoutures ? accent : encre, opacity: showCoutures ? 1 : 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-                    {showCoutures ? '▲' : '▼'} {tr('LES COUTURES', 'THE SEAMS')}
+                    style={{ ...mono, fontSize: 15, color: showCoutures ? accent : encre, opacity: showCoutures ? 1 : 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                    {showCoutures ? '▲' : '▼'} {tr('Les coutures', 'The seams')}
                   </button>
                   {showCoutures && (
                     <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -685,7 +684,7 @@ export default function FinOnline() {
                               {p?.avatar_url ? <img src={p.avatar_url} alt={p.pseudo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <div style={{ width: '100%', height: '100%', background: `${accent}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 17, color: accent, fontWeight: 900 }}>{p?.pseudo[0]?.toUpperCase() ?? '?'}</span></div>}
                             </div>
-                            <span style={{ ...mono, fontSize: 13, color: accent }}>{p?.pseudo ?? '?'}</span>
+                            <span style={{ ...mono, fontSize: 15, color: accent }}>{p?.pseudo ?? '?'}</span>
                             {preview}
                           </div>
                         )
@@ -721,8 +720,8 @@ export default function FinOnline() {
                 <button onClick={() => setShowCoutures(!showCoutures)}
                   aria-expanded={showCoutures}
                   aria-controls="feuillet-salon"
-                  style={{ ...mono, fontSize: 13, color: showCoutures ? accent : encre, opacity: showCoutures ? 1 : 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0, minHeight: 44 }}>
-                  ⟡ {tr('LES COUTURES', 'THE SEAMS')}
+                  style={{ ...mono, fontSize: 15, color: showCoutures ? accent : encre, opacity: showCoutures ? 1 : 0.75, background: 'none', border: 'none', cursor: 'pointer', padding: 0, minHeight: 44 }}>
+                  ⟡ {tr('Les coutures', 'The seams')}
                 </button>
               </div>
             )}
@@ -730,7 +729,7 @@ export default function FinOnline() {
             {/* Illustration — écrit */}
             {room.mode !== 'dessin' && poemeFini && (
               <div style={{ marginBottom: 20 }}>
-                <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>{tr('— ILLUSTRATION —', '— ILLUSTRATION —')}</div>
+                <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>{tr('Illustration', 'Illustration')}</div>
 
                 {illustrationUrl && (
                   <div style={{ marginBottom: 12 }}>
@@ -739,16 +738,16 @@ export default function FinOnline() {
                     </button>
                     <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                       <button onClick={() => setPleinEcranIllus(true)}
-                        style={{ ...mono, fontSize: 13, color: `${encre}60`, background: 'none', border: `0.5px solid ${encre}20`, borderRadius: 3, padding: '6px 10px', cursor: 'pointer' }}>
-                        ⛶ {tr('PLEIN ÉCRAN', 'FULL SCREEN')}
+                        style={{ ...mono, fontSize: 15, color: `${encre}60`, background: 'none', border: `0.5px solid ${encre}20`, borderRadius: 3, padding: '6px 10px', cursor: 'pointer' }}>
+                        ⛶ {tr('Plein écran', 'Full screen')}
                       </button>
                       <button onClick={partagerEcrit} disabled={partageEnCours}
-                        style={{ ...mono, fontSize: 13, color: partageEnCours ? accent : `${encre}60`, background: 'none', border: `0.5px solid ${partageEnCours ? accent : `${encre}20`}`, borderRadius: 3, padding: '6px 10px', cursor: partageEnCours ? 'default' : 'pointer' }}>
-                        {partageEnCours ? tr('✦ COMPOSITION…', '✦ COMPOSING…') : tr('↗ PARTAGER', '↗ SHARE')}
+                        style={{ ...mono, fontSize: 15, color: partageEnCours ? accent : `${encre}60`, background: 'none', border: `0.5px solid ${partageEnCours ? accent : `${encre}20`}`, borderRadius: 3, padding: '6px 10px', cursor: partageEnCours ? 'default' : 'pointer' }}>
+                        {partageEnCours ? tr('✦ Composition…', '✦ Composing…') : tr('↗ Partager', '↗ Share')}
                       </button>
                       <button onClick={publierDansGalerieEcrit} disabled={publishingGallery || publishedGallery}
-                        style={{ ...mono, fontSize: 13, color: publishedGallery ? accent : `${encre}60`, background: publishedGallery ? `${accent}15` : 'none', border: `0.5px solid ${publishedGallery ? accent : encre}20`, borderRadius: 3, padding: '6px 10px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
-                        {publishedGallery ? tr('✓ PUBLIÉ', '✓ PUBLISHED') : publishingGallery ? '…' : refusGalerie ? tr('REFUSÉ PAR LE FILTRE', 'HELD BACK BY THE FILTER') : tr('✦ GALERIE', '✦ GALLERY')}
+                        style={{ ...mono, fontSize: 15, color: publishedGallery ? accent : `${encre}60`, background: publishedGallery ? `${accent}15` : 'none', border: `0.5px solid ${publishedGallery ? accent : encre}20`, borderRadius: 3, padding: '6px 10px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
+                        {publishedGallery ? tr('✓ Publié', '✓ Published') : publishingGallery ? '…' : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('✦ Galerie', '✦ Gallery')}
                       </button>
                     </div>
                   </div>
@@ -757,12 +756,12 @@ export default function FinOnline() {
                 {!illustrationUrl && !generatingIllus && (
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                     <button onClick={partagerEcrit} disabled={partageEnCours}
-                      style={{ ...mono, fontSize: 13, color: accent, background: 'transparent', border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '7px 14px', cursor: partageEnCours ? 'default' : 'pointer' }}>
-                      {partageEnCours ? tr('✦ COMPOSITION…', '✦ COMPOSING…') : tr('↗ PARTAGER LE POÈME', '↗ SHARE THE POEM')}
+                      style={{ ...mono, fontSize: 15, color: accent, background: 'transparent', border: `0.5px solid ${accent}50`, borderRadius: 3, padding: '7px 14px', cursor: partageEnCours ? 'default' : 'pointer' }}>
+                      {partageEnCours ? tr('✦ Composition…', '✦ Composing…') : tr('↗ Partager le poème', '↗ Share the poem')}
                     </button>
                     <button onClick={publierDansGalerieEcrit} disabled={publishingGallery || publishedGallery}
-                      style={{ ...mono, fontSize: 13, color: publishedGallery ? accent : encre, background: publishedGallery ? `${accent}15` : 'transparent', border: `0.5px solid ${publishedGallery ? accent : encre}30`, borderRadius: 3, padding: '7px 14px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
-                      {publishedGallery ? tr('✓ PUBLIÉ', '✓ PUBLISHED') : publishingGallery ? '…' : refusGalerie ? tr('REFUSÉ PAR LE FILTRE', 'HELD BACK BY THE FILTER') : tr('✦ GALERIE COMMUNE', '✦ SHARED GALLERY')}
+                      style={{ ...mono, fontSize: 15, color: publishedGallery ? accent : encre, background: publishedGallery ? `${accent}15` : 'transparent', border: `0.5px solid ${publishedGallery ? accent : encre}30`, borderRadius: 3, padding: '7px 14px', cursor: publishedGallery || publishingGallery ? 'default' : 'pointer' }}>
+                      {publishedGallery ? tr('✓ Publié', '✓ Published') : publishingGallery ? '…' : refusGalerie ? tr('Refusé par le filtre', 'Held back by the filter') : tr('✦ Galerie commune', '✦ Shared gallery')}
                     </button>
                   </div>
                 )}
@@ -770,17 +769,17 @@ export default function FinOnline() {
                 {generatingIllus && (
                   <div style={{ textAlign: 'center', padding: '24px 0' }}>
                     <motion.span style={{ fontSize: 24, color: accent }} animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2 }}>✦</motion.span>
-                    <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8, marginTop: 8 }}>{styleChoisi?.toUpperCase()} {tr('EN COURS…', 'IN PROGRESS…')}</p>
+                    <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, marginTop: 8 }}>{styleChoisi} {tr('En cours…', 'In progress…')}</p>
                   </div>
                 )}
 
-                {erreurIllus && <p style={{ ...mono, fontSize: 13, color: '#b22c20', marginBottom: 8 }}>{erreurIllus}</p>}
+                {erreurIllus && <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginBottom: 8 }}>{erreurIllus}</p>}
 
                 {!generatingIllus && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {STYLES.map(s => (
                       <button key={s.id} onClick={() => genererIllus(s.id)}
-                        style={{ ...mono, fontSize: 13, padding: '6px 12px', background: styleChoisi === s.id && illustrationUrl ? `${accent}20` : 'transparent', color: styleChoisi === s.id && illustrationUrl ? accent : encre, border: `0.5px solid ${styleChoisi === s.id && illustrationUrl ? accent : `${encre}25`}`, borderRadius: 3, cursor: 'pointer' }}>
+                        style={{ ...mono, fontSize: 15, padding: '6px 12px', background: styleChoisi === s.id && illustrationUrl ? `${accent}20` : 'transparent', color: styleChoisi === s.id && illustrationUrl ? accent : encre, border: `0.5px solid ${styleChoisi === s.id && illustrationUrl ? accent : `${encre}25`}`, borderRadius: 3, cursor: 'pointer' }}>
                         {s.label}
                       </button>
                     ))}
@@ -793,16 +792,16 @@ export default function FinOnline() {
             {room.host_id === user?.id && (room.mode === 'dessin' || poemeFini) && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}>
                 <button onClick={rejouerEnsemble}
-                  style={{ width: '100%', background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.85em 1.8em', borderRadius: 3, border: `1px solid ${encre}40`, cursor: 'pointer', marginTop: 8 }}>
-                  ↻ {tr('REJOUER ENSEMBLE', 'PLAY AGAIN TOGETHER')}
+                  style={{ width: '100%', background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.01em', padding: '0.85em 1.8em', borderRadius: 3, border: `1px solid ${encre}40`, cursor: 'pointer', marginTop: 8 }}>
+                  ↻ {tr('Rejouer ensemble', 'Play again together')}
                 </button>
               </motion.div>
             )}
 
             {(room.mode === 'dessin' || poemeFini) && (
             <button onClick={() => navigate('/online')}
-              style={{ width: '100%', background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.85em 1.8em', borderRadius: 3, border: `1px solid ${encre}40`, cursor: 'pointer', marginTop: 8 }}>
-              {tr('NOUVELLE PARTIE', 'NEW GAME')}
+              style={{ width: '100%', background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.01em', padding: '0.85em 1.8em', borderRadius: 3, border: `1px solid ${encre}40`, cursor: 'pointer', marginTop: 8 }}>
+              {tr('Nouvelle partie', 'New game')}
             </button>
             )}
           </motion.div>
@@ -831,8 +830,8 @@ export default function FinOnline() {
             style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(15,8,5,0.94)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <img src={imageAssemblee} alt={tr('Cadavre exquis — plein écran', 'Exquisite corpse — full screen')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} onClick={e => e.stopPropagation()} />
             <button onClick={() => setPleinEcranDessin(false)} aria-label={tr('Fermer', 'Close')}
-              style={{ position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))', background: 'none', border: '0.5px solid rgba(232,212,184,0.4)', borderRadius: 3, color: '#e8d4b8', ...mono, fontSize: 13, padding: '8px 12px', cursor: 'pointer' }}>
-              ✕ {tr('FERMER', 'CLOSE')}
+              style={{ position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))', background: 'none', border: '0.5px solid rgba(232,212,184,0.4)', borderRadius: 3, color: '#e8d4b8', ...mono, fontSize: 15, padding: '8px 12px', cursor: 'pointer' }}>
+              ✕ {tr('Fermer', 'Close')}
             </button>
           </motion.div>
         )}
@@ -846,8 +845,8 @@ export default function FinOnline() {
             style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(15,8,5,0.94)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <img src={illustrationUrl} alt={tr('Illustration — plein écran', 'Illustration — full screen')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} onClick={e => e.stopPropagation()} />
             <button onClick={() => setPleinEcranIllus(false)} aria-label={tr('Fermer', 'Close')}
-              style={{ position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))', background: 'none', border: '0.5px solid rgba(232,212,184,0.4)', borderRadius: 3, color: '#e8d4b8', ...mono, fontSize: 13, padding: '8px 12px', cursor: 'pointer' }}>
-              ✕ {tr('FERMER', 'CLOSE')}
+              style={{ position: 'absolute', top: 'max(16px, var(--sa-top))', right: 'max(16px, var(--sa-right))', background: 'none', border: '0.5px solid rgba(232,212,184,0.4)', borderRadius: 3, color: '#e8d4b8', ...mono, fontSize: 15, padding: '8px 12px', cursor: 'pointer' }}>
+              ✕ {tr('Fermer', 'Close')}
             </button>
           </motion.div>
         )}

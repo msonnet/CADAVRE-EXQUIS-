@@ -6,7 +6,9 @@ import SectionAide from '../components/SectionAide'
 import { useSound } from '../hooks/useSound'
 import { Decor, useReve } from '../reve'
 import type { ConfigPartie, StructureId, Visibilite } from '../types'
-import { mono } from '../lib/typo'
+import { BarreAction, Choix, EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
+import { papierDeLaFeuille } from '../lib/papier'
 import { groupeRadio, optionRadio } from '../lib/a11y'
 import { tr, langueActuelle } from '../i18n'
 import MurAbonnement from '../components/MurAbonnement'
@@ -20,19 +22,47 @@ import {
   type Siege, type TableRetenue,
 } from '../lib/table'
 
-const STRUCTURES_UI_FR: { id: StructureId; romain: string; label: string; description: string; detail: string }[] = [
-  { id: 'phrase-simple',  romain: 'I',   label: 'Phrase courte',  description: '3 cases · sujet, verbe, complément', detail: 'La forme la plus directe — une phrase surréaliste en trois fragments.' },
-  { id: 'phrase-etoffee', romain: 'II',  label: 'Phrase étoffée', description: '5 cases · la canonique de Breton',  detail: 'La structure originale inventée en 1925 : « Le cadavre exquis boira le vin nouveau » — article+nom · adjectif · verbe · article+nom · adjectif.' },
-  { id: 'vers-libre',     romain: 'III', label: 'Vers libre',     description: '4 à 12 vers · sans contrainte',     detail: 'Chaque joueur écrit un vers entier. Le poème s\'assemble sans règle grammaticale.' },
+const STRUCTURES_UI_FR: { id: StructureId; plis: number; label: string; description: string }[] = [
+  { id: 'phrase-simple',  plis: 3, label: 'Phrase courte',  description: 'Sujet, verbe, complément' },
+  { id: 'phrase-etoffee', plis: 5, label: 'Phrase étoffée', description: 'Celle de Breton, en cinq morceaux' },
+  { id: 'vers-libre',     plis: 0, label: 'Vers libre',     description: 'Quatre à douze vers, sans contrainte' },
 ]
 const STRUCTURES_UI_EN: typeof STRUCTURES_UI_FR = [
-  { id: 'phrase-simple',  romain: 'I',   label: 'Short sentence', description: '3 parts · subject, verb, object', detail: 'The most direct form — one surrealist sentence in three fragments.' },
-  { id: 'phrase-etoffee', romain: 'II',  label: 'Full sentence',  description: "5 parts · Breton's canonical form", detail: 'The original 1925 structure: "The exquisite corpse shall drink the new wine" — article+adjective · noun · verb · article+adjective · noun.' },
-  { id: 'vers-libre',     romain: 'III', label: 'Free verse',     description: '4 to 12 lines · no constraint',   detail: 'Each player writes a whole line. The poem assembles with no grammatical rule.' },
+  { id: 'phrase-simple',  plis: 3, label: 'Short sentence', description: 'Subject, verb, object' },
+  { id: 'phrase-etoffee', plis: 5, label: 'Full sentence',  description: "Breton's own, in five parts" },
+  { id: 'vers-libre',     plis: 0, label: 'Free verse',     description: 'Four to twelve lines, no constraint' },
 ]
 const STRUCTURES = langueActuelle() === 'en' ? STRUCTURES_UI_EN : STRUCTURES_UI_FR
 
 type SlotType = Siege
+
+/**
+ * La feuille en petit, pliée comme elle le sera : trois volets, cinq, ou des
+ * lignes libres. Elle remplace « I. II. III. », qui numérotait les règles
+ * sans rien dire d'elles.
+ */
+function PetiteFeuille({ plis, couleur }: { plis: number; couleur: string }) {
+  const h = 44, l = 32
+  return (
+    <svg width={l} height={h} viewBox={`0 0 ${l} ${h}`} aria-hidden style={{ flexShrink: 0 }}>
+      <rect x="0.75" y="0.75" width={l - 1.5} height={h - 1.5} rx="1.5" fill="none" stroke={couleur} strokeWidth="1.5" />
+      {plis > 0
+        ? Array.from({ length: plis - 1 }, (_, i) => {
+          const y = ((i + 1) * h) / plis
+          return <line key={i} x1="1" x2={l - 1} y1={y} y2={y} stroke={couleur} strokeWidth="1.2" strokeDasharray="2.5 2" />
+        })
+        : [20, 13, 17, 9].map((w, i) => (
+          <line key={i} x1="6" x2={6 + w} y1={10 + i * 8} y2={10 + i * 8} stroke={couleur} strokeWidth="1.5" />
+        ))}
+    </svg>
+  )
+}
+
+const LIBELLES_VISIBILITE = (): Record<Visibilite, string> => ({
+  aveugle: tr('Aveugle', 'Blind'),
+  'dernier-mot': tr('Un mot', 'One word'),
+  'derniere-case': tr('Une case', 'One part'),
+})
 
 const CONFIG_PAR_DEFAUT: ConfigPartie = {
   structureId: 'phrase-etoffee',
@@ -156,11 +186,22 @@ export default function Configuration() {
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const papier = papierDeLaFeuille(c?.bg ?? '#f2ede2', encre)
+  // Les réglages se rangent derrière une ligne qui les résume : la plupart des
+  // parties se jouent avec ceux d'avant, et le bouton reste à l'écran.
+  const [reglesOuvertes, setReglesOuvertes] = useState(false)
 
   // Les sièges humains, de gauche à droite : c'est l'ordre dans lequel
   // `buildSequence` numérote les mains, donc celui des prénoms.
   const siegesHumains = slots.flatMap((s, i) => (s === 'humain' ? [i] : []))
+
+  const resumeRegles = [
+    LIBELLES_VISIBILITE()[config.visibilite] ?? LIBELLES_VISIBILITE().aveugle,
+    ...(voixIA > 0 && joueursHumains === 1
+      ? [config.premierJoueur === 'ia' ? tr('la voix ouvre', 'the voice opens') : tr('tu ouvres', 'you open')]
+      : []),
+    config.mode === 'hypnotique' ? tr('30 secondes par fragment', '30 seconds per fragment') : tr('sans minuteur', 'no timer'),
+  ].join(' · ')
 
   async function demarrer() {
     jouer('demarrage')
@@ -191,27 +232,14 @@ export default function Configuration() {
   }
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="config" />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('SORTIR', 'EXIT')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Sortir', 'Exit')} onRetour={() => navigate('/')} />
 
-        {/* ── SECTION LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 24, marginBottom: 8 }}>
-          {tr('— PRÉPARATIFS —', '— PREPARATIONS —')}
-        </div>
 
         {/* ── TITLE ──
             Un vrai titre (`h1`), au style inchangé : hors de la fin de partie,
@@ -224,16 +252,15 @@ export default function Configuration() {
           transition={{ duration: 0.5, delay: 0.1 }}
         >
           <h1
-            className="font-fraunces font-black leading-tight"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, marginBottom: 18 }}
+            className="titre-page"style={{ color: encre, marginBottom: 18 }}
           >
-            {tr('Choisir la', 'Choose the')}{' '}
-            <span style={{ color: accent }}>{tr('structure', 'structure')}</span>
+            {tr('Préparer la', 'Set up the')}{' '}
+            <span style={{ color: accent }}>{tr('séance', 'séance')}</span>
           </h1>
         </motion.div>
 
-        {/* ── STRUCTURE CARDS ── */}
-        <div className="flex flex-col gap-2 mb-8" {...groupeRadio(tr('Structure du poème', 'Poem structure'))}>
+        {/* ── LA FEUILLE — trois règles, la retenue est la feuille posée ── */}
+        <div className="flex flex-col" style={{ gap: 6, marginBottom: 26 }} {...groupeRadio(tr('Structure du poème', 'Poem structure'))}>
           {STRUCTURES.map((s, i) => {
             const active = config.structureId === s.id
             return (
@@ -241,132 +268,80 @@ export default function Configuration() {
                 key={s.id}
                 {...optionRadio(active, `${s.label} — ${s.description}`)}
                 onClick={() => setConfig(prev => ({ ...prev, structureId: s.id }))}
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 + i * 0.08 }}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.08 + i * 0.05 }}
                 style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 14,
-                  padding: '16px 16px',
-                  background: active ? `${accent}12` : 'transparent',
-                  border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                  borderLeft: `3px solid ${active ? accent : 'transparent'}`,
-                  borderRadius: 3,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'all 0.2s',
+                  display: 'flex', alignItems: 'center', gap: 16,
+                  padding: '13px 16px',
+                  background: active ? papier.couleur : 'transparent',
+                  boxShadow: active ? papier.ombre : `inset 0 0 0 1px ${encre}24`,
+                  border: 'none', borderRadius: 3,
+                  cursor: 'pointer', textAlign: 'left',
                 }}
               >
-                <span style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontStyle: 'italic', fontSize: 24, lineHeight: 1, color: accent, minWidth: 40, paddingTop: 1 }}>
-                  {s.romain}.
-                </span>
-                <div>
-                  <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 700, fontSize: 19, color: encre, marginBottom: 4 }}>
+                <PetiteFeuille plis={s.plis} couleur={active ? accent : `${encre}8c`} />
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontFamily: "'Bodoni Moda', serif", fontWeight: 700, fontSize: 21, lineHeight: 1.2, color: encre }}>
                     {s.label}
-                  </div>
-                  <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.60 }}>{s.description}</div>
-                </div>
+                  </span>
+                  <span style={{ ...mono, display: 'block', fontSize: 15, color: encre, opacity: 0.75, marginTop: 2 }}>{s.description}</span>
+                </span>
               </motion.button>
             )
           })}
-        </div>
-
-        {/* ── VISIBILITÉ ── */}
-        <div style={{ marginBottom: 18 }}>
-          <SectionAide
-            label={tr('VISIBILITÉ', 'VISIBILITY')} accent={accent} encre={encre}
-            aide={<>{tr("Aveugle : tu écris sans rien voir des autres. Un mot : seul le dernier mot précédent t'est montré. Une case : toute la case précédente est révélée.", 'Blind: you write without seeing anything. One word: only the previous last word is shown. One part: the whole previous part is revealed.')}</>}
-          />
-          <div className="flex gap-2" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
-            {(['aveugle', 'dernier-mot', 'derniere-case'] as Visibilite[]).map(v => {
-              const active = config.visibilite === v
-              return (
-                <button
-                  key={v}
-                  {...optionRadio(active)}
-                  onClick={() => setConfig(c => ({ ...c, visibilite: v }))}
-                  style={{
-                    flex: 1, padding: '8px 4px', minHeight: 44,
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}80`,
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  {v === 'aveugle' ? tr('AVEUGLE', 'BLIND') : v === 'dernier-mot' ? tr('UN MOT', 'ONE WORD') : tr('UNE CASE', 'ONE PART')}
-                </button>
-              )
-            })}
-          </div>
         </div>
 
         {/* ── AUTOUR DE LA TABLE ── */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.35 }}
-          style={{ marginBottom: 18 }}
+          transition={{ delay: 0.2 }}
+          style={{ marginBottom: 22 }}
         >
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— AUTOUR DE LA TABLE —', '— AROUND THE TABLE —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Autour de la table', 'Around the table')}
           </div>
-          {/* Six sièges de 44 et cinq écarts de 8 font 304 points : à 320,
-              il en reste 288, et le sixième siège sortait du cadre. Les
-              écarts se resserrent au besoin, le siège ne rétrécit jamais. */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', maxWidth: 304, gap: 4, marginBottom: 12 }}>
+          {/* Six sièges sur toute la largeur. Chacun porte son nom dessous :
+              « main », « voix », ou un « + » — la légende d'avant, « toucher
+              une case pour changer », demandait d'apprendre trois signes. */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, marginBottom: 12 }}>
             {slots.map((slot, i) => (
               <button
                 key={i}
                 onClick={() => cyclerSlot(i)}
                 aria-label={slot === 'vide' ? tr('Ajouter un joueur', 'Add a player') : slot === 'humain' ? `${tr('Joueur humain', 'Human player')}${nettoyerNom(noms[i] ?? '') ? `, ${nettoyerNom(noms[i])}` : ''} — ${tr('changer', 'change')}` : tr('Voix IA — changer', 'AI voice — change')}
                 style={{
-                  width: 44, height: 44, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  border: `0.5px solid ${slot === 'vide' ? `${encre}20` : slot === 'humain' ? encre : accent}`,
-                  background: slot === 'vide' ? 'transparent' : slot === 'humain' ? `${encre}10` : `${accent}10`,
-                  cursor: 'pointer',
-                  transition: 'all 0.18s',
-                  fontSize: 20,
-                  borderRadius: 3,
+                  height: 62, minWidth: 0, padding: 0,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+                  border: slot === 'vide' ? `1px dashed ${encre}55` : 'none',
+                  background: slot === 'vide' ? 'transparent' : slot === 'humain' ? encre : accent,
+                  color: slot === 'vide' ? encre : slot === 'humain' ? (c?.bg ?? '#f2ede2') : btnText,
+                  cursor: 'pointer', transition: 'background-color 0.18s',
+                  borderRadius: 4,
                 }}
               >
-                {slot === 'vide' && (
-                  <span style={{ color: `${encre}20`, fontSize: 14 }}>·</span>
-                )}
-                {/* Le siège garde son carré, nommé ou non. Une initiale y
+                {/* Le siège garde son signe, nommé ou non. Une initiale y
                     avait été posée pour relier le siège à sa ligne de
                     prénom ; mais « Marie-Christine » et « Maximilien »
                     portaient toutes deux « M », et un repère qui ne
                     départage pas ne relie rien. Les lignes de prénoms
-                    suivent l'ordre des sièges, « MAIN I », « MAIN II ». */}
-                {slot === 'humain' && (
-                  <span style={{
-                    display: 'block', width: 10, height: 10,
-                    background: encre, borderRadius: 1,
-                  }} />
-                )}
-                {slot === 'ia' && (
-                  <AnimatePresence mode="wait">
-                    <motion.span
-                      key="ia"
-                      animate={{ opacity: [0.55, 1, 0.55] }}
-                      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                      style={{ color: accent, display: 'inline-block' }}
-                    >✦</motion.span>
-                  </AnimatePresence>
+                    suivent l'ordre des sièges, « Main I », « Main II ». */}
+                {slot === 'vide' && <span aria-hidden style={{ ...mono, fontSize: 24, fontWeight: 500, lineHeight: 1, opacity: 0.7 }}>+</span>}
+                {slot !== 'vide' && (
+                  <>
+                    {slot === 'humain'
+                      ? <span aria-hidden style={{ width: 12, height: 12, margin: 3, background: 'currentColor', borderRadius: 1 }} />
+                      : <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>✦</span>}
+                    <span aria-hidden style={{ ...mono, fontSize: 15, fontWeight: 700, lineHeight: 1 }}>
+                      {slot === 'humain' ? tr('Main', 'Hand') : tr('Voix', 'Voice')}
+                    </span>
+                  </>
                 )}
               </button>
             ))}
           </div>
-          <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, marginBottom: 8, letterSpacing: '0.08em' }}>
-            <span style={{ display: 'inline-block', width: 9, height: 9, background: encre, borderRadius: 1, verticalAlign: 'middle', marginRight: 4 }} />
-            {tr('une main', 'one hand')} · <span style={{ color: accent }}>✦</span> {tr('une voix IA — toucher une case pour changer', 'one AI voice — tap a seat to change')}
-          </div>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.80, fontStyle: 'italic', lineHeight: 1.55 }}>
+          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, fontStyle: 'italic', lineHeight: 1.5 }}>
             {descriptionTable(joueursHumains, voixIA)}
           </div>
 
@@ -383,111 +358,100 @@ export default function Configuration() {
           )}
         </motion.div>
 
-        {/* ── PREMIER JOUEUR — uniquement solo avec IA ── */}
-        {voixIA > 0 && joueursHumains === 1 && (
-          <div style={{ marginBottom: 18 }}>
-            <SectionAide
-              label={tr('OUVRE LA SÉANCE', 'OPENS THE SÉANCE')} accent={accent} encre={encre}
-              aide={<>{tr("Qui écrit le premier fragment — et donc un fragment sur deux. Si la voix ouvre, tu la regardes écrire avant ton tour ; si tu ouvres, elle répond à ce que tu as posé.", 'Who writes the first fragment — and therefore every other one. If the voice opens, you watch it write before your turn; if you open, it answers what you laid down.')}</>}
-            />
-            <div className="flex gap-2">
-              {(['ia', 'humain'] as const).map(p => {
-                const active = config.premierJoueur === p
-                return (
-                  <button
-                    key={p}
-                    onClick={() => setConfig(c => ({ ...c, premierJoueur: p }))}
-                    style={{
-                      flex: 1, padding: '8px 4px', minHeight: 44,
-                      border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                      borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                      borderRadius: 3,
-                      background: 'transparent', cursor: 'pointer',
-                      ...mono, fontSize: 13,
-                      color: active ? accent : `${encre}80`,
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    {p === 'ia' ? tr('VOIX IA', 'AI VOICE') : tr('JOUEUR', 'PLAYER')}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
+        {/* ── LES RÈGLES — repliées, et résumées ── */}
+        <div style={{ borderTop: `1px solid ${encre}24`, marginBottom: 20 }}>
+          <button
+            type="button"
+            onClick={() => setReglesOuvertes(o => !o)}
+            aria-expanded={reglesOuvertes}
+            style={{
+              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+              padding: '14px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
+            }}
+          >
+            <span style={{ minWidth: 0 }}>
+              <span style={{ ...rubrique, display: 'block', color: encre }}>{tr('Règles de la partie', 'House rules')}</span>
+              <span style={{ ...mono, display: 'block', fontSize: 15, color: encre, opacity: 0.75, marginTop: 2 }}>{resumeRegles}</span>
+            </span>
+            <span aria-hidden style={{ fontSize: 22, lineHeight: 1, color: encre, transform: reglesOuvertes ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>⌄</span>
+          </button>
+          <AnimatePresence initial={false}>
+            {reglesOuvertes && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+                style={{ overflow: 'hidden' }}
+              >
+                <div style={{ display: 'grid', gap: 18, padding: '4px 0 6px' }}>
+                  <div>
+                    <SectionAide
+                      label={tr('Visibilité', 'Visibility')} accent={accent} encre={encre}
+                      aide={<>{tr("Aveugle : tu écris sans rien voir des autres. Un mot : seul le dernier mot précédent t'est montré. Une case : toute la case précédente est révélée.", 'Blind: you write without seeing anything. One word: only the previous last word is shown. One part: the whole previous part is revealed.')}</>}
+                    />
+                    <Choix
+                      libelle={tr('Visibilité', 'Visibility')}
+                      valeur={config.visibilite}
+                      options={(['aveugle', 'dernier-mot', 'derniere-case'] as Visibilite[]).map(id => ({ id, label: LIBELLES_VISIBILITE()[id] }))}
+                      onChoix={v => setConfig(c => ({ ...c, visibilite: v }))}
+                    />
+                  </div>
 
-        {/* ── MODE ── */}
-        <div style={{ marginBottom: 18 }}>
-          <SectionAide
-            label={tr('MODE', 'MODE')} accent={accent} encre={encre}
-            aide={<>{tr("Standard : prends le temps qu'il faut pour chaque fragment. Hypnotique : 30 secondes par fragment, puis il se scelle de lui-même — l'écriture automatique, sans retour.", 'Standard: take all the time you need. Hypnotic: 30 seconds per fragment, then it seals itself — automatic writing, no going back.')}</>}
-          />
-          <div className="flex gap-2" {...groupeRadio(tr('Mode de jeu', 'Game mode'))}>
-            {(['standard', 'hypnotique'] as const).map(m => {
-              const active = config.mode === m
-              return (
-                <button
-                  key={m}
-                  {...optionRadio(active)}
-                  onClick={() => setConfig(c => ({ ...c, mode: m }))}
-                  style={{
-                    flex: 1, padding: '8px 4px', minHeight: 44,
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}80`,
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  {m === 'standard' ? tr('STANDARD', 'STANDARD') : tr('HYPNOTIQUE', 'HYPNOTIC')}
-                </button>
-              )
-            })}
-          </div>
+                  {/* Qui ouvre : seulement à une main, contre une voix. */}
+                  {voixIA > 0 && joueursHumains === 1 && (
+                    <div>
+                      <SectionAide
+                        label={tr('Ouvre la séance', 'Opens the séance')} accent={accent} encre={encre}
+                        aide={<>{tr("Qui écrit le premier fragment — et donc un fragment sur deux. Si la voix ouvre, tu la regardes écrire avant ton tour ; si tu ouvres, elle répond à ce que tu as posé.", 'Who writes the first fragment — and therefore every other one. If the voice opens, you watch it write before your turn; if you open, it answers what you laid down.')}</>}
+                      />
+                      <Choix
+                        libelle={tr('Ouvre la séance', 'Opens the séance')}
+                        valeur={config.premierJoueur === 'ia' ? 'ia' : 'humain'}
+                        options={[
+                          { id: 'humain', label: tr('Toi', 'You') },
+                          { id: 'ia', label: tr('La voix', 'The voice') },
+                        ]}
+                        onChoix={p => setConfig(c => ({ ...c, premierJoueur: p }))}
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <SectionAide
+                      label={tr('Rythme', 'Pace')} accent={accent} encre={encre}
+                      aide={<>{tr("Libre : prends le temps qu'il faut pour chaque fragment. Hypnotique : 30 secondes par fragment, puis il se scelle de lui-même — l'écriture automatique, sans retour.", 'Free: take all the time you need. Hypnotic: 30 seconds per fragment, then it seals itself — automatic writing, no going back.')}</>}
+                    />
+                    <Choix
+                      libelle={tr('Rythme', 'Pace')}
+                      valeur={config.mode === 'hypnotique' ? 'hypnotique' : 'standard'}
+                      options={[
+                        { id: 'standard', label: tr('Libre', 'Free') },
+                        { id: 'hypnotique', label: tr('Hypnotique', 'Hypnotic') },
+                      ]}
+                      onChoix={m => setConfig(c => ({ ...c, mode: m }))}
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        <div style={{ flex: 1 }} />
-
-        {/*
-          Le solde AVANT le bouton et non sous lui : le bouton est collant,
-          une ligne posée sous lui flotterait par-dessus le texte qui défile.
-          Il n'apparaît que si une voix est convoquée — une table sans voix
-          n'appelle rien et ne coûte rien.
-        */}
-        {voixIA > 0 && (
-          <SoldeEncrier acte="partie_ia" encre={encre} accent={accent} style={{ marginBottom: 8 }} />
-        )}
-
-        {/* ── CTA — sticky pour rester accessible même en bas de page ── */}
-        <motion.div
-          className="mb-3"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.4 }}
-          whileTap={{ scale: 0.98 }}
-          style={{ position: 'sticky', bottom: 8 }}
-        >
+        {/* ── L'ACTION — toujours à l'écran, le solde juste au-dessus ── */}
+        <BarreAction>
+          {voixIA > 0 && (
+            <SoldeEncrier acte="partie_ia" encre={encre} accent={accent} style={{ marginBottom: 8 }} />
+          )}
           <button
             onClick={demarrer}
             disabled={ouverture}
-            className="w-full flex flex-col items-center justify-center"
-            style={{
-              background: accent, color: btnText,
-              ...mono, fontSize: 17,
-              textTransform: 'uppercase',
-              padding: '1.15em 1em',
-              border: 'none', cursor: ouverture ? 'default' : 'pointer',
-              gap: 2,
-              borderRadius: 3,
-              opacity: ouverture ? 0.7 : 1,
-            }}
+            className="btn-primaire w-full"
+            style={ouverture ? { opacity: 0.7, cursor: 'default' } : undefined}
           >
-            <span>{tr('Commencer la séance', 'Begin the séance')}</span>
-            <span aria-hidden style={{ fontSize: 17, opacity: 0.85 }}>→</span>
+            {tr('Commencer la séance', 'Begin the séance')}
           </button>
-        </motion.div>
+        </BarreAction>
 
       </div>
 

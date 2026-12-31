@@ -8,7 +8,8 @@ import type { Poeme } from '../types'
 import { VOICE_IDS, nomDeVoix } from '../data/voiceIds'
 import { EPIGRAPHES } from '../data/epigraphes'
 import { registreDesVoix, type FicheVoix, type VersDeVoix } from '../lib/registreVoix'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 
 /**
@@ -55,7 +56,7 @@ export function lettrineDeVoix(nom: string): string {
 }
 
 function libelleSeances(n: number): string {
-  return `${n} ${n === 1 ? tr('SÉANCE', 'SÉANCE') : tr('SÉANCES', 'SÉANCES')}`
+  return `${n} ${n === 1 ? tr('séance', 'séance') : tr('séances', 'séances')}`
 }
 
 /**
@@ -94,7 +95,7 @@ export default function RegistreVoix() {
   const c = seance?.colorSchema
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
   const langue = langueActuelle()
 
   useEffect(() => {
@@ -114,24 +115,13 @@ export default function RegistreVoix() {
 
   const entete = (
     <>
-      <div className="flex justify-between items-baseline">
-        <button
-          onClick={() => aller(id ? '/voix' : '/bibliotheque')}
-          style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-        >
-          ← {id ? tr('LE REGISTRE', 'THE REGISTER') : tr('MES POÈMES', 'MY POEMS')}
-        </button>
-        <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-      </div>
-      <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
-      <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 4 }}>
-        {tr('— LE REGISTRE DES VOIX —', '— THE REGISTER OF VOICES —')}
-      </div>
+      <EnTete retour={id ? tr('Le registre', 'The register') : tr('Mes poèmes', 'My poems')} onRetour={() => aller(id ? '/voix' : '/bibliotheque')} />
+        <h1 className="titre-page" style={{ color: encre, marginBottom: 6 }}>{tr('Le registre des voix', 'The register of voices')}</h1>
     </>
   )
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="biblio" />
       {/* La marge basse est un pied de page : la signature du décor (« rêvé
           à … ») est posée au bas de la page, et la dernière place du
@@ -139,7 +129,7 @@ export default function RegistreVoix() {
       <div style={{ position: 'relative', zIndex: 10, paddingBottom: 48 }} className="flex flex-col flex-1">
         {entete}
         {chargement
-          ? <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.4 }}>…</p>
+          ? <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.4 }}>…</p>
           : id
             ? <Fiche id={id} fiche={registre.get(id)} encre={encre} accent={accent} langue={langue} aller={aller} />
             : <Index registre={registre} encre={encre} accent={accent} langue={langue} aller={aller} />}
@@ -160,7 +150,7 @@ function Index({ registre, encre, accent, langue, aller }: {
   const n = registre.size
   return (
     <>
-      <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.5, marginBottom: 18 }}>
+      <p style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)', marginBottom: 10 }}>
         {n === 0
           ? tr('aucune voix rencontrée', 'no voice met yet')
           : n === 1
@@ -169,7 +159,7 @@ function Index({ registre, encre, accent, langue, aller }: {
       </p>
 
       {n === 0 && (
-        <div style={{ borderLeft: `2px solid ${accent}30`, paddingLeft: 14, marginBottom: 18 }}>
+        <div style={{ marginBottom: 18 }}>
           <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 17, lineHeight: 1.5, opacity: 0.8 }}>
             {tr(
               "Chaque voix qui écrit dans un de tes poèmes prend ici sa place, avec ce qu'elle a écrit.",
@@ -182,17 +172,7 @@ function Index({ registre, encre, accent, langue, aller }: {
       <ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {VOICE_IDS.map((vid, i) => {
           const f = registre.get(vid)
-          if (!f) {
-            // Une place en blanc : sa cote et un filet, rien d'autre. Muette
-            // pour le lecteur d'écran — des dizaines de lignes vides ne disent
-            // rien que le compte, au-dessus, ne dise déjà.
-            return (
-              <li key={vid} aria-hidden="true" className="flex items-baseline" style={{ gap: 10, padding: '7px 0' }}>
-                <span style={{ ...mono, fontSize: 11, color: encre, opacity: 0.3, letterSpacing: '0.08em', flexShrink: 0 }}>{cote(i + 1)}</span>
-                <span style={{ flex: 1, borderBottom: `1px dotted ${encre}`, opacity: 0.18, transform: 'translateY(-3px)' }} />
-              </li>
-            )
-          }
+          if (!f) return null
           const nom = nomDeVoix(vid, langue)
           const epi = EPIGRAPHES[vid]
           return (
@@ -201,16 +181,16 @@ function Index({ registre, encre, accent, langue, aller }: {
                 onClick={() => aller(`/voix/${encodeURIComponent(vid)}`)}
                 style={{
                   display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
-                  borderLeft: `2px solid ${accent}40`, padding: '8px 0 8px 12px', margin: '6px 0', cursor: 'pointer', minHeight: 44,
+                  padding: '14px 0 15px', borderBottom: `1px solid ${encre}20`, cursor: 'pointer', minHeight: 44,
                 }}
               >
                 <span className="flex items-baseline" style={{ gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ ...mono, fontSize: 11, color: encre, opacity: 0.5, letterSpacing: '0.08em' }}>{cote(i + 1)}</span>
+                  <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.5, letterSpacing: '0.01em' }}>{cote(i + 1)}</span>
                   <span aria-hidden="true" style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 20, color: accent, width: 18, textAlign: 'center', flexShrink: 0 }}>
                     {lettrineDeVoix(nom)}
                   </span>
                   <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, color: encre }}>{nom}</span>
-                  <span style={{ ...mono, fontSize: 11, color: accent, opacity: 0.75, letterSpacing: '0.12em', marginLeft: 'auto' }}>
+                  <span style={{ ...mono, fontSize: 13, color: accent, opacity: 0.75, letterSpacing: '0.01em', marginLeft: 'auto' }}>
                     {libelleSeances(f.seances)}
                   </span>
                 </span>
@@ -224,6 +204,27 @@ function Index({ registre, encre, accent, langue, aller }: {
           )
         })}
       </ol>
+
+      {/* Les places en blanc. C'étaient quarante lignes vides sous les voix
+          rencontrées, cinq écrans à faire défiler pour ne rien lire : une
+          planche de cotes dit la même chose d'un regard. Muette pour le
+          lecteur d'écran — le compte, au-dessus, l'a déjà dit. */}
+      {n < VOICE_IDS.length && (
+        <div aria-hidden="true" style={{ marginTop: 30 }}>
+          <p style={{ ...rubrique, color: encre, marginBottom: 12 }}>{tr('Encore en blanc', 'Still blank')}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(42px, 1fr))', gap: 6 }}>
+            {VOICE_IDS.map((vid, i) => registre.has(vid) ? null : (
+              <span key={vid} style={{
+                ...mono, fontSize: 14, color: encre, height: 42, borderRadius: 2,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: `1px solid ${encre}22`,
+              }}>
+                <span style={{ opacity: 0.6 }}>{i + 1}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   )
 }
@@ -246,7 +247,7 @@ function Fiche({ id, fiche, encre, accent, langue, aller }: {
     return (
       <div style={{ marginTop: 14 }}>
         {numero > 0 && (
-          <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.5, letterSpacing: '0.1em', marginBottom: 8 }}>{cote(numero)}</div>
+          <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.5, letterSpacing: '0.01em', marginBottom: 8 }}>{cote(numero)}</div>
         )}
         <p style={{ fontFamily: "'Playfair Display', serif", color: encre, fontSize: 17, lineHeight: 1.5, opacity: 0.8 }}>
           {tr("Cette place du registre est encore en blanc.", 'This place in the register is still blank.')}
@@ -259,7 +260,7 @@ function Fiche({ id, fiche, encre, accent, langue, aller }: {
   const epi = EPIGRAPHES[id]
   return (
     <>
-      <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.5, letterSpacing: '0.1em', marginTop: 14 }}>{cote(fiche.numero)}</div>
+      <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.5, letterSpacing: '0.01em', marginTop: 14 }}>{cote(fiche.numero)}</div>
 
       {/* La lettrine est l'emblème de la voix : sa capitale en Bodoni, à
           l'accent, posée à côté du nom entier plutôt qu'à sa place — « Le
@@ -283,14 +284,14 @@ function Fiche({ id, fiche, encre, accent, langue, aller }: {
         </p>
       )}
 
-      <div style={{ ...mono, fontSize: 11, color: encre, opacity: 0.6, letterSpacing: '0.14em', marginTop: 12, lineHeight: 1.7 }}>
-        {tr('PREMIÈRE SÉANCE', 'FIRST SÉANCE')} · {formatDate(fiche.premiere).toUpperCase()} · {libelleSeances(fiche.seances)}
+      <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.6, letterSpacing: '0.01em', marginTop: 12, lineHeight: 1.7 }}>
+        {tr('Première séance', 'First séance')} · {formatDate(fiche.premiere)} · {libelleSeances(fiche.seances)}
       </div>
 
       <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.15, margin: '18px 0 14px' }} />
 
-      <div style={{ ...mono, fontSize: 12, color: accent, fontWeight: 700, letterSpacing: '0.2em', marginBottom: 10 }}>
-        {tr('— DANS TES POÈMES —', '— IN YOUR POEMS —')}
+      <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+        {tr('Dans tes poèmes', 'In your poems')}
       </div>
 
       <ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -306,7 +307,7 @@ function Fiche({ id, fiche, encre, accent, langue, aller }: {
               <span style={{ display: 'block', fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.45, color: encre }}>
                 <VersSigne v={v} encre={encre} accent={accent} />
               </span>
-              <span style={{ display: 'block', ...mono, fontSize: 11, color: encre, opacity: 0.55, marginTop: 4, letterSpacing: '0.04em' }}>
+              <span style={{ display: 'block', ...mono, fontSize: 13, color: encre, opacity: 0.55, marginTop: 4, letterSpacing: '0.01em' }}>
                 {v.partage ? `${tr(`À ${v.partage} VOIX`, `${v.partage} VOICES`)} · ` : ''}
                 {v.poeme || tr('Sans titre', 'Untitled')} · {formatDate(v.date)} →
               </span>

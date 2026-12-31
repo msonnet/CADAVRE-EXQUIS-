@@ -64,8 +64,8 @@ test("sans voix au recueil, la bibliothèque ne montre pas d'entrée", async ({ 
   await page.reload()
   await page.waitForLoadState('networkidle')
   await entrer(page)
-  await expect(page.getByText(/1 POÈME|1 POEM/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /REGISTRE DES VOIX|REGISTER OF VOICES/ })).toHaveCount(0)
+  await expect(page.getByText(/1 POÈME|1 POEM/i)).toBeVisible()
+  await expect(page.getByRole('button', { name: /REGISTRE DES VOIX|REGISTER OF VOICES/i })).toHaveCount(0)
 })
 
 test('le registre, de la bibliothèque à la fiche, et retour par les coutures', async ({ page }) => {
@@ -81,15 +81,17 @@ test('le registre, de la bibliothèque à la fiche, et retour par les coutures',
   await entrer(page)
 
   // ── L'entrée, discrète, comme celle du carnet ──
-  await page.getByRole('button', { name: /REGISTRE DES VOIX|REGISTER OF VOICES/ }).click()
+  await page.getByRole('button', { name: /REGISTRE DES VOIX|REGISTER OF VOICES/i }).click()
   await expect(page).toHaveURL(/\/voix$/)
   await expect(page.getByText(/une voix rencontrée|one voice met/)).toBeVisible()
 
   // Quarante-six places, une seule nommée.
-  await expect(page.locator('ol > li')).toHaveCount(46)
+  // La voix rencontrée a sa ligne ; les autres tiennent en une planche de cotes.
+  await expect(page.locator('ol > li')).toHaveCount(1)
+  await expect(page.locator('div[aria-hidden="true"] span > span').filter({ hasText: /^\d+$/ })).toHaveCount(45)
   await expect(page.getByText(/N° 03/)).toBeVisible()
   await expect(page.getByText('Tient des bulletins pour une radio rurale.')).toBeVisible()
-  await expect(page.getByText(/2 SÉANCES/)).toBeVisible()
+  await expect(page.getByText(/2 SÉANCES/i)).toBeVisible()
   // Les places en blanc ne nomment personne.
   await expect(page.getByText('La chimiste')).toHaveCount(0)
 
@@ -99,7 +101,7 @@ test('le registre, de la bibliothèque à la fiche, et retour par les coutures',
   await page.getByRole('button', { name: /La météorologue/ }).click()
   await expect(page).toHaveURL(/\/voix\/meteorologue$/)
   await expect(page.getByRole('heading', { name: 'La météorologue' })).toBeVisible()
-  await expect(page.getByText(/PREMIÈRE SÉANCE/)).toBeVisible()
+  await expect(page.getByText(/PREMIÈRE SÉANCE/i)).toBeVisible()
   await expect(page.getByText('avale', { exact: true })).toBeVisible()
 
   // ── Vers le poème, coutures ouvertes ──

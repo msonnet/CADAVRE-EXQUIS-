@@ -85,8 +85,8 @@ test('le compte dit ce qu’il compte, selon la structure', async ({ page }) => 
   const texte = await page.locator('body').innerText()
 
   expect(texte, 'plus jamais « voix » pour compter des cases').not.toMatch(/\d+ voix/i)
-  expect(texte, 'une phrase étoffée compte des fragments').toContain('5 FRAGMENTS')
-  expect(texte, 'un poème d’atelier compte des vers').toContain('2 VERS')
+  expect(texte, 'une phrase étoffée compte des fragments').toContain('5 fragments')
+  expect(texte, 'un poème d’atelier compte des vers').toContain('2 vers')
 })
 
 test('les coutures s’ouvrent d’un seul geste depuis la carte', async ({ page }) => {
@@ -119,7 +119,7 @@ test('toucher un poème : la ligne devient un feuillet qui glisse jusqu’à sa 
   await expect(feuillet(page)).toHaveCount(0, { timeout: 4000 })
   await expect(page.locator('#poeme-detail [data-volet-papier]')).toHaveCount(5)
   await expect(page.locator('#poeme-detail')).toBeVisible()
-  await expect(page.locator('#poeme-detail')).toContainText(/CADAVRE EXQUIS ·/)
+  await expect(page.locator('#poeme-detail')).toContainText(/CADAVRE EXQUIS ·/i)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: /Partager le poème/ })).toBeVisible()
   // Rien n'est resté à demi effacé.

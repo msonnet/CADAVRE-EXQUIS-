@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import { Decor, useReve } from '../reve'
 import { supabase } from '../lib/supabase'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 import { useAuth } from '../hooks/useAuth'
 import { useReactionsGalerie } from '../hooks/useReactionsGalerie'
@@ -148,11 +149,11 @@ export default function ProfilPublic() {
               onClick={e => { e.stopPropagation(); setLightboxSrc(null) }}
               style={{
                 position: 'absolute', top: 'max(18px, var(--sa-top))', right: 'max(18px, var(--sa-right))',
-                ...mono, fontSize: 13, color: '#e8d4b8', opacity: 0.85,
+                ...mono, fontSize: 15, color: '#e8d4b8', opacity: 0.85,
                 background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
               }}
             >
-              ✕ {tr('FERMER', 'CLOSE')}
+              ✕ {tr('Fermer', 'Close')}
             </button>
           </motion.div>
         )}
@@ -161,20 +162,8 @@ export default function ProfilPublic() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/galerie')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('GALERIE', 'GALLERY')}
-          </button>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Galerie', 'Gallery')} onRetour={() => navigate('/galerie')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— PROFIL —', '— PROFILE —')}
-        </div>
 
         {/* ── TITRE (pseudo) ── */}
         <motion.div
@@ -183,8 +172,7 @@ export default function ProfilPublic() {
           transition={{ duration: 0.5 }}
         >
           <div
-            className="font-fraunces font-black leading-tight mb-1"
-            style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, overflowWrap: 'anywhere' }}
+            className="titre-page mb-1"style={{ color: encre, overflowWrap: 'anywhere' }}
           >
             <span style={{ color: accent }}>{titreAffichePseudo}</span>
           </div>
@@ -233,14 +221,7 @@ export default function ProfilPublic() {
             </p>
             <button
               onClick={() => navigate('/galerie')}
-              style={{
-                marginTop: 22,
-                background: accent, color: btnText,
-                ...mono, fontSize: 17, textTransform: 'uppercase',
-                padding: '0.8em 1.4em',
-                border: 'none',
-                cursor: 'pointer',
-              }}
+              className="btn-primaire w-full"
             >
               {tr('Retour à la galerie', 'Back to the gallery')}
             </button>
@@ -257,8 +238,8 @@ export default function ProfilPublic() {
         {/* ── DESSINS — en planche ── */}
         {!chargement && !erreur && dessins.length > 0 && (
           <section aria-labelledby="titre-planches" style={{ marginTop: poemes.length ? 24 : 0 }}>
-            <h2 id="titre-planches" style={{ ...mono, fontSize: 11, color: accent, fontWeight: 700, letterSpacing: '0.22em', margin: '0 0 10px' }}>
-              {tr('— PLANCHES —', '— PLATES —')}
+            <h2 id="titre-planches" style={{ ...rubrique, color: encre, margin: '0 0 10px' }}>
+              {tr('Planches', 'Plates')}
             </h2>
             <Planches items={dessins} propsDe={props} />
           </section>

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { bornes, couturesRegulieres } from '../lib/devoilementDessin'
 import { REGLAGES_DESSIN as D, lenteurDe, perspectiveDe, echelleEnsemble } from '../lib/paquet'
 import { papierDuDessin } from '../lib/papier'
-import { mono } from '../lib/typo'
+import { mono, rubrique } from '../lib/typo'
 import { garantirContraste } from '../reve'
 import FeuillePliee from './FeuillePliee'
 
@@ -187,7 +187,7 @@ export default function RevealDessin({
         {mains?.[i] && (
           <span style={{
             position: 'absolute', left: 10, top: 10, zIndex: 3,
-            ...mono, fontSize: 10, letterSpacing: '0.16em', color: encreMain,
+            ...mono, fontSize: 13, letterSpacing: '0.01em', color: encreMain,
             background: `${papier.couleur}e0`, padding: '3px 6px', borderRadius: 2, whiteSpace: 'nowrap',
           }}>
             {mains[i]}
@@ -196,7 +196,7 @@ export default function RevealDessin({
       </div>
     )),
     <div key="pied" style={{ height: geo.hPied }}>
-      <div style={{ margin: '0 14px', paddingTop: 12, borderTop: `0.5px solid ${filetPied}`, ...mono, fontSize: 11, color: encrePied }}>
+      <div style={{ margin: '0 14px', paddingTop: 12, borderTop: `0.5px solid ${filetPied}`, ...mono, fontSize: 13, color: encrePied }}>
         {pied}
       </div>
     </div>,
@@ -249,7 +249,7 @@ export default function RevealDessin({
               onOuvert={() => setOuvert(true)}
               onSauter={abreger}
               onPliPose={onPliPose}
-              invite={tr('— TIRER POUR DÉPLIER —', '— PULL TO UNFOLD —')}
+              invite={tr('Tirer pour déplier', 'Pull to unfold')}
             />
           </div>
         )}
@@ -271,8 +271,8 @@ export default function RevealDessin({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduit ? 0 : 0.7 }}
             >
-              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.28em', marginBottom: 12 }}>
-                {tr('— LECTURE —', '— READING —')}
+              <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+                {tr('Lecture', 'Reading')}
               </div>
               {/* Entière, jamais coupée : quatre lignes au plus tronquaient
                   une lecture de trois vers sur « qu'ils… ». Le corps baisse
@@ -299,9 +299,9 @@ export default function RevealDessin({
               // secondes — ne s'affichait jamais sur la révélation.
               exit={{ opacity: 0, transition: { duration: reduit ? 0 : 0.25 } }}
               transition={reduit ? { duration: 0 } : { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              style={{ ...mono, fontSize: 12, letterSpacing: '0.24em', color: encre }}
+              style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre }}
             >
-              {tr('— LA LECTURE SE FAIT —', '— THE READING IS UNDER WAY —')}
+              {tr('La lecture se fait', 'The reading is under way')}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -313,9 +313,9 @@ export default function RevealDessin({
             initial={{ opacity: 0 }}
             animate={{ opacity: [0.35, 0.75, 0.35] }}
             transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ marginTop: 34, ...mono, fontSize: 11, letterSpacing: '0.3em', color: encre, pointerEvents: 'none' }}
+            style={{ marginTop: 34, ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, pointerEvents: 'none' }}
           >
-            {tr('TOUCHER POUR CONTINUER', 'TAP TO CONTINUE')}
+            {tr('Toucher pour continuer', 'Tap to continue')}
           </motion.div>
         )}
       </div>

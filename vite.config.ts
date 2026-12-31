@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'audio/**/*'],
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'audio/**/*'],
       manifest: {
         name: 'Cadavre Exquis',
         short_name: 'Cadavre Exquis',
@@ -130,7 +130,15 @@ export default defineConfig({
         // et à l'invite du navigateur : elles n'ont rien à faire dans le
         // cache hors ligne du joueur. L'aperçu de lien (`og-image.png`) non
         // plus : seuls les robots des messageries le lisent.
-        globIgnores: ['**/screenshots/**', '**/og-image.png'],
+        //
+        // Ni les têtes d'essai (`tetes/`, 1,5 Mo) ni les icônes des magasins
+        // (2,2 Mo) : aucun écran ne les affiche, et chaque joueur les
+        // téléchargeait à sa première visite. Le précache passe de 7,2 à
+        // moins de 4 Mo.
+        globIgnores: [
+          '**/screenshots/**', '**/og-image.png', '**/tetes/**',
+          '**/icon.png', '**/icon-foreground.png', '**/icon-background.png', '**/icons/icon-1024.png',
+        ],
         // Plus de règle de cache pour Google Fonts : il n'y a plus rien à
         // aller y chercher. Les .woff2 vivent dans /fonts et le
         // `globPatterns` ci-dessus les précache comme le reste.

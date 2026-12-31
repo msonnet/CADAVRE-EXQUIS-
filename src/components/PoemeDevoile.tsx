@@ -244,7 +244,7 @@ export default function PoemeDevoile({
           onOuvert={() => onFini?.()}
           onSauter={parAppuiAuDoigt => { parAppui.current = parAppuiAuDoigt; setSaute(true) }}
           onPliPose={onPliPose}
-          invite={tr('— TIRER POUR DÉPLIER —', '— PULL TO UNFOLD —')}
+          invite={tr('Tirer pour déplier', 'Pull to unfold')}
         />
       </div>
     )

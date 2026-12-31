@@ -1,3 +1,4 @@
+import BandeauReseau from '../components/BandeauReseau'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -11,7 +12,7 @@ import { casesDeLaPartie, mainsSansCase } from '../lib/tablee'
 import { arriveeSansIdentite, texteInvitation } from '../lib/invitation'
 import { partagerTexteSeul } from '../lib/emporter'
 import { lienPublic } from '../lib/apiBase'
-import { mono } from '../lib/typo'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import MiniCoach from '../components/MiniCoach'
 import { estExclu } from '../lib/salonEnLigne'
@@ -26,10 +27,10 @@ type RoomPlayer = { id: string; player_id: string; pseudo: string; avatar_url: s
 type SpectatorPresence = { player_id: string; pseudo: string; avatar_url: string | null; is_spectator: true }
 
 const TURN_OPTIONS: { value: number | null; label: string }[] = [
-  { value: null, label: tr('SANS LIMITE', 'NO LIMIT') },
-  { value: 120, label: '2 MIN' },
-  { value: 300, label: '5 MIN' },
-  { value: 600, label: '10 MIN' },
+  { value: null, label: tr('Sans limite', 'No limit') },
+  { value: 120, label: '2 min' },
+  { value: 300, label: '5 min' },
+  { value: 600, label: '10 min' },
 ]
 
 const STRUCT_LABELS: Record<string, string> = {
@@ -316,27 +317,15 @@ export default function Salon() {
   if (authLoading || !room) {
     return (
       <PageTransition className="page-carnet flex items-center justify-center min-h-dvh">
-        {connectionStatus !== 'connected' && (
-          <div style={{
-            position: 'fixed', top: 'max(8px, var(--sa-top))',
-            left: '50%', transform: 'translateX(-50%)',
-            padding: '8px 14px', borderRadius: 3,
-            background: connectionStatus === 'disconnected' ? 'rgba(178,44,32,0.95)' : 'rgba(212,168,56,0.95)',
-            color: '#fff', fontFamily: "'Raleway', sans-serif", letterSpacing: '0.16em',
-            fontSize: 13, zIndex: 100, boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
-          }}>
-            {connectionStatus === 'disconnected' ? tr('⚠ HORS LIGNE — RECONNEXION…', '⚠ OFFLINE — RECONNECTING…') : tr('⟳ RECONNEXION…', '⟳ RECONNECTING…')}
-          </div>
-        )}
         {roomError ? (
           <div style={{ textAlign: 'center' }}>
-            <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85 }}>{roomError}</p>
-            <button onClick={() => navigate('/online')} style={{ ...mono, fontSize: 13, color: accent, background: 'none', border: 'none', cursor: 'pointer', marginTop: 16 }}>
-              ← {tr('RETOUR', 'BACK')}
+            <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.85 }}>{roomError}</p>
+            <button onClick={() => navigate('/online')} style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: 'none', cursor: 'pointer', marginTop: 16 }}>
+              ← {tr('Retour', 'Back')}
             </button>
           </div>
         ) : (
-          <span style={{ ...mono, fontSize: 13, color: accent, opacity: 0.8 }}>{tr('CHARGEMENT…', 'LOADING…')}</span>
+          <span style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8 }}>{tr('Chargement…', 'Loading…')}</span>
         )}
       </PageTransition>
     )
@@ -346,14 +335,14 @@ export default function Salon() {
     return (
       <PageTransition className="page-carnet flex flex-col items-center justify-center min-h-dvh safe-top safe-bottom text-center">
         <Decor variant="aide" />
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 14 }}>
-          {tr(`— SALON ${code} —`, `— ROOM ${code} —`)}
+        <div style={{ ...rubrique, color: encre, marginBottom: 14 }}>
+          {tr(`Salon ${code}`, `Room ${code}`)}
         </div>
         <p role="status" style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: encre, lineHeight: 1.5, maxWidth: 320 }}>
           {tr("L'hôte t'a retiré de cette table.", 'The host removed you from this table.')}
         </p>
-        <button onClick={() => navigate('/online')} style={{ ...mono, fontSize: 13, color: accent, background: 'none', border: 'none', cursor: 'pointer', marginTop: 22, minHeight: 44 }}>
-          ← {tr("D'AUTRES TABLES", 'OTHER TABLES')}
+        <button onClick={() => navigate('/online')} style={{ ...mono, fontSize: 15, color: accent, background: 'none', border: 'none', cursor: 'pointer', marginTop: 22, minHeight: 44 }}>
+          ← {tr("D'autres tables", 'Other tables')}
         </button>
       </PageTransition>
     )
@@ -375,56 +364,43 @@ export default function Salon() {
         ]}
       />
 
-      {connectionStatus !== 'connected' && (
-        <div style={{
-          position: 'fixed', top: 'max(8px, var(--sa-top))',
-          left: '50%', transform: 'translateX(-50%)',
-          padding: '8px 14px', borderRadius: 3,
-          background: connectionStatus === 'disconnected' ? 'rgba(178,44,32,0.95)' : 'rgba(212,168,56,0.95)',
-          color: '#fff', fontFamily: "'Raleway', sans-serif", letterSpacing: '0.16em',
-          fontSize: 13, zIndex: 100, boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
-        }}>
-          {connectionStatus === 'disconnected' ? tr('⚠ HORS LIGNE — RECONNEXION…', '⚠ OFFLINE — RECONNECTING…') : tr('⟳ RECONNEXION…', '⟳ RECONNECTING…')}
-        </div>
-      )}
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+      <div className="entete">
         {/* Quitter retire le joueur du salon (et peut le fermer) : deux temps */}
         {!confirmQuit ? (
           <button
             onClick={() => setConfirmQuit(true)}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 10px 10px 0', minHeight: 44 }}
+            className="entete-retour"
           >
-            ← {tr('QUITTER', 'LEAVE')}
+            ← {tr('Quitter', 'Leave')}
           </button>
         ) : (
           <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ ...mono, fontSize: 12, color: encre, opacity: 0.8 }}>{tr('QUITTER ?', 'LEAVE?')}</span>
+            <span style={{ ...mono, fontSize: 14, color: encre, opacity: 0.8 }}>{tr('Quitter ?', 'Leave?')}</span>
             <button
               onClick={quitterSalon}
-              style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}
-            >{tr('OUI', 'YES')}</button>
+              style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}
+            >{tr('Oui', 'Yes')}</button>
             <button
               onClick={() => setConfirmQuit(false)}
-              style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}
-            >{tr('NON', 'NO')}</button>
+              style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}
+            >{tr('Non', 'No')}</button>
           </span>
         )}
         <button
           onClick={copyCode}
-          style={{ ...mono, fontSize: 13, color: copied ? accent : encre, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}
+          style={{ ...mono, fontSize: 15, color: accent, fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', minHeight: 44, padding: '10px 0 10px 12px' }}
         >
-          {copied ? tr('✓ COPIÉ', '✓ COPIED') : tr(`CODE : ${code}`, `CODE: ${code}`)}
+          {copied ? tr('✓ Copié', '✓ Copied') : tr('Copier le code', 'Copy the code')}
         </button>
       </div>
-      <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+      <BandeauReseau etat={connectionStatus} />
 
-      <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 28, marginBottom: 4 }}>
-        {tr("— SALON D'ATTENTE —", '— WAITING ROOM —')} · {langueSalon(room) === 'en' ? 'EN' : 'FR'}
+      <div style={{ ...mono, fontSize: 15, color: 'var(--reve-ink-soft)', marginTop: 6, marginBottom: 6 }}>
+        {tr("Salon d'attente", 'Waiting room')} · {langueSalon(room) === 'en' ? 'EN' : 'FR'}
       </div>
       {langueSalon(room) !== langueActuelle() && (
         <div style={{
-          ...mono, fontSize: 13, color: encre,
+          ...mono, fontSize: 15, color: encre,
           padding: '8px 12px', background: `${accent}12`,
           borderLeft: `2px solid ${accent}`, marginBottom: 10,
         }}>
@@ -438,23 +414,18 @@ export default function Salon() {
       </div>
       <button
         onClick={inviter}
-        className="appui"
-        style={{
-          ...mono, fontSize: 13, letterSpacing: '0.12em', alignSelf: 'flex-start',
-          color: invite === 'repos' ? encre : accent, background: 'none',
-          border: `1px solid ${invite === 'repos' ? `${encre}40` : accent}`, borderRadius: 3,
-          padding: '10px 16px', minHeight: 44, cursor: 'pointer', marginTop: -6, marginBottom: 22,
-        }}
+        className="btn-second"
+        style={{ marginTop: -2, marginBottom: 26 }}
       >
-        {invite === 'partage' ? tr('✓ INVITATION ENVOYÉE', '✓ INVITATION SENT')
-          : invite === 'copie' ? tr('✓ LIEN COPIÉ', '✓ LINK COPIED')
-          : tr('INVITER À LA TABLE →', 'INVITE TO THE TABLE →')}
+        {invite === 'partage' ? tr('✓ Invitation envoyée', '✓ Invitation sent')
+          : invite === 'copie' ? tr('✓ Lien copié', '✓ Link copied')
+          : tr('Inviter à la table', 'Invite to the table')}
       </button>
 
       {/* ── Joueurs ── */}
       <div style={{ marginBottom: 24 }}>
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-          {tr('— JOUEURS', '— PLAYERS')} ({players.length}) —
+        <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+          {tr('Joueurs', 'Players')} ({players.length})
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <AnimatePresence>
@@ -466,9 +437,8 @@ export default function Salon() {
                 exit={{ opacity: 0, x: 12 }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '10px 12px',
-                  background: p.player_id === user?.id ? `${accent}12` : `${encre}07`,
-                  borderLeft: `2px solid ${p.is_ready ? accent : `${encre}30`}`,
+                  padding: '10px 0', minHeight: 60,
+                  borderBottom: `1px solid ${encre}20`,
                 }}
               >
                 {p.avatar_url ? (
@@ -484,28 +454,28 @@ export default function Salon() {
                   <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 700, fontSize: 20, letterSpacing: '-0.01em', color: encre }}>
                     {p.pseudo}
                     {room.host_id === p.player_id && (
-                      <span style={{ ...mono, fontSize: 13, color: accent, marginLeft: 8 }}>{tr('HÔTE', 'HOST')}</span>
+                      <span style={{ ...mono, fontSize: 15, color: accent, marginLeft: 8 }}>{tr('Hôte', 'Host')}</span>
                     )}
                   </div>
                 </div>
-                <span style={{ ...mono, fontSize: 13, color: p.is_ready ? accent : `${encre}50` }}>
-                  {p.is_ready ? tr('✓ PRÊT', '✓ READY') : tr('EN ATTENTE', 'WAITING')}
+                <span style={{ ...mono, fontSize: 15, fontWeight: p.is_ready ? 600 : 500, color: p.is_ready ? accent : 'var(--reve-ink-soft)' }}>
+                  {p.is_ready ? tr('✓ Prêt', '✓ Ready') : tr('En attente', 'Waiting')}
                 </span>
                 {isHost && p.player_id !== user?.id && (
                   aRetirer === p.player_id ? (
                     <span style={{ display: 'flex', gap: 4 }}>
                       <button onClick={() => retirerMain(p.player_id)} aria-label={tr(`Retirer ${p.pseudo} de la table`, `Remove ${p.pseudo} from the table`)}
-                        style={{ ...mono, fontSize: 12, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}>
-                        {tr('RETIRER ?', 'REMOVE?')}
+                        style={{ ...mono, fontSize: 14, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}>
+                        {tr('Retirer ?', 'Remove?')}
                       </button>
                       <button onClick={() => setARetirer(null)}
-                        style={{ ...mono, fontSize: 12, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}>
-                        {tr('NON', 'NO')}
+                        style={{ ...mono, fontSize: 14, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}>
+                        {tr('Non', 'No')}
                       </button>
                     </span>
                   ) : (
                     <button onClick={() => setARetirer(p.player_id)} aria-label={tr(`Retirer ${p.pseudo}`, `Remove ${p.pseudo}`)}
-                      style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}>
+                      style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', minHeight: 44 }}>
                       ✕
                     </button>
                   )
@@ -514,7 +484,7 @@ export default function Salon() {
             ))}
           </AnimatePresence>
           {retraitImpossible && (
-            <p role="alert" style={{ ...mono, fontSize: 12, color: accent, marginTop: 6, lineHeight: 1.5 }}>
+            <p role="alert" style={{ ...mono, fontSize: 14, color: accent, marginTop: 6, lineHeight: 1.5 }}>
               {tr("Retirer une main n'est pas encore possible sur ce serveur.", 'Removing a player is not available on this server yet.')}
             </p>
           )}
@@ -528,11 +498,11 @@ export default function Salon() {
         {/* ── Bandeau MODE SPECTATEUR (visiteur non-joueur) ── */}
         {!mePlayer && (
           <div style={{
-            ...mono, fontSize: 13, color: encre, opacity: 0.75,
+            ...mono, fontSize: 15, color: encre, opacity: 0.75,
             padding: '8px 12px', background: `${encre}08`,
             borderLeft: `2px solid ${encre}40`, marginTop: 12,
           }}>
-            👁 {tr('MODE SPECTATEUR', 'SPECTATOR MODE')}
+            {tr('Mode spectateur', 'Spectator mode')}
           </div>
         )}
 
@@ -541,12 +511,12 @@ export default function Salon() {
           <button
             onClick={() => setSpectator(true)}
             style={{
-              ...mono, fontSize: 13, color: encre, opacity: 0.7,
+              ...mono, fontSize: 15, color: encre, opacity: 0.7,
               background: 'none', border: 'none', cursor: 'pointer',
               marginTop: 10, padding: 0, textAlign: 'left',
             }}
           >
-            👁 {tr('REJOINDRE COMME SPECTATEUR', 'JOIN AS SPECTATOR')}
+            {tr('Rejoindre comme spectateur', 'Join as spectator')}
           </button>
         )}
       </div>
@@ -554,8 +524,8 @@ export default function Salon() {
       {/* ── Spectateurs ── */}
       {spectators.length > 0 && (
         <div style={{ marginBottom: 24 }}>
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-            {tr('— SPECTATEURS', '— SPECTATORS')} ({spectators.length}) —
+          <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+            {tr('Spectateurs', 'Spectators')} ({spectators.length})
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {spectators.map(s => (
@@ -581,7 +551,7 @@ export default function Salon() {
                 <div style={{ flex: 1, fontFamily: "'Bodoni Moda', serif", fontSize: 17, color: encre }}>
                   {s.pseudo}
                 </div>
-                <span style={{ ...mono, fontSize: 13, color: encre, opacity: 0.55 }}>👁 {tr('SPECT', 'SPECT')}</span>
+                <span style={{ ...mono, fontSize: 15, color: encre, opacity: 0.55 }}>{tr('Spect.', 'Spect.')}</span>
               </div>
             ))}
           </div>
@@ -590,27 +560,21 @@ export default function Salon() {
 
       {/* ── Config (hôte seulement) ── */}
       {isHost && (
-        <div style={{ marginBottom: 24, padding: '16px', background: `${encre}06`, borderLeft: `2px solid ${accent}40` }}>
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— CONFIGURATION —', '— SETUP —')}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ ...rubrique, color: encre, marginBottom: 14 }}>
+            {tr('La partie', 'The game')}
           </div>
 
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ ...mono, fontSize: 13, color: encre, marginBottom: 6 }}>{tr('MODE', 'MODE')}</div>
-            <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, marginBottom: 8 }}>{tr('Mode', 'Mode')}</div>
+            <div className="choix">
               {(['ecrit', 'dessin'] as const).map(m => (
                 <button
                   key={m}
                   onClick={() => updateRoom({ mode: m })}
-                  style={{
-                    ...mono, fontSize: 13, padding: '6px 14px', borderRadius: 3,
-                    background: room.mode === m ? accent : 'transparent',
-                    color: room.mode === m ? btnText : encre,
-                    border: `1px solid ${room.mode === m ? accent : `${encre}40`}`,
-                    cursor: 'pointer',
-                  }}
+                  className={room.mode === m ? 'choix-option choix-retenue' : 'choix-option'}
                 >
-                  {m === 'ecrit' ? tr('ÉCRIT', 'WRITTEN') : tr('DESSINÉ', 'DRAWN')}
+                  {m === 'ecrit' ? tr('Écrit', 'Written') : tr('Dessiné', 'Drawn')}
                 </button>
               ))}
             </div>
@@ -618,19 +582,14 @@ export default function Salon() {
 
           {room.mode === 'ecrit' && (
             <div>
-              <div style={{ ...mono, fontSize: 13, color: encre, marginBottom: 6 }}>{tr('STRUCTURE', 'STRUCTURE')}</div>
+              <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, marginBottom: 8 }}>{tr('Structure', 'Structure')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {Object.entries(STRUCT_LABELS).map(([id, label]) => (
                   <button
                     key={id}
                     onClick={() => updateRoom({ structure_id: id })}
-                    style={{
-                      ...mono, fontSize: 13, padding: '7px 14px', textAlign: 'left', borderRadius: 3,
-                      background: room.structure_id === id ? `${accent}18` : 'transparent',
-                      color: room.structure_id === id ? accent : encre,
-                      border: `1px solid ${room.structure_id === id ? accent : `${encre}25`}`,
-                      cursor: 'pointer',
-                    }}
+                    className="choix-ligne"
+                    aria-pressed={room.structure_id === id}
                   >
                     {label}
                   </button>
@@ -640,10 +599,10 @@ export default function Salon() {
                 // Dit AVANT le lancement : une structure fixe ne s'allonge
                 // pas, et découvrir en pleine partie qu'on ne jouera pas est
                 // pire que de le lire ici.
-                <p role="status" style={{ ...mono, fontSize: 12, letterSpacing: '0.08em', color: accent, marginTop: 8, lineHeight: 1.5 }}>
+                <p role="status" style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: accent, marginTop: 8, lineHeight: 1.5 }}>
                   {sansCase === 1
-                    ? tr(`${players.length} MAINS POUR ${players.length - 1} CASES — UNE MAIN N'ÉCRIRA PAS`, `${players.length} HANDS FOR ${players.length - 1} SLOTS — ONE HAND WILL NOT WRITE`)
-                    : tr(`${players.length} MAINS POUR ${players.length - sansCase} CASES — ${sansCase} MAINS N'ÉCRIRONT PAS`, `${players.length} HANDS FOR ${players.length - sansCase} SLOTS — ${sansCase} HANDS WILL NOT WRITE`)}
+                    ? tr(`${players.length} mains pour ${players.length - 1} cases — une main n'écrira pas`, `${players.length} hands for ${players.length - 1} slots — one hand will not write`)
+                    : tr(`${players.length} mains pour ${players.length - sansCase} cases — ${sansCase} mains n'écriront pas`, `${players.length} hands for ${players.length - sansCase} slots — ${sansCase} hands will not write`)}
                 </p>
               )}
             </div>
@@ -651,22 +610,16 @@ export default function Salon() {
 
           {room.mode === 'dessin' && (
             <div>
-              <div style={{ ...mono, fontSize: 13, color: encre, marginBottom: 6 }}>{tr('BANDES', 'BANDS')}</div>
+              <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, marginBottom: 8 }}>{tr('Bandes', 'Bands')}</div>
               <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.8, lineHeight: 1.5, marginBottom: 10 }}>
                 {tr("Chaque joueur dessine une bande du corps à l'aveugle. Fixe le nombre de joueurs attendus.", 'Each player draws one band of the body blind. Set the expected number of players.')}
               </p>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="choix">
                 {[2, 3, 4, 5, 6, 7].map(n => (
                   <button
                     key={n}
                     onClick={() => updateRoom({ nb_joueurs: n })}
-                    style={{
-                      ...mono, fontSize: 13, padding: '6px 14px', borderRadius: 3,
-                      background: room.nb_joueurs === n ? `${accent}18` : 'transparent',
-                      color: room.nb_joueurs === n ? accent : encre,
-                      border: `1px solid ${room.nb_joueurs === n ? accent : `${encre}25`}`,
-                      cursor: 'pointer',
-                    }}
+                    className={room.nb_joueurs === n ? 'choix-option choix-retenue' : 'choix-option'}
                   >
                     {n}
                   </button>
@@ -676,22 +629,16 @@ export default function Salon() {
           )}
 
           {/* ── Durée par tour ── */}
-          <div style={{ marginTop: 12 }}>
-            <div style={{ ...mono, fontSize: 13, color: encre, marginBottom: 6 }}>{tr('DURÉE PAR TOUR', 'TIME PER TURN')}</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ marginTop: 20 }}>
+            <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, marginBottom: 8 }}>{tr('Durée par tour', 'Time per turn')}</div>
+            <div className="choix">
               {TURN_OPTIONS.map(opt => {
                 const selected = (room.turn_seconds ?? null) === opt.value
                 return (
                   <button
                     key={opt.label}
                     onClick={() => updateRoom({ turn_seconds: opt.value })}
-                    style={{
-                      ...mono, fontSize: 13, padding: '6px 14px', borderRadius: 3,
-                      background: selected ? `${accent}18` : 'transparent',
-                      color: selected ? accent : encre,
-                      border: `1px solid ${selected ? accent : `${encre}25`}`,
-                      cursor: 'pointer',
-                    }}
+                    className={selected ? 'choix-option choix-retenue' : 'choix-option'}
                   >
                     {opt.label}
                   </button>
@@ -701,25 +648,19 @@ export default function Salon() {
           </div>
 
           {/* ── Visibilité du salon ── */}
-          <div style={{ marginTop: 12 }}>
-            <div style={{ ...mono, fontSize: 13, color: encre, marginBottom: 6 }}>{tr('VISIBILITÉ', 'VISIBILITY')}</div>
-            <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ marginTop: 20 }}>
+            <div style={{ ...mono, fontSize: 15, fontWeight: 600, color: encre, marginBottom: 8 }}>{tr('Visibilité', 'Visibility')}</div>
+            <div className="choix">
               {([
-                { value: true, label: tr('PUBLIC', 'PUBLIC') },
-                { value: false, label: tr('PRIVÉ', 'PRIVATE') },
+                { value: true, label: tr('Public', 'Public') },
+                { value: false, label: tr('Privé', 'Private') },
               ] as const).map(opt => {
                 const selected = (room.is_public ?? false) === opt.value
                 return (
                   <button
                     key={opt.label}
                     onClick={() => updateRoom({ is_public: opt.value })}
-                    style={{
-                      flex: 1, ...mono, fontSize: 13, padding: '7px 10px', borderRadius: 3,
-                      background: selected ? `${accent}18` : 'transparent',
-                      color: selected ? accent : encre,
-                      border: `1px solid ${selected ? accent : `${encre}25`}`,
-                      cursor: 'pointer',
-                    }}
+                    className={selected ? 'choix-option choix-retenue' : 'choix-option'}
                   >
                     {opt.label}
                   </button>
@@ -740,11 +681,11 @@ export default function Salon() {
         {/* Bandeau spectateur */}
         {spectator && !mePlayer && (
           <div style={{
-            ...mono, fontSize: 13, color: encre, opacity: 0.75,
+            ...mono, fontSize: 15, color: encre, opacity: 0.75,
             padding: '10px 12px', background: `${encre}08`,
             borderLeft: `2px solid ${encre}40`, textAlign: 'center',
           }}>
-            👁 {tr('TU SUIS LA PARTIE EN SPECTATEUR', 'YOU ARE WATCHING AS A SPECTATOR')}
+            {tr('Tu suis la partie en spectateur', 'You are watching as a spectator')}
           </div>
         )}
 
@@ -752,15 +693,9 @@ export default function Salon() {
         {!spectator && mePlayer && (
           <button
             onClick={toggleReady}
-            style={{
-              background: mePlayer?.is_ready ? `${encre}15` : accent,
-              color: mePlayer?.is_ready ? encre : btnText,
-              ...mono, fontSize: 17, textTransform: 'uppercase', letterSpacing: '0.08em',
-              padding: '0.85em 1.8em', borderRadius: 3, border: mePlayer?.is_ready ? `1px solid ${encre}40` : 'none',
-              cursor: 'pointer', width: '100%',
-            }}
+            className={mePlayer?.is_ready ? 'btn-second' : 'btn-primaire w-full'}
           >
-            {mePlayer?.is_ready ? tr('✓ PRÊT — CLIQUER POUR ANNULER', '✓ READY — TAP TO CANCEL') : tr('JE SUIS PRÊT', "I'M READY")}
+            {mePlayer?.is_ready ? tr('✓ Prêt · toucher pour annuler', '✓ Ready · tap to cancel') : tr('Je suis prêt', "I'm ready")}
           </button>
         )}
 
@@ -769,17 +704,13 @@ export default function Salon() {
           <button
             onClick={startGame}
             disabled={!allReady || starting}
-            style={{
-              background: allReady ? encre : 'transparent',
-              color: allReady ? 'var(--reve-bg)' : `${encre}50`,
-              ...mono, fontSize: 17, textTransform: 'uppercase', letterSpacing: '0.08em',
-              padding: '0.85em 1.8em', borderRadius: 3,
-              border: allReady ? 'none' : `1px solid ${encre}30`,
-              cursor: allReady && !starting ? 'pointer' : 'not-allowed',
-              width: '100%',
-            }}
+            className="btn-primaire btn-attente w-full"
           >
-            {starting ? tr('DÉMARRAGE…', 'STARTING…') : !allReady ? tr(`ATTENTE — ${players.filter(p => !p.is_ready).length} JOUEUR(S) PAS PRÊT(S)`, `WAITING — ${players.filter(p => !p.is_ready).length} PLAYER(S) NOT READY`) : tr('DÉMARRER LA PARTIE →', 'START THE GAME →')}
+            {starting ? tr('Démarrage…', 'Starting…') : !allReady ? (n => n === 0
+              ? tr('Il manque un joueur', 'One more player needed')
+              : n === 1
+                ? tr('On attend encore un joueur', 'Waiting for one player')
+                : tr(`On attend encore ${n} joueurs`, `Waiting for ${n} players`))(players.filter(p => !p.is_ready).length) : tr('Démarrer la partie', 'Start the game')}
           </button>
         )}
       </div>

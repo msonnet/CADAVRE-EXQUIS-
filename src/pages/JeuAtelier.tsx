@@ -12,7 +12,8 @@ import { corrigerAccords } from '../api/corriger'
 import { sauvegarderPoeme } from '../db'
 import type { Poeme, Case } from '../types'
 import { placerVoix, multiplicitesVoix, type PlanAtelier } from './Atelier'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { accorderDislocation } from '../lib/accord'
 import { zoneVivante } from '../lib/a11y'
 import { CLAVIER_FRAGMENT, CLAVIER_VERS } from '../lib/clavier'
@@ -902,7 +903,7 @@ export default function JeuAtelier() {
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   const idx = vers.length
   const total = plan?.totalVers ?? 0
@@ -1449,33 +1450,24 @@ export default function JeuAtelier() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={quitter}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('QUITTER', 'LEAVE')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Quitter', 'Leave')} onRetour={quitter} />
 
         {/* ── ÉTAT DE SÉANCE ── */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.28em' }}>
-            {tr("— L'ATELIER —", '— THE WORKSHOP —')}
+          <span style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>
+            {tr("L'Atelier", 'The Workshop')}
           </span>
           {/*
             Le compteur est la seule chose qui annonce qu'un tour est passé.
             Sans `aria-live`, un joueur non voyant ne savait pas que la main
             lui était revenue : il entendait le silence, puis plus rien.
           */}
-          <span {...zoneVivante} style={{ ...mono, fontSize: 12, color: encre, opacity: 0.6 }}>
-            {tr('VERS', 'LINE')} {Math.min(idx + 1, total)} / {total}
+          <span {...zoneVivante} style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6 }}>
+            {tr('Vers', 'Line')} {Math.min(idx + 1, total)} / {total}
           </span>
         </div>
-        <div style={{ ...mono, fontSize: 11, color: encre, opacity: 0.45, marginTop: 3 }}>
-          {plan.voixPool.length === 0 ? tr('SEUL', 'ALONE') : tr(`${plan.voixPool.length} VOIX`, `${plan.voixPool.length} VOICES`)} · {plan.echo ? tr("L'ÉCHO", 'THE ECHO') : tr('OBSCURITÉ TOTALE', 'TOTAL DARKNESS')}
+        <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, marginTop: 3 }}>
+          {plan.voixPool.length === 0 ? tr('Seul', 'Alone') : tr(`${plan.voixPool.length} voix`, `${plan.voixPool.length} voices`)} · {plan.echo ? tr("L'écho", 'The echo') : tr('Obscurité totale', 'Total darkness')}
         </div>
 
         {/* ── FEUILLET MASQUÉ : la forme du poème, jamais le texte ── */}
@@ -1498,7 +1490,7 @@ export default function JeuAtelier() {
                   ? '✦'
                   : <span style={{ display: 'inline-block', width: 7, height: 7, background: 'currentColor', borderRadius: 1 }} />}
               </span>
-              <span style={{ fontSize: 13, color: encre, opacity: 0.55, letterSpacing: '0.08em', wordBreak: 'break-all' }}>
+              <span style={{ fontSize: 13, color: encre, opacity: 0.55, letterSpacing: '0.01em', wordBreak: 'break-all' }}>
                 {masquer(v.texte)}
               </span>
             </motion.div>
@@ -1522,16 +1514,16 @@ export default function JeuAtelier() {
             >
               {echoTexte ? (
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.28em', marginBottom: 6 }}>
-                    {tr("— L'ÉCHO —", '— THE ECHO —')}
+                  <div style={{ ...rubrique, color: encre, marginBottom: 6 }}>
+                    {tr("L'écho", 'The echo')}
                   </div>
                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, fontStyle: 'italic', color: encre, opacity: 0.85, lineHeight: 1.4 }}>
                     « … {echoTexte} »
                   </div>
                 </div>
               ) : idx > 0 && (
-                <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, marginBottom: 14 }}>
-                  {tr('— TU ÉCRIS DANS LE NOIR —', '— YOU WRITE IN THE DARK —')}
+                <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, marginBottom: 14 }}>
+                  {tr('Tu écris dans le noir', 'You write in the dark')}
                 </div>
               )}
 
@@ -1544,9 +1536,9 @@ export default function JeuAtelier() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: v.fait ? 0.5 : 0.75 }}
                       transition={{ duration: 0.3 }}
-                      style={{ ...mono, fontSize: 12, color: encre, marginBottom: 5 }}
+                      style={{ ...mono, fontSize: 14, color: encre, marginBottom: 5 }}
                     >
-                      {tr('VOIX', 'VOICE')} {v.num} · {v.role}{' '}
+                      {tr('Voix', 'Voice')} {v.num} · {v.role}{' '}
                       {v.fait
                         ? <span style={{ color: accent }}>✦</span>
                         : <motion.span
@@ -1562,10 +1554,10 @@ export default function JeuAtelier() {
               {/* Slot du médium — actif tant qu'il n'a pas soumis */}
               {fragTextes[fragSlotJoueur] === null ? (
                 <>
-                  <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.28em', marginBottom: 6 }}>
+                  <div style={{ ...rubrique, color: encre, marginBottom: 6 }}>
                     {fragGabarit.length === 1
-                      ? <>{tr('— LE SORT TE TIRE SEUL ·', '— FATE DRAWS YOU ALONE ·')} {fragGabarit[fragSlotJoueur].role} —</>
-                      : <>{tr('— FRAGMENT', '— FRAGMENT')} {fragSlotJoueur + 1} / {fragGabarit.length} · {fragGabarit[fragSlotJoueur].role} —</>}
+                      ? <>{tr('Le sort te tire seul ·', 'Fate draws you alone ·')} {fragGabarit[fragSlotJoueur].role}</>
+                      : <>{tr('Fragment', 'Fragment')} {fragSlotJoueur + 1} / {fragGabarit.length} · {fragGabarit[fragSlotJoueur].role}</>}
                   </div>
                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, fontStyle: 'italic', color: encre, opacity: 0.7, marginBottom: 10 }}>
                     {fragGabarit[fragSlotJoueur].consigne}
@@ -1593,7 +1585,7 @@ export default function JeuAtelier() {
                       width: '100%', marginTop: 14,
                       background: saisie.trim() ? encre : `${encre}30`,
                       color: bg,
-                      ...mono, fontSize: 15, letterSpacing: '0.12em', textTransform: 'uppercase',
+                      ...mono, fontSize: 15, letterSpacing: '0.01em',
                       padding: '0.85em 1em', border: 'none',
                       borderRadius: 3,
                       cursor: saisie.trim() ? 'pointer' : 'default',
@@ -1609,8 +1601,8 @@ export default function JeuAtelier() {
                   )}
                 </>
               ) : (
-                <div {...zoneVivante} style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, marginTop: 8 }}>
-                  {tr('— LES VOIX TERMINENT —', '— THE VOICES ARE FINISHING —')}
+                <div {...zoneVivante} style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, marginTop: 8 }}>
+                  {tr('Les voix terminent', 'The voices are finishing')}
                 </div>
               )}
             </motion.div>
@@ -1627,16 +1619,16 @@ export default function JeuAtelier() {
             >
               {echoTexte ? (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.28em', marginBottom: 6 }}>
-                    {tr("— L'ÉCHO —", '— THE ECHO —')}
+                  <div style={{ ...rubrique, color: encre, marginBottom: 6 }}>
+                    {tr("L'écho", 'The echo')}
                   </div>
                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, fontStyle: 'italic', color: encre, opacity: 0.85, lineHeight: 1.4 }}>
                     « … {echoTexte} »
                   </div>
                 </div>
               ) : idx > 0 && (
-                <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, marginBottom: 16 }}>
-                  {tr('— TU ÉCRIS DANS LE NOIR —', '— YOU WRITE IN THE DARK —')}
+                <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, marginBottom: 16 }}>
+                  {tr('Tu écris dans le noir', 'You write in the dark')}
                 </div>
               )}
 
@@ -1670,7 +1662,7 @@ export default function JeuAtelier() {
                   width: '100%', marginTop: 14,
                   background: saisie.trim() ? encre : `${encre}30`,
                   color: bg,
-                  ...mono, fontSize: 15, letterSpacing: '0.12em', textTransform: 'uppercase',
+                  ...mono, fontSize: 15, letterSpacing: '0.01em',
                   padding: '0.85em 1em', border: 'none',
                   borderRadius: 3,
                   cursor: saisie.trim() ? 'pointer' : 'default',
@@ -1696,8 +1688,8 @@ export default function JeuAtelier() {
               transition={{ duration: 0.4 }}
               style={{ paddingBottom: 24, textAlign: 'center' }}
             >
-              <div {...zoneVivante} style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.28em', marginBottom: 14 }}>
-                {tr('— LES VOIX ÉCRIVENT —', '— THE VOICES ARE WRITING —')}
+              <div {...zoneVivante} style={{ ...rubrique, color: encre, marginBottom: 14 }}>
+                {tr('Les voix écrivent', 'The voices are writing')}
               </div>
               {voixEnCours.map((v, k) => (
                 <motion.div
@@ -1705,9 +1697,9 @@ export default function JeuAtelier() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: v.fait ? 0.85 : 1 }}
                   transition={{ duration: 0.3 }}
-                  style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, marginBottom: 7 }}
+                  style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, marginBottom: 7 }}
                 >
-                  {tr('VOIX', 'VOICE')} {v.num} · {v.role}{' '}
+                  {tr('Voix', 'Voice')} {v.num} · {v.role}{' '}
                   {v.fait
                     ? <span style={{ color: accent }}>✦</span>
                     : <motion.span
@@ -1723,9 +1715,9 @@ export default function JeuAtelier() {
               key="fin"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              style={{ paddingBottom: 24, textAlign: 'center', ...mono, fontSize: 13, color: accent, letterSpacing: '0.22em' }}
+              style={{ paddingBottom: 24, textAlign: 'center', ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em' }}
             >
-              {tr('— LE POÈME SE REFERME —', '— THE POEM CLOSES —')}
+              {tr('Le poème se referme', 'The poem closes')}
             </motion.div>
           )}
         </AnimatePresence>

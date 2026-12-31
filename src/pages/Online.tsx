@@ -6,7 +6,8 @@ import { Decor, useReve } from '../reve'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
 import { supabase } from '../lib/supabase'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { codeDeSalon, CLE_SALON_ATTENDU } from '../lib/invitation'
 import { destinationDuCode, estExclu } from '../lib/salonEnLigne'
@@ -41,7 +42,7 @@ async function insererRoom(row: Record<string, unknown>): Promise<{ error: unkno
   return { error }
 }
 
-const MODE_LABEL: Record<string, string> = { ecrit: tr('ÉCRIT', 'WRITTEN'), dessin: tr('DESSINÉ', 'DRAWN') }
+const MODE_LABEL: Record<string, string> = { ecrit: tr('Écrit', 'Written'), dessin: tr('Dessiné', 'Drawn') }
 const STRUCT_SHORT: Record<string, string> = {
   'phrase-simple': '3 fragments',
   'phrase-etoffee': '5 fragments',
@@ -235,7 +236,7 @@ export default function Online() {
   if (loading) {
     return (
       <PageTransition className="page-carnet flex items-center justify-center min-h-dvh">
-        <span style={{ ...mono, fontSize: 13, color: accent, opacity: 0.8 }}>{tr('CHARGEMENT…', 'LOADING…')}</span>
+        <span style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8 }}>{tr('Chargement…', 'Loading…')}</span>
       </PageTransition>
     )
   }
@@ -245,48 +246,35 @@ export default function Online() {
       <Decor variant="aide" />
 
       {/* ── Header ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <button
-          onClick={() => navigate('/')}
-          style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-        >
-          ← {tr('RETOUR', 'BACK')}
-        </button>
-        {user && (
+      <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate('/')}>
+          {user && (
           <button
             onClick={signOut}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer' }}
+            style={{ ...mono, fontSize: 15, color: encre, opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer' }}
           >
-            {tr('DÉCONNEXION', 'SIGN OUT')}
+            {tr('Déconnexion', 'Sign out')}
           </button>
         )}
-      </div>
-      <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        </EnTete>
 
-      <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 28, marginBottom: 8 }}>
-        {tr('— MODE EN LIGNE —', '— ONLINE MODE —')}
-      </div>
+        <h1 className="titre-page" style={{ color: encre, marginBottom: 12 }}>
+          {user ? tr('Mode en ligne', 'Online mode') : tr('Jouer à plusieurs', 'Play together')}
+        </h1>
 
       {/* ── NOT LOGGED IN ── */}
       {!user && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           {salonAttendu && (
-            <p role="status" style={{ ...mono, fontSize: 13, letterSpacing: '0.14em', color: accent, marginBottom: 14 }}>
-              {tr(`ON T'ATTEND AU SALON ${salonAttendu}`, `YOU ARE EXPECTED AT ROOM ${salonAttendu}`)}
+            <p role="status" style={{ ...mono, fontSize: 15, letterSpacing: '0.01em', color: accent, marginBottom: 14 }}>
+              {tr(`On t'attend au salon ${salonAttendu}`, `You are expected at room ${salonAttendu}`)}
             </p>
           )}
-          <h1
-            className="font-fraunces font-black leading-tight"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, marginBottom: 12 }}
-          >
-            {tr('Jouer à plusieurs', 'Play together')}
-          </h1>
           <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, lineHeight: 1.65, marginBottom: 28 }}>
             {tr("Chaque joueur sur son propre appareil. Tu composes un cadavre exquis à plusieurs, chacun ignorant ce qu'ont écrit les autres. La révélation est collective.", 'Each player on their own device. You compose an exquisite corpse together, each unaware of what the others have written. The reveal is collective.')}
           </p>
 
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— TON NOM DE PLUME —', '— YOUR PEN NAME —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Ton nom de plume', 'Your pen name')}
           </div>
 
           <form onSubmit={handleAnonymousJoin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -299,23 +287,17 @@ export default function Online() {
               maxLength={30}
               required
               autoFocus
-              style={{
-                fontFamily: "'Playfair Display', serif", fontSize: 18,
-                color: encre, background: 'rgba(255,253,247,0.5)',
-                border: 'none', borderLeft: `2px solid ${encre}`, padding: '10px 14px',
-                borderRadius: '0 3px 3px 0',
-                outline: 'none', caretColor: accent, width: '100%',
-              }}
+              className="champ-net"
             />
             {joinError2 && (
-              <p style={{ ...mono, fontSize: 13, color: '#b22c20', marginTop: -4 }}>{joinError2}</p>
+              <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: -4 }}>{joinError2}</p>
             )}
             <button
               type="submit"
               disabled={signingIn || !pseudo.trim()}
-              style={{ background: accent, color: btnText, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.9em 1.8em', borderRadius: 3, border: 'none', cursor: signingIn ? 'wait' : 'pointer', opacity: signingIn || !pseudo.trim() ? 0.5 : 1 }}
+              className="btn-primaire btn-attente w-full"
             >
-              {signingIn ? tr('CONNEXION…', 'SIGNING IN…') : tr('ENTRER DANS LE JEU →', 'ENTER THE GAME →')}
+              {signingIn ? tr('Connexion…', 'Signing in…') : tr('Entrer dans le jeu', 'Enter the game')}
             </button>
           </form>
         </motion.div>
@@ -329,9 +311,9 @@ export default function Online() {
           </p>
           <button
             onClick={() => navigate('/profil')}
-            style={{ background: accent, color: btnText, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.85em 1.8em', borderRadius: 3, border: 'none', cursor: 'pointer' }}
+            className="btn-primaire w-full"
           >
-            {tr('CRÉER MON PROFIL', 'CREATE MY PROFILE')} →
+            {tr('Créer mon profil', 'Create my profile')} →
           </button>
         </motion.div>
       )}
@@ -359,39 +341,31 @@ export default function Online() {
               <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 700, fontSize: 21, letterSpacing: '-0.01em', color: encre }}>{profile.pseudo}</div>
               <button
                 onClick={() => navigate('/profil')}
-                style={{ ...mono, fontSize: 13, color: accent, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{ ...mono, fontSize: 15, color: accent, opacity: 0.8, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
               >
-                {tr('MODIFIER LE PROFIL', 'EDIT PROFILE')}
+                {tr('Modifier le profil', 'Edit profile')}
               </button>
             </div>
           </div>
 
           {/* ── REJOINDRE EN UN CLIC ── */}
           <div>
-            <motion.button
+            <button
               onClick={handleQuickJoin}
               disabled={joining}
-              whileTap={{ scale: 0.98 }}
-              style={{
-                width: '100%',
-                background: accent, color: btnText,
-                ...mono, fontSize: 17, letterSpacing: '0.1em', textTransform: 'uppercase',
-                padding: '1em 1.8em', border: 'none', cursor: joining ? 'wait' : 'pointer',
-                borderRadius: 3,
-                opacity: joining ? 0.6 : 1,
-              }}
+              className="btn-primaire w-full"
             >
               {joining
-                ? tr('RECHERCHE…', 'SEARCHING…')
+                ? tr('Recherche…', 'Searching…')
                 : publicRooms.some(r => r.player_count < r.nb_joueurs)
                   ? tr(
-                      `REJOINDRE — ${publicRooms.filter(r => r.player_count < r.nb_joueurs).length} place${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''} libre${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''}`,
-                      `JOIN — ${publicRooms.filter(r => r.player_count < r.nb_joueurs).length} open seat${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''}`
+                      `Rejoindre · ${publicRooms.filter(r => r.player_count < r.nb_joueurs).length} place${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''} libre${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''}`,
+                      `Join · ${publicRooms.filter(r => r.player_count < r.nb_joueurs).length} open seat${publicRooms.filter(r => r.player_count < r.nb_joueurs).length > 1 ? 's' : ''}`
                     )
-                  : tr('OUVRIR UNE TABLE PUBLIQUE', 'OPEN A PUBLIC TABLE')}
-            </motion.button>
+                  : tr('Ouvrir une table publique', 'Open a public table')}
+            </button>
             {joinError && (
-              <p style={{ ...mono, fontSize: 13, color: '#b22c20', marginTop: 8 }}>{joinError}</p>
+              <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: 8 }}>{joinError}</p>
             )}
             <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.55, marginTop: 8, lineHeight: 1.5 }}>
               {publicRooms.some(r => r.player_count < r.nb_joueurs)
@@ -403,8 +377,8 @@ export default function Online() {
           {/* ── PARTIES OUVERTES (liste détaillée) ── */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em' }}>
-                {tr('— PARTIES OUVERTES —', '— OPEN GAMES —')}
+              <div style={{ ...rubrique, color: encre }}>
+                {tr('Parties ouvertes', 'Open games')}
               </div>
               {/* Indicateur de connexion temps réel */}
               <motion.div
@@ -419,7 +393,7 @@ export default function Online() {
               />
             </div>
             {loadingRooms && publicRooms.length === 0 ? (
-              <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.5 }}>{tr('Recherche…', 'Searching…')}</p>
+              <p style={{ ...mono, fontSize: 15, color: encre, opacity: 0.5 }}>{tr('Recherche…', 'Searching…')}</p>
             ) : publicRooms.length === 0 ? (
               <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.65, lineHeight: 1.5 }}>
                 {tr("Aucune partie ouverte pour l'instant.", 'No open games at the moment.')}
@@ -433,31 +407,26 @@ export default function Online() {
                       key={r.code}
                       onClick={() => { jouer('clic'); navigate(`/salon/${r.code}`) }}
                       whileTap={{ scale: 0.98 }}
+                      className="feuille"
                       style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '12px 14px',
-                        background: placesDispo ? `${accent}08` : `${encre}06`,
-                        border: `1px solid ${placesDispo ? accent : encre}20`,
-                        borderLeft: `3px solid ${placesDispo ? accent : `${encre}30`}`,
-                        borderRadius: 3,
-                        cursor: 'pointer', textAlign: 'left', width: '100%',
-                        opacity: placesDispo ? 1 : 0.55,
+                        padding: '14px 16px', width: '100%', opacity: placesDispo ? 1 : 0.6,
                       }}
                     >
                       <div>
                         <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 24, lineHeight: 1, letterSpacing: '-0.01em', color: encre, marginBottom: 3 }}>
                           {r.code}
                         </div>
-                        <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.18em' }}>
+                        <div style={{ ...mono, fontSize: 15, color: accent, letterSpacing: '0.01em' }}>
                           {MODE_LABEL[r.mode] ?? r.mode} · {STRUCT_SHORT[r.structure_id] ?? r.structure_id}
                         </div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ ...mono, fontSize: 13, color: placesDispo ? accent : encre, fontWeight: 700 }}>
+                        <div style={{ ...mono, fontSize: 15, color: placesDispo ? accent : encre, fontWeight: 700 }}>
                           {r.player_count}/{r.nb_joueurs}
                         </div>
-                        <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.5 }}>
-                          {placesDispo ? tr('REJOINDRE', 'JOIN') : tr('COMPLET', 'FULL')}
+                        <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.5 }}>
+                          {placesDispo ? tr('Rejoindre', 'Join') : tr('Complet', 'Full')}
                         </div>
                       </div>
                     </motion.button>
@@ -470,8 +439,8 @@ export default function Online() {
           {/* ── ENTRE AMIS — un salon privé, toujours proposé ── */}
           {(
             <div>
-              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-                {tr('— ENTRE AMIS —', '— WITH FRIENDS —')}
+              <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+                {tr('Entre amis', 'With friends')}
               </div>
               <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.85, marginBottom: 14, lineHeight: 1.5 }}>
                 {tr("Un salon privé : seuls ceux à qui tu envoies son code s'y assoient. Tu pourras l'ouvrir au public depuis le salon.", 'A private room: only those you send its code to can sit down. You can open it to the public from the room.')}
@@ -479,20 +448,20 @@ export default function Online() {
               <button
                 onClick={handleCreate}
                 disabled={creating}
-                style={{ background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.9em 1.8em', border: `1px solid ${encre}40`, borderRadius: 3, cursor: creating ? 'wait' : 'pointer', opacity: creating ? 0.6 : 1, width: '100%' }}
+                className="btn-second"
               >
-                {creating ? tr('CRÉATION…', 'CREATING…') : tr('CRÉER UN SALON PRIVÉ', 'CREATE A PRIVATE ROOM')}
+                {creating ? tr('Création…', 'Creating…') : tr('Créer un salon privé', 'Create a private room')}
               </button>
               {createError && (
-                <p style={{ ...mono, fontSize: 13, color: '#b22c20', marginTop: 8 }}>{createError}</p>
+                <p style={{ ...mono, fontSize: 15, color: '#b22c20', marginTop: 8 }}>{createError}</p>
               )}
             </div>
           )}
 
           {/* ── REJOINDRE PAR CODE ── */}
           <div>
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-              {tr('— REJOINDRE PAR CODE —', '— JOIN BY CODE —')}
+            <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+              {tr('Rejoindre par code', 'Join by code')}
             </div>
             <form onSubmit={handleJoin} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input
@@ -507,27 +476,17 @@ export default function Online() {
                 autoComplete="off"
                 spellCheck={false}
                 enterKeyHint="go"
-                style={{
-                  ...mono, fontSize: 17, textTransform: 'uppercase',
-                  color: encre, background: `${encre}14`,
-                  border: 'none',
-                  borderLeft: `2px solid ${encre}`,
-                  borderBottom: `1px solid ${encre}50`,
-                  borderRadius: '0 3px 3px 0',
-                  padding: '12px 14px',
-                  outline: 'none', caretColor: accent, letterSpacing: '0.15em',
-                  width: '100%',
-                }}
+                className="champ-net"
               />
               {joinError && (
-                <p style={{ ...mono, fontSize: 13, color: '#b22c20' }}>{joinError}</p>
+                <p style={{ ...mono, fontSize: 15, color: '#b22c20' }}>{joinError}</p>
               )}
               <button
                 type="submit"
                 disabled={joining || !joinCode.trim()}
-                style={{ background: 'transparent', color: encre, ...mono, fontSize: 17, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '0.8em 1.8em', border: `1px solid ${encre}`, borderRadius: 3, cursor: 'pointer', opacity: joining || !joinCode.trim() ? 0.4 : 1 }}
+                className="btn-second"
               >
-                {joining ? tr('RECHERCHE…', 'SEARCHING…') : tr('REJOINDRE', 'JOIN')}
+                {joining ? tr('Recherche…', 'Searching…') : tr('Rejoindre', 'Join')}
               </button>
             </form>
           </div>

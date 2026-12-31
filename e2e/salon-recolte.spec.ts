@@ -68,7 +68,7 @@ test('un vers d’une autre main se garde depuis les coutures du salon', async (
   await rideau.click({ timeout: 4000 }).catch(() => {})
   await rideau.waitFor({ state: 'detached', timeout: 6000 }).catch(() => {})
 
-  await page.getByRole('button', { name: /LES COUTURES|THE SEAMS/ }).click()
+  await page.getByRole('button', { name: /LES COUTURES|THE SEAMS/i }).click()
   const garder = page.getByRole('button', { name: /Garder ce vers dans le carnet|Keep this line in the notebook/ })
   await expect(garder).toHaveCount(3)
 
@@ -81,7 +81,7 @@ test('un vers d’une autre main se garde depuis les coutures du salon', async (
   await page.waitForLoadState('networkidle')
   await franchir(page)
   await expect(page.getByText('avale', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /SOURCES/ }).click()
+  await page.getByRole('button', { name: /SOURCES/i }).click()
   await expect(page.getByText(/Nadja/)).toBeVisible()
 
   expect(erreurs, erreurs.join(' | ')).toHaveLength(0)

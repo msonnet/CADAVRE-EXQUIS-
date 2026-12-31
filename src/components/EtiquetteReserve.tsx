@@ -12,7 +12,7 @@ export default function EtiquetteReserve({ voixNom, accent }: { voixNom?: string
   return (
     <span style={{
       fontSize: 11,
-      letterSpacing: '0.2em',
+      letterSpacing: '0.01em',
       border: `1px solid ${accent}55`,
       color: accent,
       opacity: 0.55,

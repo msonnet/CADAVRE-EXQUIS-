@@ -71,9 +71,9 @@ export default function SoldeEncrier({ acte, encre, accent, relire = 0, style }:
   return (
     <div
       style={{
-        ...mono, fontSize: 11, letterSpacing: '0.16em', textAlign: 'center',
+        ...mono, fontSize: 13, letterSpacing: '0.01em', textAlign: 'center',
         color: epuise ? accent : encre,
-        opacity: epuise ? 0.85 : 0.45,
+        opacity: epuise ? 1 : 0.7,
         ...style,
       }}
     >

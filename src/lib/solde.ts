@@ -68,22 +68,22 @@ function surLeSeulEncrier(r: Reserve): boolean {
  */
 export function libelleSolde(acte: ActePayant, r: Reserve): string {
   const reste = resteTotal(r)
-  if (reste <= 0) return tr('ENCRIER À SEC', 'INKWELL DRY')
+  if (reste <= 0) return tr('Encrier à sec', 'Inkwell dry')
 
   if (surLeSeulEncrier(r)) {
-    const s = reste > 1 ? 'S' : ''
+    const s = reste > 1 ? 's' : ''
     return acte === 'partie_ia'
-      ? tr(`ENCRIER · ${reste} PARTIE${s} CETTE SEMAINE`, `INKWELL · ${reste} GAME${s} THIS WEEK`)
-      : tr(`ENCRIER · ${reste} CETTE SEMAINE`, `INKWELL · ${reste} THIS WEEK`)
+      ? tr(`Encrier · ${reste} partie${s} cette semaine`, `Inkwell · ${reste} game${s} this week`)
+      : tr(`Encrier · ${reste} cette semaine`, `Inkwell · ${reste} this week`)
   }
 
-  const s = reste > 1 ? 'S' : ''
+  const s = reste > 1 ? 's' : ''
   switch (acte) {
     case 'image_pro':
-      return tr(`ENCRIER · ${reste} ILLUSTRATION${s}`, `INKWELL · ${reste} ILLUSTRATION${s}`)
+      return tr(`Encrier · ${reste} illustration${s}`, `Inkwell · ${reste} illustration${s}`)
     case 'partie_ia':
-      return tr(`ENCRIER · ${reste} PARTIE${s} AVEC LES VOIX`, `INKWELL · ${reste} GAME${s} WITH THE VOICES`)
+      return tr(`Encrier · ${reste} partie${s} avec les voix`, `Inkwell · ${reste} game${s} with the voices`)
     case 'lecture_dessin':
-      return tr(`ENCRIER · ${reste} LECTURE${s} DE DESSIN`, `INKWELL · ${reste} DRAWING READING${s}`)
+      return tr(`Encrier · ${reste} lecture${s} de dessin`, `Inkwell · ${reste} drawing reading${s}`)
   }
 }

@@ -193,14 +193,14 @@ function ecrireTete(t: Tete, moi?: string): string {
  */
 export function libelleReserve(voixId?: string): string {
   const n = voixId ? NOMS_VOIX[voixId] : undefined
-  if (!n) return tr('RÉSERVE', 'RESERVE')
+  if (!n) return tr('Réserve', 'Reserve')
   // « de » se contracte avec l'article : du cartographe, de la notice, de
   // l'herboriste. Les noms portent leur article en dur, c'est lui qu'on lit.
   const fr = n.fr.startsWith('Le ') ? `du ${n.fr.slice(3)}`
     : n.fr.startsWith('La ') ? `de la ${n.fr.slice(3)}`
     : n.fr.startsWith("L'") ? `de l'${n.fr.slice(2)}`
     : `de ${n.fr}`
-  return tr(`RÉSERVE ${fr}`.toUpperCase(), `${n.en}'s reserve`.toUpperCase())
+  return tr(`Réserve ${fr.replace(/ [A-ZÀ-Þ]|^[A-ZÀ-Þ]/g, m => m.toLowerCase())}`, `${n.en}'s reserve`)
 }
 
 /**
@@ -237,14 +237,14 @@ const UNE_CASE_EST_UN_VERS = new Set(['atelier', 'vers-libre'])
 
 export function libelleMorceaux(structureId: string, n: number): string {
   if (UNE_CASE_EST_UN_VERS.has(structureId)) {
-    return `${n} ${n === 1 ? tr('VERS', 'LINE') : tr('VERS', 'LINES')}`
+    return `${n} ${n === 1 ? tr('vers', 'line') : tr('vers', 'lines')}`
   }
-  return `${n} ${n === 1 ? tr('FRAGMENT', 'FRAGMENT') : tr('FRAGMENTS', 'FRAGMENTS')}`
+  return `${n} ${n === 1 ? tr('fragment', 'fragment') : tr('fragments', 'fragments')}`
 }
 
 /** Combien de mains se sont posées sur la feuille — de vraies personnes. */
 export function libelleMains(n: number): string {
-  return `${n} ${n === 1 ? tr('MAIN', 'HAND') : tr('MAINS', 'HANDS')}`
+  return `${n} ${n === 1 ? tr('main', 'hand') : tr('mains', 'hands')}`
 }
 
 /**

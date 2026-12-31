@@ -242,7 +242,7 @@ test('la feuille arrive fermée, et le doigt la déplie pli par pli', async ({ p
     return haut <= bande.top + 2 && bas >= bande.bottom - 2 && gauche <= bande.left + 2 && droite >= bande.right - 2
   })
   expect(couvre, 'le paquet couvre la première bande').toBe(true)
-  await expect(page.getByText(/^TIRER POUR DÉPLIER|— TIRER POUR DÉPLIER —/)).toBeVisible()
+  await expect(page.getByText(/^TIRER POUR DÉPLIER|(?:— )?TIRER POUR DÉPLIER(?: —)?/i)).toBeVisible()
 
   const tirer = async (distance: number) => {
     await page.mouse.move(x, y); await page.mouse.down()

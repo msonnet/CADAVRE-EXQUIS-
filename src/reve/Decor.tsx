@@ -1,3 +1,4 @@
+import { papierDeLaFeuille, grainDuPapier } from '../lib/papier'
 import React, { useState, useMemo, useCallback, createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { tr } from '../i18n'
 import { mulberry32, pickOne, pickN } from './prng'
@@ -259,6 +260,13 @@ export function ReveProvider({ children }: { children: React.ReactNode }) {
     r.style.setProperty('--reve-halo', a.halo ?? 'none')
     r.style.setProperty('--reve-papier', a.bg)
     r.style.setProperty('--reve-encre', a.ink)
+    // La feuille du jeu : la même partout — l'écriture, le passage, le poème
+    // du jour — que celle de la fin de partie (`lib/papier.ts`).
+    const f = papierDeLaFeuille(a.bg, a.ink)
+    r.style.setProperty('--feuille', f.couleur)
+    r.style.setProperty('--feuille-dos', f.dos)
+    r.style.setProperty('--feuille-ombre', f.ombre)
+    r.style.setProperty('--feuille-grain', grainDuPapier(f.sombre) ?? 'none')
   }, [seance])
 
   return (
@@ -303,7 +311,7 @@ interface VariantZones {
 
 const ZONES: Record<Variant, VariantZones> = {
   accueil: {
-    symbol: { top: '13%', sizeMul: 0.9 },
+    symbol: { top: '10%', sizeMul: 1.5 },
     etiqs: [],
     stripesMax: 0,
     citation: true,
@@ -315,7 +323,7 @@ const ZONES: Record<Variant, VariantZones> = {
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   atelier: {
     // En bas à droite : le haut de la page Atelier est un paragraphe
@@ -324,14 +332,14 @@ const ZONES: Record<Variant, VariantZones> = {
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   'config-dessin': {
     symbol: { top: '12%', right: '4%', sizeMul: 0.6 },
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   jeu: {
     symbol: { bottom: '14%', right: '4%', sizeMul: 0.5 },
@@ -359,42 +367,42 @@ const ZONES: Record<Variant, VariantZones> = {
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   fin: {
     symbol: { top: '12%', right: '5%', sizeMul: 0.55 },
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   'fin-dessin': {
     symbol: { top: '12%', right: '5%', sizeMul: 0.55 },
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   'fin-image': {
     symbol: null,
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   biblio: {
     symbol: { bottom: '18%', right: '4%', sizeMul: 0.38 },
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   aide: {
     symbol: null,
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
   detail: {
     // À droite, comme « fin » : à gauche il chevauchait le titre et
@@ -403,7 +411,7 @@ const ZONES: Record<Variant, VariantZones> = {
     etiqs: [],
     stripesMax: 0,
     citation: false,
-    signature: true,
+    signature: false,
   },
 }
 
@@ -424,7 +432,7 @@ export function Decor({ variant, hideCitation, hideSignature }: DecorProps) {
 
   let symbolPos = zones.symbol
   if (variant === 'accueil' && symbolPos) {
-    symbolPos = { ...symbolPos, [s.symbolSide]: '4%' } as VariantZones['symbol']
+    symbolPos = { ...symbolPos, [s.symbolSide]: '3%' } as VariantZones['symbol']
   }
   if ((variant === 'jeu-ia' || variant === 'multi') && symbolPos) {
     symbolPos = { ...symbolPos, left: '50%' } as VariantZones['symbol']
@@ -479,7 +487,6 @@ function VerticalAccent({ side, rotation }: { side: 'left' | 'right'; rotation: 
       fontSize: 'clamp(2.8rem, min(17vw, 7.5dvh), 6.5rem)',
       lineHeight: 0.88, letterSpacing: '-0.03em',
       color: 'var(--reve-ink)',
-      textTransform: 'uppercase',
       transform: rotation ? `rotate(${rotation}deg)` : undefined,
       zIndex: 2, pointerEvents: 'none',
       animation: 'inkBloomQ 1.2s 0.2s both',
@@ -681,19 +688,18 @@ function SymboleAvecCartel({
         </div>
         {showCartel && (
           <div style={{
-            marginTop: 6,
-            background: 'var(--reve-bg)',
-            border: '0.5px solid var(--reve-ink)',
-            padding: '4px 8px 5px',
-            fontFamily: "'Raleway', sans-serif",
+            // La légende d'une planche gravée : deux lignes sous l'image,
+            // sans cadre ni ombre. Le cartel encadré et penché faisait un
+            // second objet à côté du premier.
+            marginTop: 8,
+            fontFamily: "'Playfair Display', serif",
             color: 'var(--reve-ink)',
-            transform: 'rotate(-2deg)',
-            maxWidth: 150, lineHeight: 1.25,
-            boxShadow: '1px 1px 0 rgba(0,0,0,0.12)',
-            opacity: 0.85, overflow: 'hidden',
+            maxWidth: Math.max(size, 210), lineHeight: 1.3,
+            textAlign: s?.symbolSide === 'left' ? 'left' : 'right',
+            marginLeft: s?.symbolSide === 'left' ? 0 : 'auto',
           }}>
-            <div style={{ fontSize: 13, letterSpacing: '0.08em', fontWeight: 700, textTransform: 'uppercase' }}>{symbole.label}</div>
-            <div style={{ fontSize: 12, fontStyle: 'italic', opacity: 0.7, marginTop: 1 }}>{symbole.ref}</div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{symbole.label}</div>
+            <div style={{ fontSize: 13, fontStyle: 'italic', opacity: 0.72 }}>{symbole.ref}</div>
           </div>
         )}
       </div>
@@ -735,7 +741,7 @@ function CitationManifeste() {
       }}>{s.citation.t}</span>
       <div style={{
         fontSize: 17, fontWeight: 600,
-        letterSpacing: '0.16em', textTransform: 'uppercase',
+        letterSpacing: '0.01em',
         fontFamily: "'Raleway', sans-serif",
         color: 'var(--reve-accent-2)', marginTop: 8,
       }}>{s.citation.a}</div>
@@ -780,7 +786,7 @@ export function HeaderKeywords({ count = 8 }: { count?: number }) {
         fontFamily: "'Raleway', sans-serif",
         fontWeight: 500,
         color: 'var(--reve-accent)',
-        lineHeight: 1.55, letterSpacing: '0.04em',
+        lineHeight: 1.55, letterSpacing: '0.01em',
       }}>
         {words.slice(0, half).join(' | ')}<br />
         {words.slice(half).join(' | ')}

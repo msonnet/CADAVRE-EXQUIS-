@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { mono } from '../lib/typo'
+import { rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 
 /**
@@ -26,12 +26,11 @@ export function AideInline({
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 5,
           background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 40,
-          fontFamily: "'Raleway', sans-serif", fontSize: 11, letterSpacing: '0.18em',
-          textTransform: 'uppercase', color: open ? accent : `${accent}99`,
+          fontFamily: "'Raleway', sans-serif", fontSize: 14, fontWeight: 600, letterSpacing: '0.01em', color: accent,
         }}
       >
-        <span style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', display: 'inline-block' }}>✦</span>
         {libelle}
+        <span aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', display: 'inline-block' }}>⌄</span>
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -42,7 +41,7 @@ export function AideInline({
             transition={{ duration: 0.22, ease: 'easeOut' }}
             style={{ overflow: 'hidden' }}
           >
-            <div style={{ fontFamily: "'Raleway', sans-serif", fontSize: 13, letterSpacing: '0.06em', color: encre, opacity: 0.7, paddingTop: 6 }}>
+            <div style={{ fontFamily: "'Raleway', sans-serif", fontSize: 15, letterSpacing: '0.01em', color: encre, opacity: 0.85, paddingTop: 2 }}>
               {children}
             </div>
           </motion.div>
@@ -53,13 +52,13 @@ export function AideInline({
 }
 
 /**
- * En-tête de section « — LABEL — » avec une aide repliée derrière un astérisque ✦.
+ * En-tête de section, avec une aide repliée derrière un point d'interrogation.
  * Le label reste toujours lisible (on choisit d'instinct) ; l'explication longue
- * n'apparaît qu'au tap sur le ✦, pour qui la veut. Objectif : des écrans qui
+ * n'apparaît qu'au tap sur le « ? », pour qui la veut. Objectif : des écrans qui
  * respirent, sans noyer le joueur sous le texte aux moments de décision.
  */
 export default function SectionAide({
-  label, aide, accent, encre, style,
+  label, aide, encre, style,
 }: {
   label: string
   aide?: React.ReactNode
@@ -72,8 +71,8 @@ export default function SectionAide({
   return (
     <div style={style}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700 }}>
-          — {label} —
+        <span style={{ ...rubrique, color: encre }}>
+          {label}
         </span>
         {aide && (
           <button
@@ -82,12 +81,15 @@ export default function SectionAide({
             aria-expanded={open}
             aria-label={open ? tr('Masquer l’aide', 'Hide help') : tr('En savoir plus', 'Learn more')}
             style={{
-              background: 'none', border: 'none', cursor: 'pointer', padding: 10, margin: -8, lineHeight: 1,
-              fontSize: 13, color: open ? accent : `${accent}88`,
-              transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s, color 0.2s',
+              width: 24, height: 24, padding: 0, flexShrink: 0,
+              borderRadius: '50%', cursor: 'pointer', lineHeight: 1,
+              fontFamily: "'Raleway', sans-serif", fontSize: 14, fontWeight: 700,
+              border: `1px solid ${open ? encre : `${encre}66`}`,
+              background: open ? encre : 'transparent',
+              color: open ? 'var(--reve-bg)' : encre,
             }}
           >
-            ✦
+            ?
           </button>
         )}
       </div>

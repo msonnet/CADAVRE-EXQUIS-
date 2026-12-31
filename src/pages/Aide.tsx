@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageTransition from '../components/PageTransition'
 import { Decor, useReve } from '../reve'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { tr } from '../i18n'
 import { ESSAI_OFFERT, ENCRIER_HEBDO } from '../lib/reserves'
 
@@ -14,34 +15,34 @@ const STRUCTURES = [
 ]
 
 const VISIBILITE = [
-  { label: tr('AVEUGLE', 'BLIND'),        detail: tr('Aucun contexte — tu écris dans le vide total. La forme la plus surréaliste.', 'No context — you write into the void. The most surrealist form.') },
-  { label: tr('DERNIER MOT', 'LAST WORD'),    detail: tr('Un seul mot de la case précédente est visible. Un fil ténu, juste assez pour raccrocher quelque chose.', 'A single word from the previous slot is visible. A thin thread, just enough to latch onto something.') },
-  { label: tr('DERNIÈRE CASE', 'LAST SLOT'),  detail: tr('La case précédente entière est visible. Le poème sera plus cohérent, mais moins surprenant.', 'The whole previous slot is visible. The poem will be more coherent, but less surprising.') },
+  { label: tr('Aveugle', 'Blind'),        detail: tr('Aucun contexte — tu écris dans le vide total. La forme la plus surréaliste.', 'No context — you write into the void. The most surrealist form.') },
+  { label: tr('Dernier mot', 'Last word'),    detail: tr('Un seul mot de la case précédente est visible. Un fil ténu, juste assez pour raccrocher quelque chose.', 'A single word from the previous slot is visible. A thin thread, just enough to latch onto something.') },
+  { label: tr('Dernière case', 'Last slot'),  detail: tr('La case précédente entière est visible. Le poème sera plus cohérent, mais moins surprenant.', 'The whole previous slot is visible. The poem will be more coherent, but less surprising.') },
 ]
 
 const MODES = [
-  { label: tr('STANDARD', 'STANDARD'),   detail: tr("Aucune contrainte de temps. Tu prends le temps qu'il faut.", 'No time constraint. You take as long as you need.') },
-  { label: tr('HYPNOTIQUE', 'HYPNOTIC'), detail: tr('30 secondes par case. À 0, le fragment est soumis automatiquement — ou une voix intérieure complète à ta place.', '30 seconds per slot. At zero, the fragment is submitted automatically — or an inner voice completes it for you.') },
+  { label: tr('Standard', 'Standard'),   detail: tr("Aucune contrainte de temps. Tu prends le temps qu'il faut.", 'No time constraint. You take as long as you need.') },
+  { label: tr('Hypnotique', 'Hypnotic'), detail: tr('30 secondes par case. À 0, le fragment est soumis automatiquement — ou une voix intérieure complète à ta place.', '30 seconds per slot. At zero, the fragment is submitted automatically — or an inner voice completes it for you.') },
 ]
 
 const RACCORD_DESSIN = [
-  { label: tr('AVEUGLE', 'BLIND'), detail: tr("Chaque bande commence dans l'obscurité totale. Le monstre prend forme par hasard.", 'Each band begins in total darkness. The monster takes shape by chance.') },
-  { label: tr('RACCORD', 'JOINED'), detail: tr("Un liseret du fragment précédent reste visible jusqu'au premier trait. Assez pour raccorder les corps, pas assez pour tout voir.", 'A sliver of the previous fragment stays visible until your first stroke. Enough to join the bodies, not enough to see everything.') },
+  { label: tr('Aveugle', 'Blind'), detail: tr("Chaque bande commence dans l'obscurité totale. Le monstre prend forme par hasard.", 'Each band begins in total darkness. The monster takes shape by chance.') },
+  { label: tr('Raccord', 'Joined'), detail: tr("Un liseret du fragment précédent reste visible jusqu'au premier trait. Assez pour raccorder les corps, pas assez pour tout voir.", 'A sliver of the previous fragment stays visible until your first stroke. Enough to join the bodies, not enough to see everything.') },
 ]
 
 const SECTIONS = [
-  { id: 'ecrit',    label: tr('CADAVRE ÉCRIT', 'WRITTEN CADAVRE') },
-  { id: 'dessine',  label: tr('CADAVRE DESSINÉ', 'DRAWN CADAVRE') },
-  { id: 'atelier',  label: tr("L'ATELIER", 'THE WORKSHOP') },
+  { id: 'ecrit',    label: tr('Cadavre écrit', 'Written cadavre') },
+  { id: 'dessine',  label: tr('Cadavre dessiné', 'Drawn cadavre') },
+  { id: 'atelier',  label: tr("L'Atelier", 'The Workshop') },
   // Le rendez-vous quotidien. Il vient après les trois modes parce qu'il ne
   // se joue pas comme eux : on n'y ouvre pas une partie, on ajoute une main
   // à celle de tout le monde.
-  { id: 'jour',     label: tr('LE POÈME DU JOUR', 'THE POEM OF THE DAY') },
+  { id: 'jour',     label: tr('Le poème du jour', 'The poem of the day') },
   // L'encrier ferme la liste, et ce n'est pas un mode de jeu : c'est ce qui
   // explique pourquoi trois gestes sur toute l'application sont comptés et
   // pourquoi tout le reste ne l'est pas. Un joueur qui découvre cela AU
   // MOMENT DU REFUS croit à un piège ; ici, il l'apprend avant.
-  { id: 'encrier',  label: tr("L'ENCRIER", 'THE INKWELL') },
+  { id: 'encrier',  label: tr("L'Encrier", 'The Inkwell') },
 ]
 
 /**
@@ -58,14 +59,14 @@ const SECTIONS = [
  */
 const ENCRIER = [
   {
-    label: tr('CE QUI NE COÛTE RIEN', 'WHAT COSTS NOTHING'),
+    label: tr('Ce qui ne coûte rien', 'What costs nothing'),
     detail: tr(
       "Écrire à plusieurs, dessiner, publier en galerie, relire ses poèmes, composer son recueil, donner sa main au poème du jour : rien de tout cela n'est compté, et rien ne le sera.",
       'Writing together, drawing, publishing to the gallery, rereading your poems, composing your collection, giving your hand to the poem of the day: none of it is counted, and none of it will be.',
     ),
   },
   {
-    label: tr('CE QUI EST COMPTÉ', 'WHAT IS COUNTED'),
+    label: tr('Ce qui est compté', 'What is counted'),
     detail: tr(
       "Trois gestes seulement appellent une machine qui me facture : une illustration grand format, une partie où les voix de l'IA écrivent, la lecture surréaliste d'un dessin. Ce sont les seuls que l'encrier mesure.",
       'Only three acts call a machine that bills me: a large-format illustration, a game where the AI voices write, the surrealist reading of a drawing. Those are the only ones the inkwell measures.',
@@ -76,7 +77,7 @@ const ENCRIER = [
     // toutes lettres ils annonçaient encore « cinq illustrations » le jour
     // où la réserve est passée à deux — la faute même que le lot 9 a
     // corrigée ailleurs, et ici elle se lirait comme une promesse non tenue.
-    label: tr("L'ESSAI, UNE FOIS", 'THE TRIAL, ONCE'),
+    label: tr("L'essai, une fois", 'The trial, once'),
     detail: tr(
       `À ta première partie, ton encrier est plein : ${ESSAI_OFFERT.images} illustrations, ${ESSAI_OFFERT.parties} parties avec les voix, ${ESSAI_OFFERT.lectures} lectures de dessin. De quoi voir exactement ce que tout cela vaut, sans rien donner.`,
       `At your first game, your inkwell is full: ${ESSAI_OFFERT.images} illustrations, ${ESSAI_OFFERT.parties} games with the voices, ${ESSAI_OFFERT.lectures} drawing readings. Enough to see exactly what it is worth, without giving anything.`,
@@ -91,21 +92,21 @@ const ENCRIER = [
       déjà quand le plafond du jour tombe : « L'encrier se remplit à
       minuit ».
     */
-    label: tr('L’ENCRIER SE REMPLIT', 'THE INKWELL REFILLS'),
+    label: tr('L’encrier se remplit', 'The inkwell refills'),
     detail: tr(
       `Puis, ${ENCRIER_HEBDO.parties} partie avec les voix te revient chaque semaine, gratuitement et sans fin. L'encrier n'est jamais vraiment sec.`,
       `Then ${ENCRIER_HEBDO.parties} game with the voices comes back to you every week, free and without end. The inkwell is never truly dry.`,
     ),
   },
   {
-    label: tr('LE FLACON', 'THE FLASK'),
+    label: tr('Le flacon', 'The flask'),
     detail: tr(
       "Des illustrations achetées à l'unité, quand tu en veux. Achat unique, aucune reconduction, et l'encre ne s'évapore pas : ce que tu n'utilises pas t'attend.",
       'Illustrations bought by the handful, when you want them. One-time purchase, no renewal, and the ink does not evaporate: what you do not use waits for you.',
     ),
   },
   {
-    label: tr("L'ABONNEMENT", 'THE SUBSCRIPTION'),
+    label: tr("L'abonnement", 'The subscription'),
     detail: tr(
       "Voix de l'IA et lectures de dessins sans compter, deux illustrations grand format par jour. Pour qui écrit souvent — les autres n'en ont pas besoin.",
       'AI voices and drawing readings without counting, two large-format illustrations a day. For those who write often — the others do not need it.',
@@ -122,7 +123,7 @@ export default function Aide() {
   const encre = c?.encre ?? '#0f0805'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
   const second = c?.second ?? '#1d3a8c'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   /*
     UNE COULEUR PAR RUBRIQUE, et elle veut dire quelque chose.
@@ -161,21 +162,8 @@ export default function Aide() {
       <div style={{ position: 'relative', zIndex: 10 }}>
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate(-1)}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('RETOUR', 'BACK')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Retour', 'Back')} onRetour={() => navigate(-1)} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— RÈGLES —', '— RULES —')}
-        </div>
 
         {/* ── INTRO ── */}
         <motion.div
@@ -185,8 +173,7 @@ export default function Aide() {
           style={{ marginBottom: 24 }}
         >
           <h1
-            className="font-fraunces font-black leading-tight mb-3"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre }}
+            className="titre-page mb-3"style={{ color: encre }}
           >
             {tr('Comment', 'How to')} <span style={{ color: accent }}>{tr('jouer', 'play')}</span>
           </h1>
@@ -266,15 +253,15 @@ export default function Aide() {
                             {tr("Chaque joueur écrit un fragment de phrase ou de vers, sans voir ce que l'autre a écrit. Le poème révélé à la fin est toujours une surprise.", 'Each player writes a fragment of a sentence or a line, without seeing what the other wrote. The poem revealed at the end is always a surprise.')}
                           </p>
 
-                          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-                            {tr('— STRUCTURES —', '— STRUCTURES —')}
+                          <div style={{ ...rubrique, color: encre, marginBottom: 10 }}>
+                            {tr('Structures', 'Structures')}
                           </div>
                           {STRUCTURES.map(s => (
                             <div key={s.romain} style={{ display: 'flex', gap: 14, paddingBottom: 12, borderBottom: `0.5px solid ${encre}10`, marginBottom: 12 }}>
-                              <span style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, minWidth: 22 }}>{s.romain}.</span>
+                              <span style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, minWidth: 22 }}>{s.romain}.</span>
                               <div>
                                 <div style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 700, fontSize: 17, color: encre, marginBottom: 2 }}>{s.label}</div>
-                                <div style={{ ...mono, fontSize: 13, color: encre, opacity: 0.9, marginBottom: s.exemple ? 5 : 0 }}>{s.detail}</div>
+                                <div style={{ ...mono, fontSize: 15, color: encre, opacity: 0.9, marginBottom: s.exemple ? 5 : 0 }}>{s.detail}</div>
                                 {s.exemple && (
                                   <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, color: encre, opacity: 0.75 }}>« {s.exemple} »</div>
                                 )}
@@ -282,22 +269,22 @@ export default function Aide() {
                             </div>
                           ))}
 
-                          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10, marginTop: 16 }}>
-                            {tr('— VISIBILITÉ —', '— VISIBILITY —')}
+                          <div style={{ ...rubrique, color: encre, marginBottom: 10, marginTop: 16 }}>
+                            {tr('Visibilité', 'Visibility')}
                           </div>
                           {VISIBILITE.map(v => (
                             <div key={v.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{v.detail}</div>
                             </div>
                           ))}
 
-                          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10, marginTop: 16 }}>
-                            {tr('— MODES —', '— MODES —')}
+                          <div style={{ ...rubrique, color: encre, marginBottom: 10, marginTop: 16 }}>
+                            {tr('Modes', 'Modes')}
                           </div>
                           {MODES.map(m => (
                             <div key={m.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, marginBottom: 3 }}>{m.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, marginBottom: 3 }}>{m.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{m.detail}</div>
                             </div>
                           ))}
@@ -311,25 +298,25 @@ export default function Aide() {
                           </p>
 
                           {[
-                            { label: tr('LE MÉDIUM', 'THE MEDIUM'), detail: tr('Tu ouvres le poème et tu le refermes. Entre ces deux moments, la main te revient à intervalles irréguliers — tous les deux à trois vers environ. Plus tu convoques de voix, plus tes retours se font fragments (un mot ou deux parmi une voix IA).', 'You open the poem and you close it. Between those two moments, the pen returns to you at irregular intervals — every two or three lines or so. The more voices you summon, the more your turns shrink to fragments (a word or two within an AI voice).') },
-                            { label: tr('LES VOIX', 'THE VOICES'), detail: tr('Les voix IA complètent les vers entre tes tours. Tu choisis combien en convoquer — de 0 à 46. Plus elles sont nombreuses, plus ta présence dans le poème devient rare et fragmentaire.', 'The AI voices complete the lines between your turns. You choose how many to summon — from 0 to 46. The more of them there are, the rarer and more fragmentary your presence in the poem becomes.') },
-                            { label: tr('SEUL (0 VOIX)', 'ALONE (0 VOICES)'), detail: tr('Sans voix convoquées, tu écris tous les vers toi-même, mais sans jamais relire ce que tu as produit. Le cadavre exquis se joue alors contre ta propre mémoire.', 'With no voices summoned, you write every line yourself, but without ever rereading what you have produced. The exquisite corpse is then played against your own memory.') },
+                            { label: tr('Le médium', 'The medium'), detail: tr('Tu ouvres le poème et tu le refermes. Entre ces deux moments, la main te revient à intervalles irréguliers — tous les deux à trois vers environ. Plus tu convoques de voix, plus tes retours se font fragments (un mot ou deux parmi une voix IA).', 'You open the poem and you close it. Between those two moments, the pen returns to you at irregular intervals — every two or three lines or so. The more voices you summon, the more your turns shrink to fragments (a word or two within an AI voice).') },
+                            { label: tr('Les voix', 'The voices'), detail: tr('Les voix IA complètent les vers entre tes tours. Tu choisis combien en convoquer — de 0 à 46. Plus elles sont nombreuses, plus ta présence dans le poème devient rare et fragmentaire.', 'The AI voices complete the lines between your turns. You choose how many to summon — from 0 to 46. The more of them there are, the rarer and more fragmentary your presence in the poem becomes.') },
+                            { label: tr('Seul (0 voix)', 'Alone (0 voices)'), detail: tr('Sans voix convoquées, tu écris tous les vers toi-même, mais sans jamais relire ce que tu as produit. Le cadavre exquis se joue alors contre ta propre mémoire.', 'With no voices summoned, you write every line yourself, but without ever rereading what you have produced. The exquisite corpse is then played against your own memory.') },
                           ].map(item => (
                             <div key={item.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: encre, fontWeight: 700, marginBottom: 3 }}>{item.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: encre, fontWeight: 700, marginBottom: 3 }}>{item.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{item.detail}</div>
                             </div>
                           ))}
 
-                          <div style={{ ...mono, fontSize: 13, color: encre, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10, marginTop: 16 }}>
-                            {tr('— VISIBILITÉ —', '— VISIBILITY —')}
+                          <div style={{ ...mono, fontSize: 15, color: encre, fontWeight: 700, letterSpacing: '0.01em', marginBottom: 10, marginTop: 16 }}>
+                            {tr('Visibilité', 'Visibility')}
                           </div>
                           {[
-                            { label: tr("L'ÉCHO", 'THE ECHO'), detail: tr('Le dernier mot du vers précédent est audible. Un fil ténu pour raccrocher la plume.', 'The last word of the previous line is audible. A thin thread to catch your pen on.') },
-                            { label: tr('OBSCURITÉ', 'DARKNESS'), detail: tr('Tu écris dans le silence total. Aucun contexte — ni le tien, ni celui des voix.', 'You write in total silence. No context — neither yours, nor that of the voices.') },
+                            { label: tr("L'écho", 'The echo'), detail: tr('Le dernier mot du vers précédent est audible. Un fil ténu pour raccrocher la plume.', 'The last word of the previous line is audible. A thin thread to catch your pen on.') },
+                            { label: tr('Obscurité', 'Darkness'), detail: tr('Tu écris dans le silence total. Aucun contexte — ni le tien, ni celui des voix.', 'You write in total silence. No context — neither yours, nor that of the voices.') },
                           ].map(v => (
                             <div key={v.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: encre, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: encre, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{v.detail}</div>
                             </div>
                           ))}
@@ -345,17 +332,17 @@ export default function Aide() {
                             )}
                           </p>
 
-                          <div style={{ ...mono, fontSize: 13, color: encre, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-                            {tr('— LA RÈGLE —', '— THE RULE —')}
+                          <div style={{ ...mono, fontSize: 15, color: encre, fontWeight: 700, letterSpacing: '0.01em', marginBottom: 10 }}>
+                            {tr('La règle', 'The rule')}
                           </div>
                           {[
-                            { label: tr('UNE MAIN, UN VERS', 'ONE HAND, ONE LINE'), detail: tr('Tu n’écris qu’une fois par jour. C’est ce qui fait que la longueur du poème compte les gens venus, et non les bavards.', 'You write only once a day. That is what makes the poem’s length count the people who came, not the talkative ones.') },
-                            { label: tr('L’AMORCE', 'THE SEED'), detail: tr('Le premier à passer reçoit trois mots donnés par le jour — les mêmes pour tout le monde. Il ouvre le poème.', 'The first to pass receives three words given by the day — the same for everyone. They open the poem.') },
-                            { label: tr('L’ÉCHO', 'THE ECHO'), detail: tr('Ensuite, chaque main ne voit que le dernier mot de celle qui précède. Assez pour s’accrocher, jamais assez pour diriger.', 'After that, each hand sees only the last word of the one before. Enough to hold on to, never enough to steer.') },
-                            { label: tr('LE SCELLEMENT', 'THE SEALING'), detail: tr('À minuit le poème se ferme. S’il a reçu moins de cinq vers, des voix le complètent — elles aussi n’ont vu qu’un mot.', 'At midnight the poem closes. If it received fewer than five lines, voices complete it — they too saw only one word.') },
+                            { label: tr('Une main, un vers', 'One hand, one line'), detail: tr('Tu n’écris qu’une fois par jour. C’est ce qui fait que la longueur du poème compte les gens venus, et non les bavards.', 'You write only once a day. That is what makes the poem’s length count the people who came, not the talkative ones.') },
+                            { label: tr('L’amorce', 'The seed'), detail: tr('Le premier à passer reçoit trois mots donnés par le jour — les mêmes pour tout le monde. Il ouvre le poème.', 'The first to pass receives three words given by the day — the same for everyone. They open the poem.') },
+                            { label: tr('L’écho', 'The echo'), detail: tr('Ensuite, chaque main ne voit que le dernier mot de celle qui précède. Assez pour s’accrocher, jamais assez pour diriger.', 'After that, each hand sees only the last word of the one before. Enough to hold on to, never enough to steer.') },
+                            { label: tr('Le scellement', 'The sealing'), detail: tr('À minuit le poème se ferme. S’il a reçu moins de cinq vers, des voix le complètent — elles aussi n’ont vu qu’un mot.', 'At midnight the poem closes. If it received fewer than five lines, voices complete it — they too saw only one word.') },
                           ].map(v => (
                             <div key={v.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: encre, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: encre, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{v.detail}</div>
                             </div>
                           ))}
@@ -364,7 +351,7 @@ export default function Aide() {
                             onClick={() => navigate('/poeme-du-jour')}
                             style={{
                               width: '100%', marginTop: 18,
-                              ...mono, fontSize: 14, letterSpacing: '0.12em', textTransform: 'uppercase',
+                              ...mono, fontSize: 14, letterSpacing: '0.01em',
                               background: 'transparent', color: encre,
                               border: `0.5px solid ${encre}40`, borderRadius: 3,
                               padding: '0.85em 1em', cursor: 'pointer',
@@ -386,12 +373,12 @@ export default function Aide() {
 
                           {ENCRIER.map(v => (
                             <div key={v.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{v.detail}</div>
                             </div>
                           ))}
 
-                          <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.55, lineHeight: 1.7, marginTop: 16 }}>
+                          <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.55, lineHeight: 1.7, marginTop: 16 }}>
                             {tr(
                               'Aucune publicité, aucun pisteur, aucune donnée vendue. Le prix, lui, est celui qu’affiche ton magasin au moment de l’achat.',
                               'No advertising, no trackers, no data sold. The price is the one your store shows at the moment of purchase.',
@@ -406,12 +393,12 @@ export default function Aide() {
                             {tr('La variante graphique. Chaque joueur dessine une portion du corps sur une bande horizontale, sans voir les fragments voisins. Le monstre révélé à la fin est interprété par une intelligence artificielle en vers surréalistes.', 'The graphic variant. Each player draws a portion of the body on a horizontal band, without seeing the neighbouring fragments. The monster revealed at the end is interpreted by an artificial intelligence in surrealist verse.')}
                           </p>
 
-                          <div style={{ ...mono, fontSize: 13, color: second, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 10 }}>
-                            {tr('— RACCORD —', '— JOIN —')}
+                          <div style={{ ...mono, fontSize: 15, color: second, fontWeight: 700, letterSpacing: '0.01em', marginBottom: 10 }}>
+                            {tr('Raccord', 'Join')}
                           </div>
                           {RACCORD_DESSIN.map(v => (
                             <div key={v.label} style={{ paddingBottom: 10, borderBottom: `0.5px solid ${encre}10`, marginBottom: 10 }}>
-                              <div style={{ ...mono, fontSize: 13, color: second, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
+                              <div style={{ ...mono, fontSize: 15, color: second, fontWeight: 700, marginBottom: 3 }}>{v.label}</div>
                               <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, color: encre, opacity: 0.85 }}>{v.detail}</div>
                             </div>
                           ))}
@@ -420,7 +407,7 @@ export default function Aide() {
                             <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, lineHeight: 1.5, color: encre, opacity: 0.82, marginBottom: 4 }}>
                               {tr('« Le cadavre exquis boira le vin nouveau »', '“The exquisite corpse will drink the new wine”')}
                             </div>
-                            <div style={{ ...mono, fontSize: 13, color: second, opacity: 0.7, letterSpacing: '0.14em' }}>
+                            <div style={{ ...mono, fontSize: 15, color: second, opacity: 0.7, letterSpacing: '0.01em' }}>
                               BRETON, ÉLUARD, MORISE, MAN RAY · 1925
                             </div>
                           </div>
@@ -445,21 +432,13 @@ export default function Aide() {
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               onClick={() => navigate('/config')}
-              style={{
-                flex: 1, background: accent, color: btnText,
-                ...mono, fontSize: 15, textTransform: 'uppercase',
-                padding: '1em 0.5em', border: 'none', cursor: 'pointer',
-              }}
+              className="btn-primaire" style={{ flex: 1, minWidth: 0, fontSize: 16, paddingInline: 8 }}
             >
               {tr('Cadavre Écrit', 'Written Cadavre')} →
             </button>
             <button
               onClick={() => navigate('/config-dessin')}
-              style={{
-                flex: 1, background: second, color: btnText,
-                ...mono, fontSize: 15, textTransform: 'uppercase',
-                padding: '1em 0.5em', border: 'none', cursor: 'pointer',
-              }}
+              className="btn-primaire" style={{ flex: 1, minWidth: 0, fontSize: 16, paddingInline: 8, background: second }}
             >
               {tr('Cadavre Dessiné', 'Drawn Cadavre')} →
             </button>

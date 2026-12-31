@@ -6,7 +6,8 @@ import SectionAide from '../components/SectionAide'
 import { Decor, useReve } from '../reve'
 import { useSound } from '../hooks/useSound'
 import type { ConfigDessin } from '../types'
-import { mono } from '../lib/typo'
+import { EnTete, BarreAction } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { groupeRadio, optionRadio } from '../lib/a11y'
 import { tr, langueActuelle } from '../i18n'
 import { silhouette } from '../lib/corps'
@@ -64,7 +65,7 @@ export default function ConfigurationDessin() {
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
   const btnText = seance?.ambiance.buttonText ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
 
   const totalBandes = config.nbBandes
   const cycleNote = joueurs < totalBandes
@@ -91,27 +92,14 @@ export default function ConfigurationDessin() {
   }
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="config-dessin" />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('ACCUEIL', 'HOME')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')} />
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 22, marginBottom: 8 }}>
-          {tr('— CADAVRE DESSINÉ —', '— DRAWN CADAVRE —')}
-        </div>
 
         {/* ── TITLE ── */}
         <motion.div
@@ -121,8 +109,7 @@ export default function ConfigurationDessin() {
           style={{ marginBottom: 20 }}
         >
           <h1
-            className="font-fraunces font-black leading-tight"
-            style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre, marginBottom: 6 }}
+            className="titre-page"style={{ color: encre, marginBottom: 6 }}
           >
             {tr('Préparer le', 'Prepare the')} <span style={{ color: accent }}>{tr('rituel', 'ritual')}</span>
           </h1>
@@ -133,26 +120,17 @@ export default function ConfigurationDessin() {
         {/* ── BANDES ── */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} style={{ marginBottom: 18 }}>
           <SectionAide
-            label={tr('FRAGMENTS', 'FRAGMENTS')} accent={accent} encre={encre}
+            label={tr('Fragments', 'Fragments')} accent={accent} encre={encre}
             aide={<>{tr("Le dessin est découpé en bandes horizontales — tête, corps, jambes… Chacun dessine la sienne sans voir les autres, et l'assemblage final est la surprise.", 'The drawing is split into horizontal bands — head, body, legs… Each player draws their own without seeing the others, and the final assembly is the surprise.')}</>}
           />
-          <div className="flex gap-2">
+          <div className="choix">
             {[2, 3, 4, 5].map(n => {
               const active = config.nbBandes === n
               return (
                 <button
                   key={n}
                   onClick={() => setConfig(c => ({ ...c, nbBandes: n }))}
-                  style={{
-                    flex: 1, padding: '10px 4px', minHeight: 44,
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: active ? `${accent}08` : 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}60`,
-                    transition: 'all 0.15s',
-                  }}
+                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
                 >
                   {n}
                 </button>
@@ -161,43 +139,37 @@ export default function ConfigurationDessin() {
           </div>
           {/* Ce que chaque bande dessinera — le joueur le retrouve sur son
               écran de passage. */}
-          <p style={{ ...mono, fontSize: 12, letterSpacing: '0.1em', color: encre, opacity: 0.7, marginTop: 8 }}>
-            {silhouette(config.nbBandes, langueActuelle()).toUpperCase()}
+          <p style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.7, marginTop: 8 }}>
+            {silhouette(config.nbBandes, langueActuelle())}
           </p>
         </motion.div>
 
         {/* ── AUTOUR DE LA TABLE ── */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.28 }} style={{ marginBottom: 18 }}>
-          <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginBottom: 12 }}>
-            {tr('— AUTOUR DE LA TABLE —', '— AROUND THE TABLE —')}
+          <div style={{ ...rubrique, color: encre, marginBottom: 12 }}>
+            {tr('Autour de la table', 'Around the table')}
           </div>
-          {/* Six sièges de 44 et cinq écarts de 8 : 304 points, plus que
-              les 288 d'un écran de 320. Les écarts se resserrent au besoin. */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', maxWidth: 304, gap: 4, marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 'clamp(4px, 1.6vw, 8px)', marginBottom: 12 }}>
             {slots.map((slot, i) => (
               <button
                 key={i}
                 onClick={() => cyclerSlot(i)}
                 aria-label={slot === 'vide' ? tr('Ajouter un dessinateur', 'Add an artist') : tr('Retirer ce dessinateur', 'Remove this artist')}
                 style={{
-                  width: 44, height: 44, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  border: `0.5px solid ${slot === 'vide' ? `${encre}20` : encre}`,
-                  background: slot === 'vide' ? 'transparent' : `${encre}10`,
-                  cursor: 'pointer',
-                  transition: 'all 0.18s',
-                  fontSize: 20,
-                  borderRadius: 3,
+                  height: 62, minWidth: 0, padding: 0, borderRadius: 4, cursor: 'pointer',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7,
+                  border: slot === 'vide' ? `1px dashed ${encre}55` : 'none',
+                  background: slot === 'vide' ? 'transparent' : encre,
+                  color: slot === 'vide' ? encre : 'var(--reve-bg)',
+                  transition: 'background 0.18s, color 0.18s',
                 }}
               >
-                {slot === 'vide' ? (
-                  <span style={{ color: `${encre}20`, fontSize: 14 }}>·</span>
-                ) : (
-                  <span style={{
-                    display: 'block', width: 10, height: 10,
-                    background: encre, borderRadius: 1,
-                  }} />
-                )}
+                {slot === 'vide'
+                  ? <span aria-hidden style={{ ...mono, fontSize: 18 }}>+</span>
+                  : <>
+                      <span aria-hidden style={{ width: 11, height: 11, background: 'currentColor', borderRadius: 1 }} />
+                      <span aria-hidden style={{ ...mono, fontSize: 13, fontWeight: 700 }}>{tr('Main', 'Hand')}</span>
+                    </>}
               </button>
             ))}
           </div>
@@ -205,7 +177,7 @@ export default function ConfigurationDessin() {
             {cycleNote}
           </div>
           {joueurs > 1 && (
-            <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.5, marginTop: 7, lineHeight: 1.55 }}>
+            <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.5, marginTop: 7, lineHeight: 1.55 }}>
               {tr("Passe l'appareil de main en main — chaque dessinateur replie l'écran avant de passer.", 'Pass the device from hand to hand — each artist hides the screen before passing it on.')}
             </div>
           )}
@@ -223,13 +195,13 @@ export default function ConfigurationDessin() {
         {/* ── VISIBILITÉ ── */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} style={{ marginBottom: 20 }}>
           <SectionAide
-            label={tr('VISIBILITÉ', 'VISIBILITY')} accent={accent} encre={encre}
+            label={tr('Visibilité', 'Visibility')} accent={accent} encre={encre}
             aide={<>{tr("Aveugle : chaque bande commence dans l'obscurité totale. Raccord : un mince raccord révèle la lisière du fragment précédent, pour prolonger les traits.", 'Blind: each band begins in total darkness. Joined: a thin strip reveals the edge of the previous fragment, so you can extend its strokes.')}</>}
           />
-          <div className="flex gap-2 mb-2" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
+          <div className="choix mb-2" {...groupeRadio(tr('Visibilité', 'Visibility'))}>
             {([
-              { id: 'aveugle', label: tr('AVEUGLE', 'BLIND') },
-              { id: 'raccord', label: tr('RACCORD', 'JOINED') },
+              { id: 'aveugle', label: tr('Aveugle', 'Blind') },
+              { id: 'raccord', label: tr('Raccord', 'Joined') },
             ] as const).map(v => {
               const active = config.visibilite === v.id
               return (
@@ -237,16 +209,7 @@ export default function ConfigurationDessin() {
                   key={v.id}
                   {...optionRadio(active)}
                   onClick={() => setConfig(c => ({ ...c, visibilite: v.id }))}
-                  style={{
-                    flex: 1, padding: '8px 4px',
-                    border: `0.5px solid ${active ? accent : `${encre}20`}`,
-                    borderBottom: `2px solid ${active ? accent : 'transparent'}`,
-                    borderRadius: 3,
-                    background: active ? `${accent}08` : 'transparent', cursor: 'pointer',
-                    ...mono, fontSize: 13,
-                    color: active ? accent : `${encre}60`,
-                    transition: 'all 0.15s',
-                  }}
+                  className={active ? 'choix-option choix-retenue' : 'choix-option'}
                 >
                   {v.label}
                 </button>
@@ -256,26 +219,11 @@ export default function ConfigurationDessin() {
         </motion.div>
 
         {/* ── CTA ── */}
-        <motion.div
-          className="mb-3"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55, duration: 0.4 }}
-          whileTap={{ scale: 0.98 }}
-        >
-          <button
-            onClick={demarrer}
-            className="w-full flex flex-col items-center justify-center"
-            style={{
-              background: accent, color: btnText,
-              ...mono, fontSize: 17, textTransform: 'uppercase',
-              padding: '1.15em 1em', border: 'none', cursor: 'pointer', gap: 2,
-              borderRadius: 3,
-            }}
-          >
-            <span>{tr('Commencer le dessin', 'Start drawing')} →</span>
+        <BarreAction>
+          <button onClick={demarrer} className="btn-primaire w-full">
+            {tr('Commencer le dessin', 'Start drawing')}
           </button>
-        </motion.div>
+        </BarreAction>
 
       </div>
     </PageTransition>

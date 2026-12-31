@@ -18,7 +18,7 @@ test('le carnet, de bout en bout', async ({ page }) => {
   await page.goto('/recolte')
   await page.waitForLoadState('networkidle')
   await entrer(page)
-  await expect(page.getByText(/LE CARNET|THE NOTEBOOK/)).toBeVisible()
+  await expect(page.getByText(/LE CARNET|THE NOTEBOOK/i)).toBeVisible()
   await expect(page.getByText(/aucun vers gardé|no line kept/)).toBeVisible()
 
   // ── On y met trois vers par l'API du dépôt ──
@@ -73,7 +73,7 @@ test('le carnet, de bout en bout', async ({ page }) => {
   expect((await lignes().allInnerTexts())[0]).toContain('tablier')
 
   // ── Les sources ──
-  await page.getByRole('button', { name: /SOURCES/ }).click()
+  await page.getByRole('button', { name: /SOURCES/i }).click()
   await expect(page.getByText("L'insomniaque")).toBeVisible()
 
   // ── On en retire un ──
@@ -129,15 +129,15 @@ test('le carnet compose un feuillet du recueil', async ({ page }) => {
   await page.waitForLoadState('networkidle')
   await entrer(page)
 
-  await page.getByRole('button', { name: /^(COMPOSER|COMPOSE)$/ }).click()
+  await page.getByRole('button', { name: /^(COMPOSER|COMPOSE)$/i }).click()
   // On touche dans l'ordre du poème, qui n'est pas celui du carnet.
   await page.getByRole('button', { name: /le tablier sèche mal/ }).click()
   await page.getByRole('button', { name: /abbé presse ma main/ }).click()
   await expect(page.getByRole('button', { name: /le tablier sèche mal/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(/2 vers choisis|2 lines chosen/)).toBeVisible()
 
-  await page.getByRole('button', { name: /RELIRE|READ OVER/ }).click()
-  await expect(page.getByText(/LE FEUILLET|THE PAGE/)).toBeVisible()
+  await page.getByRole('button', { name: /RELIRE|READ OVER/i }).click()
+  await expect(page.getByText(/^(Le feuillet|The page)$/i).first()).toBeVisible()
   // La provenance qui deviendra la couture se lit avant de relier.
   await expect(page.getByText(/Le vernis — voix 2/)).toBeVisible()
   // Puis on se ravise : le second vers ouvrira le poème, d'un seul appui.
@@ -145,9 +145,9 @@ test('le carnet compose un feuillet du recueil', async ({ page }) => {
   await expect(enTete.first()).toBeDisabled()
   await enTete.nth(1).click()
 
-  await page.getByRole('button', { name: /RELIER EN FEUILLET|BIND INTO A PAGE/ }).click()
+  await page.getByRole('button', { name: /RELIER EN FEUILLET|BIND INTO A PAGE/i }).click()
   await page.waitForURL(/\/bibliotheque\/carnet-/)
-  await expect(page.getByText(/RECUEILLI PAR TOI|GATHERED BY YOU/)).toBeVisible()
+  await expect(page.getByText(/RECUEILLI PAR TOI|GATHERED BY YOU/i)).toBeVisible()
 
   // Le poème est dans l'ordre du toucher, corrigé à la relecture.
   const poeme = await page.evaluate(async () => {
@@ -173,8 +173,8 @@ test('le carnet compose un feuillet du recueil', async ({ page }) => {
   expect(poeme.recolte).toBe(3)
 
   // Les coutures disent d'où vient chaque vers.
-  await page.getByRole('button', { name: /^(COUTURES|SEAMS)$/ }).click()
-  await expect(page.getByText(/14 SEPTEMBRE 2026 · LE VERNIS|14 SEPTEMBER 2026 · LE VERNIS/)).toBeVisible()
+  await page.getByRole('button', { name: /^(COUTURES|SEAMS)$/i }).click()
+  await expect(page.getByText(/14 SEPTEMBRE 2026 · LE VERNIS|14 SEPTEMBER 2026 · LE VERNIS/i)).toBeVisible()
   // Ses vers sont au carnet par construction : un « ◆ GARDÉ » sous chacun
   // invitait à les en retirer, et le second appui perdait leur provenance.
   await expect(page.getByRole('button', { name: /ce vers (dans le|du) carnet|this line (in|from) the notebook/ })).toHaveCount(0)

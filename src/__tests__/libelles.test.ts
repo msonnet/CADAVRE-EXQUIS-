@@ -27,8 +27,8 @@ function enLangue<T>(l: 'fr' | 'en', f: () => T): T {
 
 describe('libelleMorceaux', () => {
   it('compte des fragments là où une case est un morceau de phrase', () => {
-    expect(libelleMorceaux('phrase-simple', 5)).toBe('5 FRAGMENTS')
-    expect(libelleMorceaux('phrase-etoffee', 3)).toBe('3 FRAGMENTS')
+    expect(libelleMorceaux('phrase-simple', 5)).toBe('5 fragments')
+    expect(libelleMorceaux('phrase-etoffee', 3)).toBe('3 fragments')
   })
 
   it('compte des vers partout où une case EST un vers', () => {
@@ -36,13 +36,13 @@ describe('libelleMorceaux', () => {
     // des retours à la ligne : ce sont des vers, pas des fragments. Le
     // libellé avait oublié `vers-libre` et le recueil annonçait
     // « 2 FRAGMENTS » pour un poème de deux vers — vu à l'écran.
-    expect(libelleMorceaux('vers-libre', 4)).toBe('4 VERS')
-    expect(libelleMorceaux('atelier', 37)).toBe('37 VERS')
+    expect(libelleMorceaux('vers-libre', 4)).toBe('4 vers')
+    expect(libelleMorceaux('atelier', 37)).toBe('37 vers')
   })
 
   it('accorde le singulier', () => {
-    expect(libelleMorceaux('phrase-simple', 1)).toBe('1 FRAGMENT')
-    expect(libelleMorceaux('atelier', 1)).toBe('1 VERS')
+    expect(libelleMorceaux('phrase-simple', 1)).toBe('1 fragment')
+    expect(libelleMorceaux('atelier', 1)).toBe('1 vers')
   })
 
   it('ne dit jamais « voix » — c’est tout l’objet du lot', () => {
@@ -56,8 +56,8 @@ describe('libelleMorceaux', () => {
 
 describe('libelleMains', () => {
   it('compte des mains — de vraies personnes, dans un salon', () => {
-    expect(libelleMains(4)).toBe('4 MAINS')
-    expect(libelleMains(1)).toBe('1 MAIN')
+    expect(libelleMains(4)).toBe('4 mains')
+    expect(libelleMains(1)).toBe('1 main')
   })
 
   it('ne dit jamais « voix » non plus', () => {

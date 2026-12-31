@@ -77,7 +77,7 @@ describe('les poèmes d’avant gardent leurs voix', () => {
   })
   it('la réserve se contracte au féminin', () => {
     langue('fr')
-    expect(libelleReserve('cartographe')).toBe('RÉSERVE DE LA CARTOGRAPHE')
-    expect(libelleReserve('epistolier')).toBe("RÉSERVE DE L'ÉPISTOLIÈRE")
+    expect(libelleReserve('cartographe')).toBe('Réserve de la cartographe')
+    expect(libelleReserve('epistolier')).toBe("Réserve de l'épistolière")
   })
 })

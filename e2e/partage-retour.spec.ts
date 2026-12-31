@@ -66,13 +66,13 @@ test('sans feuille de partage, le poème est copié et le bouton le dit', async 
   // condition de l'audit, rien à simuler.
   expect(await page.evaluate(() => typeof (navigator as unknown as { share?: unknown }).share)).toBe('undefined')
 
-  const bouton = page.getByRole('button', { name: /PARTAGER|SHARE|EN COURS|COPIÉ|COPIED|PARTAGÉ|SHARED|IMPOSSIBLE|FAILED/ })
+  const bouton = page.getByRole('button', { name: /PARTAGER|SHARE|EN COURS|COPIÉ|COPIED|PARTAGÉ|SHARED|IMPOSSIBLE|FAILED/i })
   await bouton.click()
 
   // Le retour arrive bien avant la fin de l'encodage — mesuré à 240 ms,
   // contre 6,2 s pour la vidéo. La borne est large, c'est l'ordre de
   // grandeur qu'on garde : un retour, pas une attente muette.
-  await expect(bouton).toHaveText(/COPIÉ|COPIED/, { timeout: 2_500 })
+  await expect(bouton).toHaveText(/COPIÉ|COPIED/i, { timeout: 2_500 })
 
   // Et il dit vrai : le poème est réellement dans le presse-papiers.
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(POEME)
@@ -85,9 +85,9 @@ test("le partage va jusqu'au bout et l'annonce", async ({ page }) => {
   const telechargements: string[] = []
   page.on('download', d => telechargements.push(d.suggestedFilename()))
 
-  const bouton = page.getByRole('button', { name: /PARTAGER|SHARE|EN COURS|COPIÉ|COPIED|PARTAGÉ|SHARED|IMPOSSIBLE|FAILED/ })
+  const bouton = page.getByRole('button', { name: /PARTAGER|SHARE|EN COURS|COPIÉ|COPIED|PARTAGÉ|SHARED|IMPOSSIBLE|FAILED/i })
   await bouton.click()
-  await expect(bouton).toHaveText(/PARTAGÉ|SHARED/, { timeout: 30_000 })
+  await expect(bouton).toHaveText(/PARTAGÉ|SHARED/i, { timeout: 30_000 })
   expect(telechargements, 'le fichier emporté').not.toHaveLength(0)
 })
 
@@ -140,7 +140,7 @@ test('une feuille de partage refermée ne se dit pas partagée', async ({ page }
   await franchir(page)
   await page.waitForTimeout(800)
 
-  const bouton = page.getByRole('button', { name: /PARTAGER CE DESSIN|SHARE THIS DRAWING|COMPOSITION|EN COURS|PARTAGÉ|SHARED|COPIÉ/ })
+  const bouton = page.getByRole('button', { name: /PARTAGER CE DESSIN|SHARE THIS DRAWING|COMPOSITION|EN COURS|PARTAGÉ|SHARED|COPIÉ/i })
   await expect(bouton).toBeVisible({ timeout: 10_000 })
   await bouton.click()
 
@@ -157,5 +157,5 @@ test('une feuille de partage refermée ne se dit pas partagée', async ({ page }
   }
 
   // Rien n'a été envoyé : à aucun moment le bouton ne doit s'en vanter.
-  expect(vus.join(' | '), 'ce que le bouton a dit').not.toMatch(/PARTAGÉ|SHARED/)
+  expect(vus.join(' | '), 'ce que le bouton a dit').not.toMatch(/PARTAGÉ|SHARED/i)
 })

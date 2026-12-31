@@ -80,6 +80,9 @@ test('chaque choix exclusif est un groupe, et dit lequel est actif', async ({ pa
     await page.waitForLoadState('networkidle')
     await franchir(page)
     await page.waitForTimeout(1200)
+    // Les règles de la partie se replient sous une ligne : on l'ouvre.
+    const replie = page.locator('button[aria-expanded="false"]', { hasText: /^Règles|rules/i })
+    if (await replie.count()) { await replie.first().click(); await page.waitForTimeout(500) }
 
     const bilan = await page.evaluate(() => {
       const groupes = [...document.querySelectorAll('[role="radiogroup"]')]
@@ -107,7 +110,7 @@ test('les zones qui changent seules s’annoncent', async ({ page }) => {
   // Le compteur de vers est la seule chose qui dise qu'un tour est passé.
   const live = await page.evaluate(() =>
     [...document.querySelectorAll('[aria-live]')].map(e => (e as HTMLElement).innerText.replace(/\n/g, ' ').trim()))
-  expect(live.join(' | '), 'le compteur de vers est annoncé').toMatch(/VERS|LINE/)
+  expect(live.join(' | '), 'le compteur de vers est annoncé').toMatch(/VERS|LINE/i)
 })
 
 test('chaque bascule dit quel panneau elle ouvre', async ({ page }) => {
@@ -145,7 +148,7 @@ test('chaque bascule dit quel panneau elle ouvre', async ({ page }) => {
 
   // Les coutures se posent dans la carte du poème, sous chaque vers : c'est
   // donc la carte que la bascule désigne.
-  const coutures = page.getByRole('button', { name: /^COUTURES$|^SEAMS$/ })
+  const coutures = page.getByRole('button', { name: /^COUTURES$|^SEAMS$/i })
   await expect(coutures).toHaveAttribute('aria-controls', 'feuillet-fin')
   await expect(coutures).toHaveAttribute('aria-expanded', 'false')
   const posees = page.locator('#feuillet-fin [data-couture]')
@@ -156,7 +159,7 @@ test('chaque bascule dit quel panneau elle ouvre', async ({ page }) => {
   await expect(posees.first()).toBeVisible()
 
   // Et les deux panneaux restent exclusifs — ce que l'audit croyait cassé.
-  const image = page.getByRole('button', { name: /^IMAGE$/ })
+  const image = page.getByRole('button', { name: /^IMAGE$/i })
   await image.click()
   await expect(page.locator('#panneau-image')).toBeVisible()
   await expect(posees).toHaveCount(0)
@@ -170,7 +173,7 @@ test('chaque écran porte son titre', async ({ page }) => {
   // maintenant des `h1`, au style inchangé.
   await preparer(page)
   const TITRES: [string, RegExp][] = [
-    ['/config', /Choisir la structure/],
+    ['/config', /Préparer la/],
     ['/reglages', /Préférences de séance/],
     ['/config-dessin', /Préparer le rituel/],
     ['/atelier', /Écrire avec les voix/],

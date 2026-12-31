@@ -31,7 +31,7 @@ async function ouvrir(page: Page, url: string) {
 test('la tolérance zéro y est écrite — Apple 1.2', async ({ page }) => {
   await ouvrir(page, '/conditions')
   const vu = await page.evaluate(() => document.body.innerText)
-  expect(vu).toMatch(/AUCUNE TOLÉRANCE|NO TOLERANCE/)
+  expect(vu).toMatch(/AUCUNE TOLÉRANCE|NO TOLERANCE/i)
   expect(vu, 'les auteurs abusifs sont exclus').toMatch(/exclusion immédiate|permanent exclusion/)
   expect(vu, 'les mineurs sont nommés').toMatch(/mineurs|minors/)
 })
@@ -72,7 +72,7 @@ test('on y arrive depuis les Réglages, à côté de la confidentialité', async
 
 test('et depuis le mur, où Apple les attend', async ({ page }) => {
   await ouvrir(page, '/reglages')
-  await page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/ }).click()
+  await page.getByRole('button', { name: /REMPLIR L’ENCRIER|FILL THE INKWELL/i }).click()
   await page.waitForTimeout(700)
   // Trois liens : les conditions, la licence d'Apple (3.1.2), la
   // confidentialité. La licence ne remplace pas les conditions.

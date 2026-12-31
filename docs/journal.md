@@ -2208,3 +2208,27 @@ commencé, et c'est voulu : l'auteur a demandé de livrer ce qui était fait.
   Debugger, WhatsApp, iMessage). Le jour du domaine définitif, changer
   `PROD_API` et les images Open Graph d'`index.html`.
 
+## Le contrôle du 31 décembre
+
+Le jeu relu écran par écran, comme un joueur. Ce qui gênait, et ce qui a
+changé (branche de développement ; `main` attend l'accord de l'auteur) :
+
+- **On n'arrivait pas à lire.** Onze pixels, en capitales espacées, presque
+  partout. Les libellés sont en minuscules et plus grands (`lib/typo.ts`),
+  l'en-tête est le même sur toutes les pages (`Interface.tsx`, `EnTete`).
+- **Le tour de jeu** (`Jeu.tsx`) : la marche de la partie en haut (actes et
+  plis), la consigne lisible, un seul bouton en bas. Les écrans « passe le
+  téléphone » et « la voix écrit » montrent la feuille pliée ; deux textes
+  s'y chevauchaient.
+- **La coupure de réseau** s'annonce dans la page (`BandeauReseau.tsx`), et
+  seulement après une seconde et demie : la pastille orange clignotait au
+  moindre raté.
+- **L'ouverture** dure 2,6 s au lieu de 4,2.
+- **Le premier chargement** passe de 7 190 à 3 520 Kio mis en réserve : les
+  icônes géantes et les têtes de gravures y étaient embarquées.
+- **Le registre des voix** : les places en blanc tiennent en une planche.
+
+Le piège de cette passe : `role: tr('SUJET', …)` dans `JeuAtelier.tsx` n'est
+pas un libellé, c'est la CLÉ dont `lib/formes.ts` tire la famille du vers.
+Passées en minuscules, l'Atelier ne reconnaissait plus aucune forme (vers
+inachevés à zéro). Les tests l'ont vu ; les capitales y restent.

@@ -63,7 +63,7 @@ async function semerEtOuvrir(page: Page, delaiLecture: number, texte = LECTURE, 
   await page.evaluate(() => { history.pushState({}, '', '/fin-dessin'); dispatchEvent(new PopStateEvent('popstate')) })
 }
 
-const invite = (page: Page) => page.getByText(/TIRER POUR DÉPLIER|PULL TO UNFOLD/)
+const invite = (page: Page) => page.getByText(/TIRER POUR DÉPLIER|PULL TO UNFOLD/i)
 const volet = (page: Page, i: number) => page.locator(`[data-volet-papier="${i}"]`)
 
 /** Le dessin arrive plié : un appui à côté du paquet le pose entier. */
@@ -78,9 +78,9 @@ test('une lecture qui arrive après l’attente s’affiche sur la révélation'
   await poserLeDessin(page)
   // L'attente est bien montrée d'abord : c'est elle qui retenait la lecture.
   // (La page de fin, dessous, a la sienne : la révélation vient d'abord.)
-  await expect(page.getByText(/LA LECTURE SE FAIT|THE READING IS UNDER WAY/).first()).toBeVisible({ timeout: 8000 })
+  await expect(page.getByText(/LA LECTURE SE FAIT|THE READING IS UNDER WAY/i).first()).toBeVisible({ timeout: 8000 })
   await expect(page.getByText(LECTURE, { exact: false }).first()).toBeVisible({ timeout: 9000 })
-  await expect(page.getByText(/LA LECTURE SE FAIT|THE READING IS UNDER WAY/)).toHaveCount(0)
+  await expect(page.getByText(/LA LECTURE SE FAIT|THE READING IS UNDER WAY/i)).toHaveCount(0)
 })
 
 test('une lecture déjà là se montre dès que le dessin est découvert', async ({ page }) => {
@@ -116,13 +116,13 @@ test('le dessin arrive plié ; un toucher le déplie main après main, puis la l
   // Fermé : les bandes ont leur place, transparentes, sous le paquet. La
   // lecture attend que le dessin soit ouvert.
   await expect(volet(page, 1)).toHaveCSS('opacity', '0')
-  await expect(page.getByText(/— LECTURE —|— READING —/)).toHaveCount(0)
+  await expect(page.getByText(/^(Lecture|Reading)$/)).toHaveCount(0)
   // Chaque main est nommée dans le coin de sa bande, déjà écrite.
-  await expect(volet(page, 0)).toContainText(/TÊTE — NADJA|HEAD — NADJA/)
-  await expect(volet(page, 1)).toContainText(/LÉA/)
+  await expect(volet(page, 0)).toContainText(/TÊTE — NADJA|HEAD — NADJA/i)
+  await expect(volet(page, 1)).toContainText(/LÉA/i)
   // Trois mains, puis le bas de la feuille : trois plis.
   await expect(page.locator('[data-volet-papier]')).toHaveCount(4)
-  await expect(volet(page, 3)).toContainText(/CADAVRE DESSINÉ · 3 MAINS|DRAWN CADAVRE · 3 HANDS/)
+  await expect(volet(page, 3)).toContainText(/CADAVRE DESSINÉ · 3 MAINS|DRAWN CADAVRE · 3 HANDS/i)
 
   // Un toucher sur le paquet : tout se déplie, pli après pli.
   const b = (await volet(page, 0).boundingBox())!
@@ -130,11 +130,11 @@ test('le dessin arrive plié ; un toucher le déplie main après main, puis la l
   await expect(volet(page, 1)).toHaveCSS('opacity', '1', { timeout: 4000 })
   await expect(volet(page, 3)).toHaveCSS('opacity', '1', { timeout: 8000 })
   // On regarde les jambes, puis la vue recule ; la lecture arrive dessous.
-  await expect(page.getByText(/— LECTURE —|— READING —/)).toBeVisible({ timeout: 6000 })
-  await expect(page.getByText(/TOUCHER POUR CONTINUER|TAP TO CONTINUE/)).toBeVisible({ timeout: 5000 })
+  await expect(page.getByText(/^(Lecture|Reading)$/)).toBeVisible({ timeout: 6000 })
+  await expect(page.getByText(/TOUCHER POUR CONTINUER|TAP TO CONTINUE/i)).toBeVisible({ timeout: 5000 })
   // Le dessin entier tient au-dessus de la lecture.
-  const dessin = (await page.getByRole('img', { name: /Cadavre exquis dessiné — TÊTE/ }).boundingBox())!
-  const lecture = (await page.getByText(/— LECTURE —|— READING —/).boundingBox())!
+  const dessin = (await page.getByRole('img', { name: /Cadavre exquis dessiné — TÊTE/i }).boundingBox())!
+  const lecture = (await page.getByText(/^(Lecture|Reading)$/).boundingBox())!
   expect(dessin.y + dessin.height).toBeLessThanOrEqual(lecture.y)
   // Un appui, et l'on quitte la révélation.
   await page.mouse.click(195, 420)
@@ -160,13 +160,13 @@ test('tiré à peine, le pli se referme ; un appui à côté pose le dessin enti
   // L'appui qui abrège ne quitte pas la révélation dans la foulée.
   await page.waitForTimeout(600)
   await expect(page.locator('[data-volet-papier]')).toHaveCount(4)
-  await expect(page.getByText(/— LECTURE —|— READING —/)).toBeVisible({ timeout: 4000 })
+  await expect(page.getByText(/^(Lecture|Reading)$/)).toBeVisible({ timeout: 4000 })
 })
 
 test('mouvement réduit : rien à déplier, le dessin et sa lecture sont là', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await semerEtOuvrir(page, 50)
-  await expect(page.getByText(/— LECTURE —|— READING —/)).toBeVisible({ timeout: 8000 })
+  await expect(page.getByText(/^(Lecture|Reading)$/)).toBeVisible({ timeout: 8000 })
   await expect(invite(page)).toHaveCount(0)
   await expect(volet(page, 2)).toHaveCSS('opacity', '1')
 })

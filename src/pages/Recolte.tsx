@@ -8,6 +8,7 @@ import {
   chargerRecolte, deplacerDansLaRecolte, mettreEnTeteDeLaRecolte, relierEnFeuillet, retirerDeLaRecolte,
   viderLaRecolte, type VersRecolte,
 } from '../db'
+import { EnTete } from '../components/Interface'
 import { mono } from '../lib/typo'
 import { PLANCHER_FEUILLET, basculerChoix, deplacerChoix, mettreEnTete, provenanceDuVers, titreTraduit } from '../lib/reliure'
 import { attributionSignee, nomAffiche } from '../lib/attribution'
@@ -71,7 +72,7 @@ export default function Recolte() {
   const c = seance?.colorSchema
   const accent = c?.hex ?? '#b22c20'
   const encre = c?.encre ?? '#0f0805'
-  const colorLabel = c?.name.toUpperCase() ?? ''
+  const colorLabel = c?.name ?? ''
   const fond = seance?.ambiance.bg ?? '#f0e4cc'
   const texteBouton = seance?.ambiance.buttonText ?? '#0f0805'
 
@@ -162,29 +163,21 @@ export default function Recolte() {
   }
 
   const boutonPlat = {
-    ...mono, fontSize: 12, letterSpacing: '0.1em', color: encre, opacity: 0.75,
+    ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.75,
     background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0', minHeight: 44,
   } as const
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="biblio" />
 
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
-        <div className="flex justify-between items-baseline">
-          <button onClick={() => navigate('/bibliotheque')} style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}>
-            ← {tr('MES POÈMES', 'MY POEMS')}
-          </button>
-          <span style={{ ...mono, fontSize: 13, letterSpacing: '0.1em', color: accent, fontWeight: 700 }}>{colorLabel}</span>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        <EnTete retour={tr('Mes poèmes', 'My poems')} onRetour={() => navigate('/bibliotheque')} />
 
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 4 }}>
-          {tr('— LE CARNET —', '— THE NOTEBOOK —')}
-        </div>
+        <h1 className="titre-page" style={{ color: encre, marginBottom: 6 }}>{tr('Le carnet', 'The notebook')}</h1>
         <div className="flex justify-between items-center" style={{ gap: 12, marginBottom: 18 }}>
-          <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.5 }} aria-live="polite">
+          <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.5 }} aria-live="polite">
             {regime === 'choix'
               ? (choix.length === 0
                 ? tr('touche les vers dans l’ordre du poème', 'touch the lines in the poem’s order')
@@ -205,18 +198,18 @@ export default function Recolte() {
             <button
               onClick={composer}
               style={{
-                ...mono, fontSize: 11, letterSpacing: '0.16em', color: accent,
+                ...mono, fontSize: 13, letterSpacing: '0.01em', color: accent,
                 background: 'none', border: `1px solid ${accent}80`, borderRadius: 3,
                 padding: '6px 10px', cursor: 'pointer', flexShrink: 0, minHeight: 32,
               }}
             >
-              {tr('COMPOSER', 'COMPOSE')}
+              {tr('Composer', 'Compose')}
             </button>
           )}
         </div>
 
         {chargement && (
-          <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.4 }}>{tr('…', '…')}</p>
+          <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.4 }}>{tr('…', '…')}</p>
         )}
 
         {!chargement && vers.length === 0 && (
@@ -264,7 +257,7 @@ export default function Recolte() {
                       border: 'none', padding: '4px 0', cursor: 'pointer', minHeight: 44,
                     }}
                   >
-                    <span aria-hidden style={{ ...mono, fontSize: 12, color: accent, fontWeight: 700, minWidth: 18, flexShrink: 0 }}>
+                    <span aria-hidden style={{ ...mono, fontSize: 14, color: accent, fontWeight: 700, minWidth: 18, flexShrink: 0 }}>
                       {rang >= 0 ? rang + 1 : '·'}
                     </span>
                     <span style={{
@@ -281,7 +274,7 @@ export default function Recolte() {
                 )}
 
                 {provenances && (
-                  <p style={{ ...mono, fontSize: 11, color: accent, opacity: 0.6, marginTop: 4 }}>
+                  <p style={{ ...mono, fontSize: 13, color: accent, opacity: 0.6, marginTop: 4 }}>
                     {[
                       v.signature ? signatureLue(v.signature) : null,
                       v.datePoeme ? formatDate(v.datePoeme) : null,
@@ -314,19 +307,19 @@ export default function Recolte() {
                     onClick={() => enTete(v.id)}
                     disabled={i === 0}
                     aria-label={tr('Mettre ce vers en tête du carnet', 'Move this line to the top of the notebook')}
-                    style={{ ...mono, fontSize: 11, letterSpacing: '0.15em', color: encre, opacity: i === 0 ? 0.15 : 0.45, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40 }}
-                  >{tr('EN TÊTE', 'TO THE TOP')}</button>
+                    style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: i === 0 ? 0.15 : 0.45, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40 }}
+                  >{tr('En tête', 'To the top')}</button>
                   <button
                     onClick={() => retirer(v.id)}
                     aria-label={tr('Retirer ce vers du carnet', 'Remove this line from the notebook')}
-                    style={{ ...mono, fontSize: 11, letterSpacing: '0.15em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
-                  >{tr('RETIRER', 'REMOVE')}</button>
+                    style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
+                  >{tr('Retirer', 'Remove')}</button>
                   {v.poemeId && (
                     <button
                       onClick={() => navigate(`/bibliotheque/${v.poemeId}`)}
                       aria-label={tr('Revenir au poème', 'Back to the poem')}
-                      style={{ ...mono, fontSize: 11, letterSpacing: '0.15em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
-                    >{tr('LE POÈME', 'THE POEM')}</button>
+                      style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
+                    >{tr('Le poème', 'The poem')}</button>
                   )}
                 </div>
                 )}
@@ -343,8 +336,8 @@ export default function Recolte() {
         {/* ── LE FEUILLET — la relecture avant la reliure ── */}
         {regime === 'relecture' && (
           <div className="flex-1">
-            <div style={{ ...mono, fontSize: 11, color: accent, letterSpacing: '0.22em', marginBottom: 12 }}>
-              {tr('— LE FEUILLET —', '— THE PAGE —')}
+            <div style={{ ...mono, fontSize: 13, color: accent, letterSpacing: '0.01em', marginBottom: 12 }}>
+              {tr('Le feuillet', 'The page')}
             </div>
             {choix.map((id, i) => {
               const v = vers.find(x => x.id === id)
@@ -355,7 +348,7 @@ export default function Recolte() {
                     {v.texte}
                   </p>
                   {/* Ce qui deviendra la couture du vers : on la lit avant de relier. */}
-                  <p style={{ ...mono, fontSize: 11, color: accent, opacity: 0.6, marginTop: 2 }}>
+                  <p style={{ ...mono, fontSize: 13, color: accent, opacity: 0.6, marginTop: 2 }}>
                     {/* La signature relue comme le feuillet la relira — dans la
                         langue courante, et non telle qu'elle fut écrite. */}
                     {[provenanceDuVers(v), v.signature && signatureLue(v.signature)].filter(Boolean).join(' — ')}
@@ -380,8 +373,8 @@ export default function Recolte() {
                       onClick={() => { jouer('clic'); setChoix(ch => mettreEnTete(ch, id)) }}
                       disabled={i === 0}
                       aria-label={tr('Mettre ce vers en tête du feuillet', 'Move this line to the top of the page')}
-                      style={{ ...mono, fontSize: 11, letterSpacing: '0.15em', color: encre, opacity: i === 0 ? 0.15 : 0.45, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40 }}
-                    >{tr('EN TÊTE', 'TO THE TOP')}</button>
+                      style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: i === 0 ? 0.15 : 0.45, background: 'none', border: 'none', cursor: i === 0 ? 'default' : 'pointer', minHeight: 40 }}
+                    >{tr('En tête', 'To the top')}</button>
                     <button
                       onClick={() => {
                         jouer('clic')
@@ -392,14 +385,14 @@ export default function Recolte() {
                         if (reste.length < PLANCHER_FEUILLET) setRegime('choix')
                       }}
                       aria-label={tr('Ôter ce vers du feuillet — il reste au carnet', 'Leave this line out of the page — it stays in the notebook')}
-                      style={{ ...mono, fontSize: 11, letterSpacing: '0.15em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
-                    >{tr('ÔTER', 'LEAVE OUT')}</button>
+                      style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.35, background: 'none', border: 'none', cursor: 'pointer', minHeight: 40 }}
+                    >{tr('Ôter', 'Leave out')}</button>
                   </div>
                 </div>
               )
             })}
 
-            <p style={{ ...mono, fontSize: 11, color: encre, opacity: 0.45, marginTop: 6, marginBottom: 14 }}>
+            <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, marginTop: 6, marginBottom: 14 }}>
               {tr(
                 'Les vers restent au carnet. Le feuillet entre au recueil, leurs provenances pour coutures.',
                 'The lines stay in the notebook. The page enters the collection, their sources as its seams.',
@@ -408,17 +401,12 @@ export default function Recolte() {
             <button
               onClick={relier}
               disabled={reliure}
-              className="w-full"
-              style={{
-                ...mono, fontSize: 14, letterSpacing: '0.14em', background: accent, color: texteBouton,
-                border: 'none', borderRadius: 3, padding: '14px 12px', minHeight: 48,
-                cursor: reliure ? 'default' : 'pointer', opacity: reliure ? 0.7 : 1,
-              }}
+              className="btn-primaire w-full"
             >
-              {tr('RELIER EN FEUILLET', 'BIND INTO A PAGE')}
+              {tr('Relier en feuillet', 'Bind into a page')}
             </button>
             {echecReliure && (
-              <p role="alert" style={{ ...mono, fontSize: 11, color: accent, marginTop: 8, textAlign: 'center' }}>
+              <p role="alert" style={{ ...mono, fontSize: 13, color: accent, marginTop: 8, textAlign: 'center' }}>
                 {tr('Le feuillet n’a pas pu être relié.', 'The page could not be bound.')}
               </p>
             )}
@@ -426,13 +414,13 @@ export default function Recolte() {
               onClick={() => { jouer('clic'); setRegime('choix') }}
               style={{ ...boutonPlat, display: 'block', margin: '6px auto 0' }}
             >
-              ← {tr('CHOISIR ENCORE', 'CHOOSE AGAIN')}
+              ← {tr('Choisir encore', 'Choose again')}
             </button>
             <button
               onClick={abandonner}
               style={{ ...boutonPlat, display: 'block', margin: '0 auto', opacity: 0.45, fontSize: 11 }}
             >
-              {tr('ABANDONNER', 'DISCARD')}
+              {tr('Abandonner', 'Discard')}
             </button>
           </div>
         )}
@@ -443,24 +431,24 @@ export default function Recolte() {
             <hr style={{ border: 'none', borderTop: `0.5px solid ${encre}`, opacity: 0.15, marginTop: 8 }} />
             <div className="grid grid-cols-3">
               <button onClick={copier} style={boutonPlat}>
-                {copie ? tr('COPIÉ', 'COPIED') : tr('COPIER', 'COPY')}
+                {copie ? tr('Copié', 'Copied') : tr('Copier', 'Copy')}
               </button>
               <button onClick={telecharger} style={{ ...boutonPlat, borderLeft: `0.5px solid ${encre}1f`, borderRight: `0.5px solid ${encre}1f` }}>
-                {tr('FICHIER', 'FILE')}
+                {tr('Fichier', 'File')}
               </button>
               <button
                 onClick={() => setProvenances(p => !p)}
                 aria-pressed={provenances}
                 style={{ ...boutonPlat, color: provenances ? accent : encre, opacity: provenances ? 0.9 : 0.75 }}
               >
-                {tr('SOURCES', 'SOURCES')}
+                {tr('Sources', 'Sources')}
               </button>
             </div>
             <button
               onClick={vider}
-              style={{ ...mono, fontSize: 11, letterSpacing: '0.2em', color: encre, opacity: 0.28, background: 'none', border: 'none', cursor: 'pointer', padding: '14px 0', minHeight: 44 }}
+              style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre, opacity: 0.28, background: 'none', border: 'none', cursor: 'pointer', padding: '14px 0', minHeight: 44 }}
             >
-              — {tr('VIDER LE CARNET', 'EMPTY THE NOTEBOOK')} —
+              {tr('Vider le carnet', 'Empty the notebook')}
             </button>
           </>
         )}
@@ -482,19 +470,19 @@ export default function Recolte() {
         >
           <div className="grid grid-cols-2" style={{ gap: 12 }}>
             <button onClick={abandonner} style={{ ...boutonPlat, opacity: 0.6 }}>
-              {tr('ANNULER', 'CANCEL')}
+              {tr('Annuler', 'Cancel')}
             </button>
             <button
               onClick={() => { jouer('clic'); setRegime('relecture'); window.scrollTo({ top: 0 }) }}
               disabled={choix.length < PLANCHER_FEUILLET}
               style={{
-                ...mono, fontSize: 12, letterSpacing: '0.12em', color: accent,
+                ...mono, fontSize: 14, letterSpacing: '0.01em', color: accent,
                 background: 'none', border: `1px solid ${accent}${choix.length < PLANCHER_FEUILLET ? '33' : '99'}`,
                 borderRadius: 3, minHeight: 44, cursor: choix.length < PLANCHER_FEUILLET ? 'default' : 'pointer',
                 opacity: choix.length < PLANCHER_FEUILLET ? 0.45 : 1,
               }}
             >
-              {tr('RELIRE', 'READ OVER')} →
+              {tr('Relire', 'Read over')} →
             </button>
           </div>
         </div>

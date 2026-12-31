@@ -83,7 +83,7 @@ test('les mains portent leur prénom, et la table se retrouve', async ({ page })
   await tourDe(page, 'Nadja', 'une lampe sourde')
 
   await expect(page).toHaveURL(/\/fin$/, { timeout: 10000 })
-  await page.getByRole('button', { name: /^COUTURES$/ }).click()
+  await page.getByRole('button', { name: /^COUTURES$/i }).click()
   const coutures = page.locator('#feuillet-fin')
   // À plusieurs, on devine avant de savoir : les coutures sont voilées, et
   // se dévoilent une à une, dans l'ordre des cases.
@@ -97,7 +97,7 @@ test('les mains portent leur prénom, et la table se retrouve', async ({ page })
   await page.keyboard.press('Enter')
   await expect(coutures).toContainText('Léa')
   await coutures.getByRole('button', { name: /Tout dévoiler/i }).click()
-  await expect(coutures.getByRole('button', { name: /QUI/ })).toHaveCount(0)
+  await expect(coutures.getByRole('button', { name: /QUI/i })).toHaveCount(0)
   await expect(coutures).not.toContainText(/joueur \d/)
 
   // Les liens du bas ne se volent pas leurs appuis.
@@ -135,7 +135,7 @@ test('seul, la couture dit « toi » et non « joueur 1 »', async ({ page }) =>
     await page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]').dispatchEvent('click')
   }
   await expect(page).toHaveURL(/\/fin$/, { timeout: 10000 })
-  await page.getByRole('button', { name: /^COUTURES$/ }).click()
+  await page.getByRole('button', { name: /^COUTURES$/i }).click()
   const coutures = page.locator('#feuillet-fin')
   await expect(coutures).toContainText('toi')
   await expect(coutures).not.toContainText(/joueur 1/)
@@ -158,7 +158,7 @@ test('hors ligne, la voix puise dans SA réserve, et le dit', async ({ page, con
   await context.setOffline(true)
   await champ(page).fill('le vernis craquelé')
   await page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]').click()
-  await expect(page.getByText(/RÉSERVE (DU|DE LA|DE L’|DE L')/)).toBeVisible({ timeout: 8000 })
+  await expect(page.getByText(/^Réserve (du|de la|de l’|de l')/)).toBeVisible({ timeout: 8000 })
   await context.setOffline(false)
 })
 
@@ -192,10 +192,7 @@ test('la case dit ce qu’elle demande, et le tour de la voix s’entend', async
   })
   await champ(page).fill('le cadavre')
   await page.locator('button[aria-label="Sceller cette voix et passer à la suivante"]').click()
-  // La voix est tirée au sort, et l'écran l'accorde à son genre
-  // (`pronomsDeVoix`) : « LA » pour la notice, « LE » pour le fossoyeur.
-  // N'attendre que le féminin faisait échouer la mesure un tirage sur deux.
-  await expect(page.getByText(/— NE PAS L[AE] DÉRANGER —/)).toBeVisible({ timeout: 4000 })
+  await expect(page.getByText(/^écrit…$/)).toBeVisible({ timeout: 4000 })
   // Le rideau de l'écran précédent a fini de tomber : le focus tient sur
   // le nom de la voix, qui écrit.
   await page.waitForTimeout(800)
@@ -209,7 +206,7 @@ test('la case dit ce qu’elle demande, et le tour de la voix s’entend', async
   // écriture comme celle de son dépôt — l'une des deux doit être dite.
   const annonce = page.locator('p.sr-only[aria-live="polite"]')
   await expect(annonce).toContainText(/ écrit\.| a déposé son fragment/, { timeout: 8000 })
-  await expect(page.getByRole('button', { name: /TOUCHER POUR CONTINUER/ })).toBeVisible({ timeout: 8000 })
+  await expect(page.getByRole('button', { name: /TOUCHER POUR CONTINUER/i })).toBeVisible({ timeout: 8000 })
 })
 
 test('au dessiné aussi, l’écran de passage appelle la main par son prénom', async ({ page }) => {
@@ -233,14 +230,14 @@ test('au dessiné aussi, l’écran de passage appelle la main par son prénom',
     // Le geste d'un joueur pressé : il pose le crayon pendant que le rideau
     // s'efface encore. Ce second appui relevait le rideau une seconde fois.
     await page.mouse.click(195, 420)
-    await page.getByRole('button', { name: /VALIDER →|RÉVÉLER →/ }).click({ timeout: 6000 }).catch(() => {})
+    await page.getByRole('button', { name: /VALIDER →|RÉVÉLER →/i }).click({ timeout: 6000 }).catch(() => {})
     await page.waitForTimeout(400)
   }
   await expect(page).toHaveURL(/\/fin-dessin$/, { timeout: 10000 })
   const mains = page.getByRole('list', { name: 'Les mains, bande par bande' })
   await expect(mains).toBeVisible({ timeout: 10000 })
   await expect(mains.getByRole('listitem')).toHaveCount(3)
-  await expect(mains.getByRole('listitem').nth(0)).toContainText(/TÊTE.*Nadja/)
+  await expect(mains.getByRole('listitem').nth(0)).toContainText(/TÊTE.*Nadja/i)
   await expect(mains.getByRole('listitem').nth(1)).toContainText('Léa')
   await expect(mains.getByRole('listitem').nth(2)).toContainText('Nadja')
 })

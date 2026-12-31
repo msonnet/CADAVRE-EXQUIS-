@@ -167,7 +167,7 @@ export default function MurAbonnement({
 
   const bouton = (fond: string, couleur: string) => ({
     width: '100%', background: fond, color: couleur,
-    ...mono, fontSize: 15, letterSpacing: '0.1em', textTransform: 'uppercase' as const,
+    ...mono, fontSize: 15, letterSpacing: '0.01em',
     padding: '1em', border: fond === 'transparent' ? `0.5px solid ${encre}40` : 'none',
     borderRadius: 3, cursor: 'pointer', minHeight: 44,
   })
@@ -195,8 +195,8 @@ export default function MurAbonnement({
               maxHeight: '92dvh', overflowY: 'auto',
             }}
           >
-            <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em' }}>
-              {tr('— L’ENCRIER —', '— THE INKWELL —')}
+            <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>
+              {tr('L’Encrier', 'The Inkwell')}
             </div>
 
             <div
@@ -211,7 +211,7 @@ export default function MurAbonnement({
             </p>
 
             {motif !== 'plafond_jour' && (
-              <ul style={{ ...mono, fontSize: 13, color: encre, opacity: 0.8, lineHeight: 1.9, listStyle: 'none', padding: 0, margin: 0 }}>
+              <ul style={{ ...mono, fontSize: 15, color: encre, opacity: 0.8, lineHeight: 1.9, listStyle: 'none', padding: 0, margin: 0 }}>
                 <li>{tr('· Voix de l’IA illimitées', '· Unlimited AI voices')}</li>
                 <li>{tr('· Lectures de dessins illimitées', '· Unlimited drawing readings')}</li>
                 <li>{tr('· 2 illustrations grand format par jour', '· 2 large-format illustrations a day')}</li>
@@ -234,12 +234,12 @@ export default function MurAbonnement({
                         : `${o.prix} · ${tr('par mois', 'per month')}`}
                   </button>
                 )) : (
-                  <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.6 }}>
+                  <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6 }}>
                     {tr('Chargement des offres…', 'Loading offers…')}
                   </p>
                 )
               ) : (
-                <p style={{ ...mono, fontSize: 12, color: encre, opacity: 0.6, lineHeight: 1.6 }}>
+                <p style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6, lineHeight: 1.6 }}>
                   {/*
                     Le repli du web nommait le seul abonnement. Depuis que le
                     flacon existe, taire l'un des deux revient à annoncer
@@ -272,10 +272,10 @@ export default function MurAbonnement({
             {flaconPossible && achatsDisponibles() && flacons.length > 0 && (
               <>
                 <div style={{
-                  ...mono, fontSize: 11, letterSpacing: '0.2em', color: encre,
+                  ...mono, fontSize: 13, letterSpacing: '0.01em', color: encre,
                   opacity: 0.5, textAlign: 'center', marginTop: 4,
                 }}>
-                  {tr('— OU REMPLIR L’ENCRIER —', '— OR FILL THE INKWELL —')}
+                  {tr('Ou remplir l’encrier', 'Or fill the inkwell')}
                 </div>
                 {flacons.map(f => (
                   <button
@@ -289,7 +289,7 @@ export default function MurAbonnement({
                       : `${f.images} ${tr('illustrations', 'illustrations')} · ${f.prix}`}
                   </button>
                 ))}
-                <p style={{ ...mono, fontSize: 10, color: encre, opacity: 0.45, lineHeight: 1.6, textAlign: 'center' }}>
+                <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, lineHeight: 1.6, textAlign: 'center' }}>
                   {tr(
                     'Achat unique, sans reconduction. L’encre ne s’évapore pas.',
                     'One-time purchase, no renewal. The ink does not evaporate.',
@@ -299,7 +299,7 @@ export default function MurAbonnement({
             )}
 
             {message && (
-              <p style={{ ...mono, fontSize: 12, color: accent, lineHeight: 1.5 }}>{message}</p>
+              <p style={{ ...mono, fontSize: 14, color: accent, lineHeight: 1.5 }}>{message}</p>
             )}
 
             {motif !== 'plafond_jour' && achatsDisponibles() && (
@@ -313,7 +313,7 @@ export default function MurAbonnement({
             <button
               onClick={onFermer}
               style={{
-                ...mono, fontSize: 13, color: encre, opacity: 0.6,
+                ...mono, fontSize: 15, color: encre, opacity: 0.6,
                 background: 'none', border: 'none', cursor: 'pointer',
                 padding: '10px 0', minHeight: 44,
               }}
@@ -321,7 +321,7 @@ export default function MurAbonnement({
               {tr('Plus tard', 'Later')}
             </button>
 
-            <p style={{ ...mono, fontSize: 11, color: encre, opacity: 0.45, lineHeight: 1.6, textAlign: 'center' }}>
+            <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.45, lineHeight: 1.6, textAlign: 'center' }}>
               {tr(
                 'Le jeu reste entier sans abonnement : écrire à plusieurs, dessiner, publier en galerie ne demandent rien.',
                 'The game stays whole without a subscription: writing together, drawing and publishing to the gallery ask for nothing.',
@@ -329,7 +329,7 @@ export default function MurAbonnement({
             </p>
 
             {motif !== 'plafond_jour' && (
-              <p style={{ ...mono, fontSize: 10, color: encre, opacity: 0.4, lineHeight: 1.7, textAlign: 'center' }}>
+              <p style={{ ...mono, fontSize: 13, color: encre, opacity: 0.4, lineHeight: 1.7, textAlign: 'center' }}>
                 {tr(
                   'Abonnement reconductible. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte. ',
                   'Auto-renewing subscription. It renews unless cancelled at least 24 h before the end of the current period, from your account settings. ',

@@ -7,7 +7,8 @@ import { supabase } from '../lib/supabase'
 import { useSound } from '../hooks/useSound'
 import { useAuth } from '../hooks/useAuth'
 import { useReactionsGalerie } from '../hooks/useReactionsGalerie'
-import { mono } from '../lib/typo'
+import { EnTete } from '../components/Interface'
+import { mono, rubrique } from '../lib/typo'
 import { api } from '../lib/apiBase'
 import { tr, langueActuelle } from '../i18n'
 import { chargerPoemes, chargerDessins } from '../db'
@@ -47,7 +48,7 @@ function lireMasques(): Set<string> {
 /** « 28 SEPT. » — le jour UTC d'une chaîne scellée, comme l'almanach l'écrit. */
 function dateNumero(jour: string): string {
   const d = new Date(`${jour}T12:00:00Z`)
-  return d.toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' }).toUpperCase()
+  return d.toLocaleDateString(tr('fr-FR', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
 export default function Galerie() {
@@ -307,13 +308,13 @@ export default function Galerie() {
             if (confirm(tr('Supprimer cette publication ?', 'Delete this publication?'))) supprimerItem(item.id)
           }}
           style={{
-            ...mono, fontSize: 13, color: accent, opacity: 0.85,
+            ...mono, fontSize: 15, color: accent, opacity: 0.85,
             background: 'none', border: `0.5px solid ${accent}40`,
             borderRadius: 3,
             cursor: 'pointer', padding: '9px 12px', minHeight: 40,
           }}
         >
-          {deletingId === item.id ? '…' : tr('✕ SUPPRIMER', '✕ DELETE')}
+          {deletingId === item.id ? '…' : tr('✕ Supprimer', '✕ Delete')}
         </button>
       )
     }
@@ -326,7 +327,7 @@ export default function Galerie() {
             setReportDetails('')
           }}
           style={{
-            ...mono, fontSize: 13, color: encre, opacity: 0.65,
+            ...mono, fontSize: 15, color: encre, opacity: 0.65,
             background: 'none', border: `0.5px solid ${encre}30`,
             borderRadius: 3,
             cursor: 'pointer', padding: '9px 12px', minHeight: 40,
@@ -342,7 +343,7 @@ export default function Galerie() {
           }}
           aria-label={tr(`Masquer les publications de ${item.author_pseudo}`, `Hide publications from ${item.author_pseudo}`)}
           style={{
-            ...mono, fontSize: 13, color: encre, opacity: 0.65,
+            ...mono, fontSize: 15, color: encre, opacity: 0.65,
             background: 'none', border: `0.5px solid ${encre}30`,
             borderRadius: 3,
             cursor: 'pointer', padding: '9px 12px', minHeight: 40,
@@ -379,7 +380,7 @@ export default function Galerie() {
   }
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom overflow-hidden">
+    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <Decor variant="biblio" />
 
       {/* ── MODAL SIGNALEMENT ── */}
@@ -413,8 +414,8 @@ export default function Galerie() {
                 display: 'flex', flexDirection: 'column', gap: 16,
               }}
             >
-              <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em' }}>
-                {tr('— SIGNALER CE CONTENU —', '— REPORT THIS CONTENT —')}
+              <div style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, letterSpacing: '0.01em' }}>
+                {tr('Signaler ce contenu', 'Report this content')}
               </div>
 
               {reportDone ? (
@@ -476,7 +477,7 @@ export default function Galerie() {
                         cursor: 'pointer',
                       }}
                     >
-                      {tr('ANNULER', 'CANCEL')}
+                      {tr('Annuler', 'Cancel')}
                     </button>
                     <button
                       onClick={envoyerSignalement}
@@ -491,7 +492,7 @@ export default function Galerie() {
                         cursor: reportReason && !reportSending ? 'pointer' : 'default',
                       }}
                     >
-                      {reportSending ? '…' : tr('SIGNALER', 'REPORT')}
+                      {reportSending ? '…' : tr('Signaler', 'Report')}
                     </button>
                   </div>
                 </>
@@ -530,12 +531,12 @@ export default function Galerie() {
               onClick={e => { e.stopPropagation(); setLightboxSrc(null) }}
               style={{
                 position: 'absolute', top: 'max(18px, var(--sa-top))', right: 'max(18px, var(--sa-right))',
-                fontFamily: "'Raleway', sans-serif", letterSpacing: '0.16em',
+                fontFamily: "'Raleway', sans-serif", letterSpacing: '0.01em',
                 fontSize: 17, color: '#e8d4b8', opacity: 0.85,
                 background: 'none', border: 'none', cursor: 'pointer', padding: '8px',
               }}
             >
-              ✕ {tr('FERMER', 'CLOSE')}
+              ✕ {tr('Fermer', 'Close')}
             </button>
           </motion.div>
         )}
@@ -544,26 +545,15 @@ export default function Galerie() {
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
 
         {/* ── HEADER ── */}
-        <div className="flex justify-between items-baseline">
-          <button
-            onClick={() => navigate('/')}
-            style={{ ...mono, fontSize: 13, color: encre, opacity: 0.85, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            ← {tr('ACCUEIL', 'HOME')}
-          </button>
+        <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
           <button
             onClick={() => { jouer('clic'); navigate('/poeme-du-jour') }}
-            style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+            style={{ ...mono, fontSize: 15, color: accent, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
           >
-            {tr('POÈME DU JOUR', 'POEM OF THE DAY')} →
+            {tr('Poème du jour', 'Poem of the day')} →
           </button>
-        </div>
-        <hr style={{ border: 'none', borderTop: `1.2px solid ${accent}`, marginTop: 6, opacity: 0.45 }} />
+        </EnTete>
 
-        {/* ── LABEL ── */}
-        <div style={{ ...mono, fontSize: 13, color: accent, fontWeight: 700, letterSpacing: '0.22em', marginTop: 20, marginBottom: 8 }}>
-          {tr('— GALERIE —', '— GALLERY —')}
-        </div>
 
         {/* ── TITRE ── */}
         <motion.div
@@ -572,8 +562,7 @@ export default function Galerie() {
           transition={{ duration: 0.5 }}
         >
           <div
-            className="font-fraunces font-black leading-tight mb-1"
-            style={{ fontFamily: "'Bodoni Moda', serif", fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', color: encre }}
+            className="titre-page mb-1"style={{ color: encre }}
           >
             {tr('Créations', 'Shared')} <span style={{ color: accent }}>{tr('partagées', 'creations')}</span>
           </div>
@@ -604,10 +593,10 @@ export default function Galerie() {
                   padding: '10px 18px 10px 0',
                   marginRight: 18,
                   cursor: 'pointer',
-                  letterSpacing: '0.22em',
+                  letterSpacing: '0.01em',
                 }}
               >
-                {t === 'poeme' ? tr('POÈMES', 'POEMS') : tr('DESSINS', 'DRAWINGS')}
+                {t === 'poeme' ? tr('Poèmes', 'Poems') : tr('Dessins', 'Drawings')}
               </button>
             )
           })}
@@ -625,18 +614,7 @@ export default function Galerie() {
             placeholder={tr('Un vers, un titre, un nom…', 'A line, a title, a name…')}
             aria-label={tr('Rechercher un vers, un titre ou un auteur', 'Search a line, a title or an author')}
             enterKeyHint="search"
-            style={{
-              width: '100%',
-              ...mono, fontSize: 16,
-              color: encre,
-              background: `${encre}06`,
-              border: `0.5px solid ${encre}25`,
-              borderBottom: recherche ? `1px solid ${accent}` : `0.5px solid ${encre}25`,
-              borderRadius: 3,
-              outline: 'none',
-              padding: '10px 12px',
-              transition: 'border-color 0.2s',
-            }}
+            className="champ-net"
           />
         </div>
 
@@ -676,7 +654,7 @@ export default function Galerie() {
               {tr("Aucune création partagée pour l'instant.", "No shared creations yet.")}
             </p>
             <p style={{
-              ...mono, fontSize: 13, color: encre, opacity: 0.55, textAlign: 'center', lineHeight: 1.6,
+              ...mono, fontSize: 15, color: encre, opacity: 0.55, textAlign: 'center', lineHeight: 1.6,
             }}>
               {onglet === 'poeme'
                 ? tr('Compose un poème, puis publie-le ici depuis le recueil.', 'Compose a poem, then publish it here from your collection.')
@@ -684,11 +662,7 @@ export default function Galerie() {
             </p>
             <button
               onClick={() => { jouer('clic'); navigate(onglet === 'poeme' ? '/config' : '/config-dessin') }}
-              style={{
-                background: accent, color: btnText,
-                ...mono, fontSize: 15, letterSpacing: '0.1em', textTransform: 'uppercase',
-                padding: '0.85em 1.6em', border: 'none', cursor: 'pointer', borderRadius: 3,
-              }}
+              className="btn-primaire"
             >
               {onglet === 'poeme' ? tr('Cadavre Écrit →', 'Written Cadavre →') : tr('Cadavre Dessiné →', 'Drawn Cadavre →')}
             </button>
@@ -701,8 +675,8 @@ export default function Galerie() {
           if (!visibles.length) return null
           return (
             <section aria-labelledby="titre-semaine" style={{ marginBottom: 22 }}>
-              <h2 id="titre-semaine" style={{ ...mono, fontSize: 11, color: accent, fontWeight: 700, letterSpacing: '0.22em', margin: '0 0 2px' }}>
-                {tr('— LA SEMAINE DES LECTEURS —', "— THE READERS' WEEK —")}
+              <h2 id="titre-semaine" style={{ ...rubrique, color: encre, margin: '0 0 2px' }}>
+                {tr('La semaine des lecteurs', "The readers' week")}
               </h2>
               {visibles.map(item => entree(item, `s:${item.id}`, `semaine-${item.id}`))}
             </section>
@@ -712,8 +686,8 @@ export default function Galerie() {
         {/* ── LES NUMÉROS DU POÈME DU JOUR ── */}
         {!chargement && !erreur && onglet === 'poeme' && !recherche.trim() && numeros.length > 0 && (
           <nav aria-label={tr('Numéros du poème du jour', 'Past issues of the poem of the day')} style={{ marginBottom: 22 }}>
-            <h2 style={{ ...mono, fontSize: 11, color: accent, fontWeight: 700, letterSpacing: '0.22em', margin: '0 0 2px' }}>
-              {tr('— LES POÈMES DU JOUR —', '— POEMS OF THE DAY —')}
+            <h2 style={{ ...rubrique, color: encre, margin: '0 0 2px' }}>
+              {tr('Les poèmes du jour', 'Poems of the day')}
             </h2>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {numeros.map(n => (
@@ -729,7 +703,7 @@ export default function Galerie() {
                     <span style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic', fontSize: 18, opacity: 0.9, minWidth: 0, overflowWrap: 'anywhere' }}>
                       {n.amorce}
                     </span>
-                    <span style={{ ...mono, fontSize: 11, letterSpacing: '0.14em', opacity: 0.6, marginLeft: 'auto', flexShrink: 0 }}>
+                    <span style={{ ...mono, fontSize: 13, letterSpacing: '0.01em', opacity: 0.6, marginLeft: 'auto', flexShrink: 0 }}>
                       {dateNumero(n.jour)}
                     </span>
                   </Link>
@@ -760,8 +734,8 @@ export default function Galerie() {
           return (
             <section aria-label={tr('Publications', 'Publications')}>
               {recherche.trim() === '' && (numeros.length > 0 || retenus.some(r => !masques.has(cleAuteur(r)))) && (
-                <h2 style={{ ...mono, fontSize: 11, color: accent, fontWeight: 700, letterSpacing: '0.22em', margin: '0 0 2px' }}>
-                  {tr('— AU FIL DES JOURS —', '— DAY BY DAY —')}
+                <h2 style={{ ...rubrique, color: encre, margin: '0 0 2px' }}>
+                  {tr('Au fil des jours', 'Day by day')}
                 </h2>
               )}
               {itemsFiltres.map(item => entree(item, item.id, `pub-${item.id}`))}
@@ -783,7 +757,7 @@ export default function Galerie() {
                 width: '100%',
                 background: chargementPlus ? `${accent}aa` : accent,
                 color: btnText,
-                ...mono, fontSize: 17, textTransform: 'uppercase',
+                ...mono, fontSize: 17,
                 padding: '0.9em 1em',
                 border: 'none',
                 borderRadius: 3,
@@ -803,10 +777,10 @@ export default function Galerie() {
 
         {!chargement && !erreur && items.length > 0 && !encore && (
           <p style={{
-            ...mono, fontSize: 13, color: encre, opacity: 0.55,
+            ...mono, fontSize: 15, color: encre, opacity: 0.55,
             textAlign: 'center', marginTop: 18, marginBottom: 4,
           }}>
-            {tr('— FIN —', '— END —')}
+            {tr('Fin', 'End')}
           </p>
         )}
 

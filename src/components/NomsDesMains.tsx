@@ -28,13 +28,13 @@ export default function NomsDesMains({ sieges, noms, onNom, encre, accent }: {
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 14 }}>
-      <div style={{ ...mono, fontSize: 12, color: encre, opacity: 0.6, letterSpacing: '0.08em', marginBottom: 2 }}>
-        {tr('LEURS NOMS · FACULTATIFS', 'THEIR NAMES · OPTIONAL')}
+      <div style={{ ...mono, fontSize: 14, color: encre, opacity: 0.6, letterSpacing: '0.01em', marginBottom: 2 }}>
+        {tr('Leurs noms · facultatifs', 'Their names · optional')}
       </div>
       {sieges.map((siege, k) => (
         <div key={siege} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span aria-hidden style={{ ...mono, fontSize: 12, letterSpacing: '0.16em', color: encre, opacity: 0.6, minWidth: 64 }}>
-            {tr('MAIN', 'HAND')} {toRomain(k + 1)}
+          <span aria-hidden style={{ ...mono, fontSize: 14, letterSpacing: '0.01em', color: encre, opacity: 0.6, minWidth: 64 }}>
+            {tr('Main', 'Hand')} {toRomain(k + 1)}
           </span>
           <input
             type="text"
