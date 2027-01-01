@@ -378,8 +378,8 @@ export default function Salon() {
         {/* ── LES MAINS ── */}
         <ul aria-label={tr('Joueurs', 'Players')} style={{ listStyle: 'none', margin: '18px 0 0', padding: 0, borderBottom: '2px solid' }}>
           {players.map(p => (
-            <li key={p.player_id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 62, borderTop: '2px solid', flexWrap: 'wrap' }}>
-              <span style={{ flex: '1 1 auto', minWidth: 0 }}>
+            <li key={p.player_id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 62, borderTop: '2px solid', flexWrap: aRetirer === p.player_id ? 'wrap' : 'nowrap' }}>
+              <span style={{ flex: '1 1 auto', minWidth: 0, padding: '4px 0 6px' }}>
                 <span style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 30, lineHeight: 1.05, letterSpacing: '-0.035em', overflowWrap: 'anywhere' }}>{p.pseudo}</span>
                 {room.host_id === p.player_id && <span style={{ ...phrase, fontSize: 16, marginLeft: 8 }}>{tr('tient la table', 'hosts')}</span>}
               </span>
@@ -390,12 +390,12 @@ export default function Salon() {
                 </span>
               ) : (
                 <>
-                  <span style={{ ...mono, fontSize: 18, padding: '3px 9px 5px', background: p.is_ready ? 'var(--reve-ink)' : 'none', color: p.is_ready ? 'var(--reve-bg)' : 'inherit' }}>
+                  <span style={{ ...mono, flexShrink: 0, fontSize: 18, padding: '3px 9px 5px', background: p.is_ready ? 'var(--reve-ink)' : 'none', color: p.is_ready ? 'var(--reve-bg)' : 'inherit' }}>
                     {p.is_ready ? tr('Prêt', 'Ready') : tr('Pas encore', 'Not yet')}
                   </span>
                   {isHost && p.player_id !== user?.id && (
                     <button type="button" onClick={() => setARetirer(p.player_id)} aria-label={tr(`Retirer ${p.pseudo}`, `Remove ${p.pseudo}`)}
-                      style={{ width: 40, height: 44, padding: 0, border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      style={{ flexShrink: 0, width: 40, height: 44, padding: 0, border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden stroke="currentColor" strokeWidth="2.4"><path d="M1 1l14 14M15 1 1 15" /></svg>
                     </button>
                   )}

@@ -226,7 +226,10 @@
     background: var(--reve-bg);
   }
   .barre-monte { animation: fondu 0.25s ease-out; }
-  .barre-action .action { min-height: calc(92px + var(--sa-bottom)); padding-bottom: calc(6px + var(--sa-bottom)); }
+  /* L'encoche du bas ne compte que si la barre touche le bas : au-dessus d'un
+     papillon du guide, elle laissait une bande noire vide sous le mot. */
+  .barre-action { --sous: max(0px, var(--sa-bottom) - var(--coach, 0px)); }
+  .barre-action .action { min-height: calc(92px + var(--sous)); padding-bottom: calc(6px + var(--sous)); }
 
   /* ── Un bouton plein dans la page ── */
   .btn-primaire {
@@ -413,7 +416,7 @@
 
   .bandeau-reseau {
     display: flex; align-items: center; gap: 9px;
-    margin: 0 calc(-1 * var(--marge)) 10px; padding: 8px var(--marge) 10px;
+    margin: 10px calc(-1 * var(--marge)); padding: 8px var(--marge) 10px;
     font-family: 'League Gothic', sans-serif; font-size: 15.5px; line-height: 1.15;
     color: var(--reve-bg);
     background: var(--reve-ink);
@@ -441,6 +444,18 @@
 /* ── Utilities ─────────────────────────────────── */
 @layer utilities {
   .safe-top { padding-top: calc(var(--sa-top) + 0.5rem); }
+  /* L'heure et la batterie gardent leur bande de papier : la page qui défile
+     passe dessous. Le mot « Combien » s'écrivait par-dessus 01:52. */
+  .safe-top::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 13;
+    height: var(--sa-top);
+    background: var(--reve-bg);
+    transition: background-color 0.28s ease;
+    pointer-events: none;
+  }
   .safe-bottom { padding-bottom: calc(max(var(--sa-bottom), 1rem) + var(--coach, 0px)); }
 }
 

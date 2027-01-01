@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { tr } from '../i18n'
 import { vibrer } from '../utils/haptics'
-import { corpsDuTitre } from '../lib/titre'
+import { corpsSurDeuxLignes } from '../lib/titre'
 import { mono } from '../lib/typo'
 import { gravure, poserCadavre, type Cadavre } from '../reve'
 
@@ -54,6 +54,7 @@ export default function RevealAssemblageTexte({ cadavre, titre = tr('Le cadavre 
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = poserCadavre(cadavre)
+  const pied = p.jambes.y + p.jambes.h
   // Chaque morceau est une bande de la feuille, d'un pli à l'autre.
   const bandes = [
     { q: p.tete, haut: -30, bas: p.cou },
@@ -73,10 +74,13 @@ export default function RevealAssemblageTexte({ cadavre, titre = tr('Le cadavre 
       style={{
         position: 'fixed', inset: 0, zIndex: 250, overflow: 'hidden', cursor: 'pointer', outline: 'none',
         background: 'var(--reve-bg)', color: 'var(--reve-ink)',
-        ['--u' as string]: 'min(1.12px, 0.287vw, 0.142dvh)',
+        display: 'flex', flexDirection: 'column', padding: 'calc(var(--sa-top) + 3dvh) var(--marge) calc(var(--sa-bottom) + 26px)', boxSizing: 'border-box',
       }}
     >
-      <div aria-hidden style={{ position: 'absolute', left: '64%', top: 'calc(var(--sa-top) + 9dvh)', width: 0 }}>
+      {/* Le cadavre prend la hauteur que le titre lui laisse : posé à une
+          taille fixe, ses jambes passaient sur « se recoud ». */}
+      <div aria-hidden style={{ position: 'relative', flex: '1 1 0', minHeight: 0, marginBottom: 18, containerType: 'size' }}>
+      <div style={{ position: 'absolute', left: '62%', top: 0, width: 0, ['--u' as string]: `min(1.12px, 0.287vw, calc(100cqh / ${pied.toFixed(0)}))` }}>
         {bandes.map(({ q, haut, bas }, i) => (
           <motion.div
             key={q.m.id}
@@ -100,9 +104,10 @@ export default function RevealAssemblageTexte({ cadavre, titre = tr('Le cadavre 
           />
         ))}
       </div>
-      <div style={{ position: 'absolute', left: 'var(--marge)', right: 'var(--marge)', bottom: 'calc(var(--sa-bottom) + 26px)' }}>
+      </div>
+      <div style={{ position: 'relative', flexShrink: 0 }}>
         <div style={{ ...mono, fontSize: 17, marginBottom: 8 }}>{libelle}</div>
-        <div className="titre-page" style={{ fontSize: corpsDuTitre(titre, titre.length > 21 ? 50 : 74), marginTop: 0 }}>{titre}</div>
+        <div className="titre-page" style={{ fontSize: corpsSurDeuxLignes(titre, 74), marginTop: 0 }}>{titre}</div>
       </div>
     </motion.div>
   )

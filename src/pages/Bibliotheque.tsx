@@ -265,7 +265,7 @@ export default function Bibliotheque() {
         <div style={{ position: 'relative' }}>
           <img
             src={gravure('tete-dodo')} alt="" aria-hidden
-            style={{ position: 'absolute', right: 'min(-60px, -21vw)', top: 6, width: 'min(226px, 58vw)', maxWidth: 'none', transform: 'scaleX(-1)', pointerEvents: 'none' }}
+            style={{ position: 'absolute', right: 'min(-60px, -25vw)', top: 6, width: 'min(226px, 56vw)', maxWidth: 'none', transform: 'scaleX(-1)', pointerEvents: 'none' }}
           />
           <Titre max={74} part={0.86} style={{ position: 'relative' }}>{tr('Mes poèmes', 'My poems')}</Titre>
         </div>

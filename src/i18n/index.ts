@@ -30,7 +30,16 @@ export function changerLangue(l: Langue): void {
   window.location.reload()
 }
 
+/**
+ * L'espace devant « : ; ? ! » et à l'intérieur des guillemets ne se coupe pas.
+ * Tapée ordinaire dans les textes, elle laissait un deux-points seul en tête
+ * de ligne selon la largeur du téléphone.
+ */
+export function insecable(fr: string): string {
+  return fr.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0')
+}
+
 /** Traduction inline : renvoie la version dans la langue active. */
 export function tr(fr: string, en: string): string {
-  return langueActuelle() === 'fr' ? fr : en
+  return langueActuelle() === 'fr' ? insecable(fr) : en
 }

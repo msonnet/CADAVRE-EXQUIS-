@@ -91,6 +91,8 @@ export default function RevealDessin({
   const [ouvert, setOuvert] = useState(reduit)
   const [ensemble, setEnsemble] = useState(reduit)
   const [hint, setHint] = useState(false)
+  // La hauteur de la lecture, une fois composée : le dessin lui cède sa place.
+  const [hLecture, setHLecture] = useState(0)
   // L'appui qui abrège ne doit pas, dans la foulée, quitter la révélation.
   const abregeA = useRef(0)
   const instant = useRef(reduit)
@@ -132,7 +134,7 @@ export default function RevealDessin({
 
   const papier = useMemo(() => papierDuDessin(image?.papier ?? '#fdf8f2', bg), [image, bg])
   const avecLecture = !!texte || lectureAttendue
-  const echelle = geo && vue ? echelleEnsemble(vue.VH, geo.total, avecLecture) : 1
+  const echelle = geo && vue ? echelleEnsemble(vue.VH, geo.total, avecLecture, hLecture && hLecture + 78) : 1
 
   // Ouvert : on regarde les jambes un instant, puis la vue recule sur le dessin entier.
   useEffect(() => {
@@ -245,7 +247,7 @@ export default function RevealDessin({
               onSauter={abreger}
               onPliPose={onPliPose}
               invite={tr('Tire vers toi', 'Pull it toward you')}
-              couverture={<CouvertureDuPli titre={tr('Le cadavre est exquis', 'The corpse is exquisite')} />}
+              couverture={<CouvertureDuPli encre={encrePapier} titre={tr('Le cadavre est exquis', 'The corpse is exquisite')} />}
             />
           </div>
         )}
@@ -262,6 +264,7 @@ export default function RevealDessin({
           {ensemble && texte ? (
             <motion.div
               key="lecture"
+              ref={el => { if (el) setHLecture(el.offsetHeight) }}
               role="status"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -301,7 +304,9 @@ export default function RevealDessin({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            style={{ marginTop: 20, ...mono, fontSize: 18, color: encre, pointerEvents: 'none' }}
+            // Collée au bas : sous une longue lecture, sur un petit écran,
+            // elle sortait de la vue et rien ne disait de toucher.
+            style={{ position: 'sticky', bottom: 0, paddingTop: 14, background: bg, ...mono, fontSize: 18, color: encre, pointerEvents: 'none' }}
           >
             {tr('Toucher pour continuer', 'Tap to continue')}
           </motion.div>

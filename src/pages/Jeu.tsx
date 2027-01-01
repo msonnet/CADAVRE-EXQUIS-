@@ -873,7 +873,7 @@ export default function Jeu() {
                 type="button"
                 autoFocus
                 onClick={e => { e.stopPropagation(); abreger() }}
-                style={{ ...mono, fontSize: 21, lineHeight: 1.1, minHeight: 48, padding: '6px 14px 8px', background: encre, color: papier, border: 'none', cursor: 'pointer' }}
+                style={{ ...mono, fontSize: 21, lineHeight: 1.1, minHeight: 48, padding: '6px 14px 8px', background: encre, color: papier, border: 'none', boxShadow: `0 0 0 5px ${papier}`, cursor: 'pointer' }}
               >
                 {tr('Continuer', 'Continue')}
               </button>
@@ -963,7 +963,7 @@ export default function Jeu() {
                 )}
                 {/* Le rang, dit pour l'oreille : le champ le cite en description. */}
                 <span id="jeu-acte" className="sr-only">{acteParle}</span>
-                <h1 id="jeu-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, 58, { part: modeHypnotique ? 0.7 : 0.9 }) }}>
+                <h1 id="jeu-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, 58, { part: modeHypnotique ? 0.7 : 0.9, ligne: serre }) }}>
                   {consigne.titre}
                 </h1>
                 {consigne.detail && (

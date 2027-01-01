@@ -1482,7 +1482,7 @@ export default function JeuAtelier() {
         >
           <Bande>
             <motion.div key={idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(titre, 58, { part: 0.9 }) }}>{titre}</h1>
+              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(titre, serre ? 38 : 58, { part: 0.9, ligne: serre }) }}>{titre}</h1>
               {(aEcrire || versEntier) && (
                 <p id="atelier-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>
                   {aEcrire
@@ -1501,7 +1501,7 @@ export default function JeuAtelier() {
                   {...CLAVIER_FRAGMENT}
                   autoFocus
                   className="champ-carnet w-full"
-                  style={{ display: 'block', marginTop: 22, minHeight: 62, fontSize: corpsDuChamp(saisie) }}
+                  style={{ display: 'block', marginTop: serre ? 8 : 22, minHeight: 62, fontSize: corpsDuChamp(saisie) }}
                 />
               )}
               {versEntier && (
@@ -1517,7 +1517,7 @@ export default function JeuAtelier() {
                   rows={1}
                   autoFocus
                   className="champ-carnet w-full"
-                  style={{ display: 'block', marginTop: 22, minHeight: 62, overflow: 'hidden', resize: 'none', fontSize: corpsDuChamp(saisie) }}
+                  style={{ display: 'block', marginTop: serre ? 8 : 22, minHeight: 62, overflow: 'hidden', resize: 'none', fontSize: corpsDuChamp(saisie) }}
                 />
               )}
               {erreur && <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>}

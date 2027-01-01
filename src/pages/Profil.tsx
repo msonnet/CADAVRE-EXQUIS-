@@ -131,7 +131,7 @@ export default function Profil() {
     <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <form onSubmit={handleSave} className="flex flex-col flex-1" style={{ position: 'relative', zIndex: 10 }}>
         <EnTete retour={tr('En ligne', 'Online')} onRetour={() => navigate('/online')} />
-        <Titre max={88} style={{ marginBottom: 14 }}>{tr('Mon profil', 'My profile')}</Titre>
+        <Titre max={88} style={{ marginBottom: 28 }}>{tr('Mon profil', 'My profile')}</Titre>
 
         {/* ── LE NOM ── */}
         <label htmlFor="profil-nom" style={{ ...mono, fontSize: 19 }}>{tr('Pseudonyme', 'Pen name')}</label>

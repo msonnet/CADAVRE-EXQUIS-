@@ -14,6 +14,7 @@ import OnlineDrawingCanvas from '../components/OnlineDrawingCanvas'
 import { cadavreDuPoeme, estDeNuit, gravure, useReve } from '../reve'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
+import { useClavierOuvert } from '../hooks/useClavierOuvert'
 import { supabase } from '../lib/supabase'
 import { getStructure, nombreCasesEffectif } from '../structures'
 import { mono, phrase } from '../lib/typo'
@@ -74,6 +75,7 @@ export default function JeuOnline() {
   const [contributions, setContributions] = useState<Contribution[]>([])
   const [myPlayer, setMyPlayer] = useState<RoomPlayer | null>(null)
   const [input, setInput] = useState('')
+  const serre = useClavierOuvert()
   const [submitting, setSubmitting] = useState(false)
   const [iaLoading, setIaLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -498,7 +500,7 @@ export default function JeuOnline() {
         {/* La même feuille que dans le jeu local : les plis des mains d'avant,
             la consigne, le morceau, l'action en bas. */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1">
-          {seance && <TeteDuFeuillet tete={seance.cadavre.tete} cachee={input.length > 0} />}
+          {seance && <TeteDuFeuillet tete={seance.cadavre.tete} cachee={serre || input.length > 0} />}
           <div style={{ margin: '0 -4px' }}>
             <Feuillet
               plis={currentCase}
@@ -512,12 +514,12 @@ export default function JeuOnline() {
               ) : null}
             >
               <Bande>
-                <h1 id="online-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, 58, { part: 0.9 }) }}>{consigne.titre}</h1>
+                <h1 id="online-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, serre ? 44 : 58, { part: 0.9, ligne: serre }) }}>{consigne.titre}</h1>
                 {consigne.detail && <p id="online-exemple" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>{consigne.detail}</p>}
                 <textarea
                   ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }}
                   className="champ-carnet"
-                  style={{ display: 'block', marginTop: 'clamp(8px, 4dvh, 36px)', minHeight: 62, overflow: 'hidden', fontSize: corpsDuChamp(input), ['--caret' as string]: nuit ? 'var(--reve-ink)' : 'var(--reve-bg)' }}
+                  style={{ display: 'block', marginTop: serre ? 6 : 'clamp(8px, 4dvh, 36px)', minHeight: 62, overflow: 'hidden', fontSize: corpsDuChamp(input), ['--caret' as string]: nuit ? 'var(--reve-ink)' : 'var(--reve-bg)' }}
                   value={input}
                   onChange={e => { setInput(e.target.value); setSubmitError(null); setIaVoixNom(null) }}
                   onKeyDown={handleKeyDown}
@@ -529,7 +531,7 @@ export default function JeuOnline() {
                 />
                 {submitError
                   ? <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{submitError}</p>
-                  : <p style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: '16px 0 0' }}>{tr('La table ne le lira qu’à la fin', 'The table will only read it at the end')}</p>}
+                  : !serre && <p style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: '16px 0 0' }}>{tr('La table ne le lira qu’à la fin', 'The table will only read it at the end')}</p>}
               </Bande>
             </Feuillet>
           </div>
@@ -538,8 +540,10 @@ export default function JeuOnline() {
               {iaLoading ? <>{tr('Une voix écrit', 'A voice is writing')}<span className="points-attente" aria-hidden /></> : tr('Demander à une voix', 'Ask a voice')}
             </button>
           </div>
-          {seance && !input ? <JambesDuFeuillet jambes={seance.cadavre.jambes} /> : <div style={{ flex: 1, minHeight: 14 }} />}
-          <BarreAction>
+          {/* Clavier ouvert, l'action remonte juste sous la feuille : collée au
+              bas de l'écran, elle restait derrière les touches. */}
+          {seance && !input && !serre ? <JambesDuFeuillet jambes={seance.cadavre.jambes} /> : <div style={{ flex: serre ? undefined : 1, minHeight: serre ? 6 : 14 }} />}
+          <BarreAction style={serre ? { marginTop: 0 } : undefined}>
             <Action type="submit" disabled={!input.trim() || submitting} note={submitting ? tr('envoi…', 'sending…') : tr('et passer la feuille', 'and pass the sheet')}>{tr('Plier', 'Fold')}</Action>
           </BarreAction>
         </form>
@@ -569,7 +573,7 @@ export default function JeuOnline() {
           <p style={{ ...mono, fontSize: 'min(46px, 12vw)', lineHeight: 1, margin: '10px 0 0' }}>
             {main ? (room.mode === 'dessin' ? tr('dessine', 'is drawing') : tr('écrit', 'is writing')) : tr('se rassemble', 'is gathering')}<span className="points-attente" aria-hidden />
           </p>
-          <div style={{ position: 'relative', flex: '1 1 0', minHeight: 220, overflow: 'hidden', margin: '10px calc(-1 * var(--marge)) 0' }}>
+          <div style={{ position: 'relative', flex: '1 1 0', minHeight: 220, overflow: 'hidden', margin: '10px calc(-1 * var(--marge)) calc(-1 * max(var(--sa-bottom), 1rem))' }}>
             <motion.img
               src={gravure('main')} alt="" aria-hidden draggable={false}
               initial={calme ? false : { y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
@@ -577,7 +581,7 @@ export default function JeuOnline() {
               style={{ position: 'absolute', right: '-14%', top: 8, width: 'min(330px, 78vw)', maxWidth: 'none', rotate: '-6deg' }}
             />
             {submitted && (
-              <p style={{ ...phrase, position: 'absolute', left: 'var(--marge)', bottom: 16, margin: 0, fontSize: 21, lineHeight: 1.22, width: '5.2em' }}>
+              <p style={{ ...phrase, position: 'absolute', left: 'var(--marge)', bottom: 'calc(16px + max(var(--sa-bottom), 1rem))', margin: 0, fontSize: 21, lineHeight: 1.22, width: '5.2em' }}>
                 {room.mode === 'dessin' ? tr('Ta bande est sous le pli.', 'Your band is under the fold.') : tr('Ton morceau est sous le pli.', 'Your piece is under the fold.')}
               </p>
             )}

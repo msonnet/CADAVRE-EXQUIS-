@@ -5,6 +5,7 @@ import { gravure } from '../reve'
 import AttenteReseau from '../components/AttenteReseau'
 import { useAuth } from '../hooks/useAuth'
 import { useSound } from '../hooks/useSound'
+import { useClavierOuvert } from '../hooks/useClavierOuvert'
 import { supabase } from '../lib/supabase'
 import { Action, BarreAction, EnTete, Titre } from '../components/Interface'
 import { mono, phrase } from '../lib/typo'
@@ -50,6 +51,7 @@ const STRUCT_SHORT: Record<string, string> = {
 }
 
 export default function Online() {
+  const serre = useClavierOuvert()
   const navigate = useNavigate()
   const { user, profile, loading, signInAnonymously, signOut } = useAuth()
   const { jouer } = useSound()
@@ -242,15 +244,18 @@ export default function Online() {
           <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
             <span>{tr('En ligne', 'Online')}</span>
           </EnTete>
-          <Titre max={74}>{tr('Chacun son téléphone', 'One phone each')}</Titre>
+          <Titre max={serre ? 40 : 74}>{tr('Chacun son téléphone', 'One phone each')}</Titre>
           {salonAttendu && (
             <p role="status" style={{ ...mono, alignSelf: 'flex-start', fontSize: 21, lineHeight: 1.15, margin: '14px 0 0', padding: '6px 12px 8px', background: 'var(--reve-ink)', color: 'var(--reve-bg)' }}>
               {tr(`On t'attend au salon ${salonAttendu}`, `You are expected at room ${salonAttendu}`)}
             </p>
           )}
-          <p style={{ ...phrase, fontSize: 20, lineHeight: 1.3, margin: '16px 0 22px', maxWidth: '17em' }}>
-            {tr('Chaque main écrit sans voir les autres. Le poème s’ouvre chez tout le monde en même temps.', 'Each hand writes without seeing the others. The poem opens for everyone at once.')}
-          </p>
+          {/* Clavier ouvert, il ne reste que le nom et « Entrer » au-dessus des touches. */}
+          {serre ? <div style={{ height: 18 }} /> : (
+            <p style={{ ...phrase, fontSize: 20, lineHeight: 1.3, margin: '16px 0 22px', maxWidth: '17em' }}>
+              {tr('Chaque main écrit sans voir les autres. Le poème s’ouvre chez tout le monde en même temps.', 'Each hand writes without seeing the others. The poem opens for everyone at once.')}
+            </p>
+          )}
           <label htmlFor="nom-de-plume" style={{ ...mono, fontSize: 21 }}>{tr('Ton nom de plume', 'Your pen name')}</label>
           <input
             id="nom-de-plume" type="text" value={pseudo} onChange={e => setPseudo(e.target.value)}
@@ -258,10 +263,10 @@ export default function Online() {
             maxLength={30} required autoFocus className="champ-carnet"
           />
           {erreur(joinError2)}
-          <div aria-hidden style={{ position: 'relative', flex: '1 1 0', minHeight: 60, overflow: 'hidden', margin: '14px calc(-1 * var(--marge)) 0' }}>
+          <div aria-hidden style={{ position: 'relative', flex: serre ? undefined : '1 1 0', minHeight: serre ? 0 : 60, overflow: 'hidden', margin: '14px calc(-1 * var(--marge)) 0' }}>
             <img src={gravure('main')} alt="" draggable={false} style={{ position: 'absolute', right: '4%', top: 0, width: 'min(300px, 70vw)', transform: 'rotate(4deg)' }} />
           </div>
-          <BarreAction>
+          <BarreAction style={serre ? { marginTop: 0 } : undefined}>
             <Action type="submit" disabled={signingIn || !pseudo.trim()} note={signingIn ? tr('connexion…', 'signing in…') : tr('sous ce nom', 'under this name')}>
               {tr('Entrer', 'Enter')}
             </Action>

@@ -2297,3 +2297,69 @@ inachevés à zéro). Les tests l'ont vu ; les capitales y restent.
 - Les jambes d'écorché viennent d'une planche anatomique de 1568. À garder
   en tête en remplissant le questionnaire d'âge d'Apple.
 - L'icône n'a pas été touchée : l'Œil cousu reste l'identité du jeu.
+
+## Les défauts d'affichage — 1er janvier 2027
+
+L'auteur, capture de son iPhone à l'appui : « J'ai vu ce bug d'affichage,
+peut être qu'il y en a d'autres du même genre ». « Commencer » flottait au
+milieu des préparatifs du dessin, la page visible dessous.
+
+### La cause
+
+Le guide, tant qu'il est ouvert en bas, écrit sa hauteur dans `--coach` ; les
+barres d'action se posent au-dessus. Il l'effaçait dans une ref React, or
+React appelle la ref avec `null` **avant** de retirer l'élément de la page :
+la mesure retrouvait le panneau encore là et réécrivait sa hauteur. Le guide
+fermé, toutes les barres du jeu restaient perchées (152 points) jusqu'au
+rechargement.
+
+`TutorielCoach.tsx` tient maintenant la liste des panneaux vraiment posés
+(`poses`, `accorder`) : un panneau qui s'en va rend sa place dès le début de
+sa sortie, et aussi quand on quitte la page guide ouvert.
+
+### Pourquoi rien ne l'avait vu
+
+Deux angles morts. Les parcours **rechargeaient** chaque écran, ce qui
+effaçait le défaut ; et un navigateur d'ordinateur n'a **ni encoche ni barre
+d'accueil**. Une soixantaine d'écrans ont été repassés sans rien recharger, encoche
+posée par les variables `--safe-area-inset-*`, sur 375 × 667, 393 × 852 et
+440 × 956, en français, et sur le petit en anglais (où la galerie ouverte et
+le signalement n'ont pas été repris : le registre simulé n'avait que du
+français).
+
+### Ce que ce passage a trouvé d'autre, et corrigé
+
+- **Le poème du jour posait sa barre au milieu de la page**, le poème d'hier
+  dessous : la même allure que le défaut de l'auteur, pour une autre raison.
+  « Donner » et « En attendant » sont au niveau de la page.
+- **Le clavier cachait le champ ou l'action** au poème du jour, dans une
+  partie en ligne, à l'Atelier et au nom de plume. L'écran se resserre
+  (`useClavierOuvert`) : la consigne tient sur une ligne (« An adjective »
+  en prenait deux), le titre et le poème d'hier s'effacent le temps d'écrire.
+- **Le texte défilait derrière l'heure.** Une bande du papier de la page
+  couvre l'encoche (`.safe-top::before`).
+- **Crème sur crème** : au dos du dessin plié, « Le cadavre est exquis »
+  était illisible sur les papiers de nuit. Le titre prend l'encre de la
+  feuille (`CouvertureDuPli`, `encre`).
+- **La lecture du dessin perdait sa dernière ligne** sur un petit écran : le
+  dessin lui cède la place mesurée (`echelleEnsemble`, `besoin`), en gardant
+  au moins 45 % de la hauteur. « Toucher pour continuer » reste en vue.
+- **Le rideau** : les jambes passaient sur le titre. Le cadavre se réduit à
+  la place qui lui reste, le titre est dessous, sur deux lignes.
+- **La barre d'action gardait sa marge du bas au-dessus du guide** : un
+  bloc vide de 34 points entre les deux (`--sous`).
+- Le bandeau « Reconnexion » touchait le filet de l'en-tête ; un nom long au
+  salon poussait « Prêt » à la ligne ; un deux-points pouvait se retrouver
+  seul en tête de ligne (`insecable`, appliqué par `tr()` au français).
+- En anglais, la page se déclarait encore française : VoiceOver l'aurait lue
+  avec une voix française (`main.tsx`).
+
+### À savoir
+
+- `tr()` rend des espaces insécables en français : une mesure qui cherche un
+  texte à l'identique avec « : », « ? » ou « » » doit en tenir compte.
+- `e2e/rien-ne-reste.spec.ts` garde la barre, le clavier et l'encoche. Ses
+  mesures échouent sur la version du 31 décembre.
+- Vérifié dans Chromium, encoche et clavier simulés. Aucun iPhone réel ni
+  WebKit dans les sessions : le doute qui reste se lève sur le téléphone de
+  l'auteur.

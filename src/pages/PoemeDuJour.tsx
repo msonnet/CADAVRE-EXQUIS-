@@ -8,6 +8,7 @@ import { cadavreDuPoeme, useReve } from '../reve'
 import { corpsDuTitre } from '../lib/titre'
 import { papierDeLAffiche } from '../lib/papier'
 import { useSound } from '../hooks/useSound'
+import { useClavierOuvert } from '../hooks/useClavierOuvert'
 import { mono, phrase, rubrique } from '../lib/typo'
 import { tr, langueActuelle } from '../i18n'
 import { garderSiAbsent } from '../db'
@@ -103,6 +104,7 @@ export default function PoemeDuJour() {
   const [params] = useSearchParams()
   const seance = useReve()
   const { jouer } = useSound()
+  const serre = useClavierOuvert()
   const encre = seance?.ambiance.ink ?? '#0f0805'
   const bg = seance?.ambiance.bg ?? '#f0e4cc'
 
@@ -441,10 +443,15 @@ export default function PoemeDuJour() {
         <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
           {etat && <span>{dateAlmanach(etat.jour)}</span>}
         </EnTete>
-        <Titre max={68} part={0.96}>{tr('Le poème du jour', 'The poem of the day')}</Titre>
+        {/* Clavier ouvert, il se dit encore et ne se voit plus : sur un petit
+            iPhone, il poussait « Donner » sous les touches. */}
+        <div className={serre ? 'sr-only' : undefined}>
+          <Titre max={68} part={0.96}>{tr('Le poème du jour', 'The poem of the day')}</Titre>
+        </div>
 
         {/* ── LA RÈGLE ── écrite avant toute réponse du réseau. */}
-        {!aEcrit && (
+        {serre && <div style={{ height: 12 }} />}
+        {!aEcrit && !serre && (
           <p style={{ ...phrase, fontSize: 19, lineHeight: 1.3, margin: '14px 0 16px' }}>
             {tr(
               'Une seule feuille pour tout le monde. Tu y ajoutes un vers, et du précédent tu ne vois que le dernier mot.',
@@ -487,7 +494,7 @@ export default function PoemeDuJour() {
         {/* ── LA FEUILLE DU JOUR ── l'écho en tête, et le vers qu'on y ajoute. */}
         {etat && !aEcrit && !etat.scelle && (
           <section>
-            <Feuillet plis={Math.min(etat.mains, 4)} style={{ margin: '0 -4px' }}>
+            <Feuillet plis={Math.min(etat.mains, serre ? 1 : 4)} style={{ margin: '0 -4px' }}>
               <Bande>
                 <div style={{ ...mono, fontSize: 19 }}>
                   {etat.mains === 0 ? tr('L’amorce du jour', 'Today’s seed') : tr('L’écho', 'The echo')}
@@ -508,7 +515,7 @@ export default function PoemeDuJour() {
                 {erreur && <p {...zoneVivante} style={{ ...phrase, fontSize: 19, lineHeight: 1.25, margin: '10px 0 0' }}>{erreur}</p>}
               </Bande>
             </Feuillet>
-            <p style={{ ...mono, fontSize: 17, lineHeight: 1.25, margin: '14px 0 18px' }}>
+            <p style={{ ...mono, display: serre ? 'none' : undefined, fontSize: 17, lineHeight: 1.25, margin: '14px 0 18px' }}>
               {etat.mains === 0
                 ? tr('Personne n’a encore écrit. Tu ouvres le poème.', 'No one has written yet. You open the poem.')
                 : tr(`${etat.mains} ${etat.mains > 1 ? 'mains sont passées' : 'main est passée'}. Tu seras la ${ordinal(etat.rang)}.`,
@@ -516,11 +523,6 @@ export default function PoemeDuJour() {
               <br />
               {tr(`Personne ne lira ton vers avant ${heureFermeture}.`, `No one will read your line before ${heureFermeture}.`)}
             </p>
-            <BarreAction style={{ marginBottom: 0 }}>
-              <Action onClick={envoyer} disabled={envoi || !texte.trim()} note={envoi ? tr('on la pose', 'placing it') : tr('ma main', 'my hand')}>
-                {tr('Donner', 'Give')}
-              </Action>
-            </BarreAction>
           </section>
         )}
 
@@ -555,17 +557,12 @@ export default function PoemeDuJour() {
                 {tr('Notifications refusées. Les réglages du téléphone les rouvrent.', 'Notifications declined. Your phone settings can reopen them.')}
               </p>
             )}
-            <BarreAction style={{ marginTop: 16, marginBottom: 0 }}>
-              <Action onClick={() => { jouer('clic'); navigate('/config') }} note={tr('un cadavre écrit', 'a written cadavre')}>
-                {tr('En attendant', 'Meanwhile')}
-              </Action>
-            </BarreAction>
           </section>
         )}
 
-        {/* ── LE POÈME ACHEVÉ ── */}
+        {/* ── LE POÈME ACHEVÉ ── il s'efface le temps d'écrire, clavier ouvert. */}
         {hier && (
-          <section key={hier.jour} ref={haut} style={{ marginTop: 30, scrollMarginTop: 16 }}>
+          <section key={hier.jour} ref={haut} style={{ display: serre ? 'none' : undefined, marginTop: 30, scrollMarginTop: 'calc(var(--sa-top) + 16px)' }}>
             <hr className="border-0 m-0" style={{ borderTop: `4px solid ${encre}`, marginBottom: 12 }} />
             {/* Il reçoit le focus au dépli : le bouton disparaît sous le doigt. */}
             <h2 ref={titrePoeme} tabIndex={-1} className="titre-page" style={{ fontSize: corpsDuTitre(tr('Le poème achevé', 'The finished poem'), 56), margin: '0 0 14px', outline: 'none' }}>
@@ -651,7 +648,7 @@ export default function PoemeDuJour() {
 
         {/* ── L'ALMANACH ── un jour manqué reste ici, plié. */}
         {autresJours.length > 0 && (
-          <nav aria-label={tr('Almanach des poèmes du jour', 'Almanac of daily poems')} style={{ margin: '34px 0 12px' }}>
+          <nav aria-label={tr('Almanach des poèmes du jour', 'Almanac of daily poems')} style={{ display: serre ? 'none' : undefined, margin: '34px 0 12px' }}>
             <div className="double-filet sommaire">
               <h2 className="sommaire-titre">{tr('L’almanach', 'The almanac')}</h2>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -681,6 +678,29 @@ export default function PoemeDuJour() {
               </ul>
             </div>
           </nav>
+        )}
+
+        {/* ── L'ACTION ── au bas de la page, comme partout. Posée dans sa
+            section, elle flottait à mi-hauteur, le poème d'hier dessous. */}
+        {etat && !aEcrit && !etat.scelle && (
+          <>
+            <div style={{ flex: serre ? '0 0 12px' : '1 0 18px' }} />
+            <BarreAction style={serre ? { marginTop: 0 } : undefined}>
+              <Action onClick={envoyer} disabled={envoi || !texte.trim()} note={envoi ? tr('on la pose', 'placing it') : tr('ma main', 'my hand')}>
+                {tr('Donner', 'Give')}
+              </Action>
+            </BarreAction>
+          </>
+        )}
+        {etat && aEcrit && etat.monVers && (
+          <>
+            <div style={{ flex: '1 0 24px' }} />
+            <BarreAction>
+              <Action onClick={() => { jouer('clic'); navigate('/config') }} note={tr('un cadavre écrit', 'a written cadavre')}>
+                {tr('En attendant', 'Meanwhile')}
+              </Action>
+            </BarreAction>
+          </>
         )}
       </div>
     </PageTransition>

@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useLayoutEffect, useRef } from 'react'
+import { motion, AnimatePresence, useIsPresent } from 'framer-motion'
 import { mono, phrase } from '../lib/typo'
 import { corpsDuTitre } from '../lib/titre'
 import { tr } from '../i18n'
@@ -30,44 +30,75 @@ const aplat: React.CSSProperties = {
   textAlign: 'left', border: 'none', cursor: 'pointer', background: 'var(--reve-ink)', color: 'var(--reve-bg)',
 }
 
+/** Les papillons posés au bas de l'écran, du plus ancien au plus récent. */
+const poses = new Set<HTMLElement>()
+
+/** `--coach` vaut la hauteur du papillon le plus récent, et rien sans papillon. */
+function accorder() {
+  const r = document.documentElement.style
+  const dernier = [...poses].pop()
+  if (dernier) r.setProperty('--coach', `${dernier.offsetHeight}px`)
+  else r.removeProperty('--coach')
+}
+
 /**
- * Le guide — un papillon blanc collé au bord de l'affiche.
+ * Un papillon collé au bord de l'affiche.
  *
- * Il écrit sa hauteur dans `--coach` : l'action de la page (`.barre-action`)
- * se pose juste au-dessus de lui. Les pages réservaient 230 pixels au jugé,
- * et le bouton passait dessous dès que la phrase prenait une ligne de plus.
+ * Au bas de l'écran, il écrit sa hauteur dans `--coach` : l'action de la page
+ * (`.barre-action`) se pose juste au-dessus de lui.
+ *
+ * La place se rend dès qu'il commence à partir, et quoi qu'il arrive à la
+ * page. Elle se rendait par un `ref` vidé, que React appelle AVANT d'ôter
+ * l'élément : le papillon se retrouvait lui-même dans la page, et sa hauteur
+ * restait. Guide fermé, « Commencer » flottait au milieu de tous les écrans
+ * jusqu'au rechargement (relevé par l'auteur sur son iPhone, 1er janvier).
  */
+function Papillon({ enHaut, style, children, ...reste }: {
+  enHaut: boolean
+  style: React.CSSProperties
+  children: React.ReactNode
+} & Pick<React.AriaAttributes, 'aria-label'>) {
+  const ref = useRef<HTMLDivElement>(null)
+  const present = useIsPresent()
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || enHaut || !present) return
+    poses.add(el)
+    accorder()
+    // Une phrase plus longue, une police qui arrive, le téléphone qu'on tourne.
+    const taille = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(accorder)
+    taille?.observe(el)
+    return () => { taille?.disconnect(); poses.delete(el); accorder() }
+  }, [enHaut, present])
+
+  return (
+    <motion.div
+      ref={ref} role="dialog" aria-live="polite" className="papillon" style={style} {...reste}
+      initial={{ y: enHaut ? '-100%' : '100%' }}
+      animate={{ y: 0 }}
+      exit={{ y: enHaut ? '-100%' : '100%' }}
+      transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+/** Le guide, étape par étape. */
 export default function TutorielCoach({
   visible, etape, total, titre, corps, cible, onCompris, labelCompris, onPasser, position = 'bottom', gestes,
 }: TutorielCoachProps) {
   const enHaut = position === 'top'
-  const mesurer = useCallback((el: HTMLDivElement | null) => {
-    const r = document.documentElement.style
-    // D'une étape à l'autre deux papillons se croisent : au départ de
-    // l'ancien, c'est la hauteur du nouveau qui compte.
-    const bas = el ?? document.querySelector<HTMLElement>('.papillon[data-bas]')
-    if (!bas || enHaut) r.removeProperty('--coach')
-    else r.setProperty('--coach', `${bas.offsetHeight}px`)
-  }, [enHaut])
-
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
+        <Papillon
           key={etape}
-          ref={mesurer}
-          data-bas={enHaut ? undefined : ''}
-          role="dialog"
+          enHaut={enHaut}
           aria-label={`${tr('Guide tutoriel étape', 'Tutorial step')} ${etape + 1} / ${total}`}
-          aria-live="polite"
-          className="papillon"
           style={enHaut
             ? { top: 0, borderBottomWidth: 5, paddingTop: 'max(12px, var(--sa-top))', paddingBottom: 14 }
             : { bottom: 0, borderTopWidth: 5, paddingTop: 8, paddingBottom: 'max(14px, var(--sa-bottom))' }}
-          initial={{ y: enHaut ? '-100%' : '100%' }}
-          animate={{ y: 0 }}
-          exit={{ y: enHaut ? '-100%' : '100%' }}
-          transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ ...mono, fontSize: 15.5 }}>{tr(`Guide, ${etape + 1} sur ${total}`, `Guide, ${etape + 1} of ${total}`)}</span>
@@ -90,7 +121,7 @@ export default function TutorielCoach({
               {labelCompris ?? tr('Compris', 'Got it')}
             </button>
           )}
-        </motion.div>
+        </Papillon>
       )}
     </AnimatePresence>
   )

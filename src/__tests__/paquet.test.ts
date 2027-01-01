@@ -141,6 +141,9 @@ describe('le dessin plié', () => {
     // Sans lecture à venir, il prend l'écran ; jamais plus grand que nature.
     expect(echelleEnsemble(VH, 1288, false)).toBeGreaterThan(s)
     expect(echelleEnsemble(VH, 200, true)).toBe(1)
+    // Une longue lecture, mesurée, prend la place qu'il lui faut — pas plus de 55 %.
+    expect(VH - 1288 * echelleEnsemble(VH, 1288, true, 250)).toBeGreaterThanOrEqual(249.9)
+    expect(1288 * echelleEnsemble(VH, 1288, true, 5000)).toBeGreaterThanOrEqual(VH * 0.45 - 0.1)
   })
   it('le grand pli enchaîne sans attendre que son bord ait fini de trembler', () => {
     const e: EtatPli = { ...etatInitial(), beta: 0.04, vbeta: 1 }

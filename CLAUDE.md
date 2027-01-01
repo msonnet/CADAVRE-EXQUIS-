@@ -141,6 +141,7 @@ défaites. Ce fichier-ci ne garde que l'état, les règles et la carte.
 | partage, affiche, vidéo | « Le partage — une porte, et une affiche qui tient » | `src/utils/partager.ts`, `src/lib/affiche.ts` |
 | dessiné, studio | « Le studio du dessiné », « La lecture du dessin », « Le dessin plié, au doigt » | `JeuDessin.tsx`, `src/lib/trait/`, `RevealDessin.tsx`, `FeuillePliee.tsx` |
 | salon en ligne, convenance | « Le lancement — ce qui relevait du code » | `src/lib/salonEnLigne.ts`, `src/lib/convenance.ts` |
+| guide, barres d'action, encoche, clavier | « Les défauts d'affichage — 1er janvier 2027 » | `TutorielCoach.tsx`, `Interface.tsx`, `src/hooks/useClavierOuvert.ts`, `index.css` |
 | visage du jeu : papiers, lettres, gravures, accueil | « L'affiche, dans tout le jeu » | `src/reve/`, `Interface.tsx`, `src/lib/titre.ts`, `src/lib/affichePoeme.ts`, `scripts/polices.py`, `scripts/gravures.py` |
 | conformité (Apple, DSA, AI Act) | « La conformité — 22 septembre » | `/conditions`, `api/signaler-vers.ts` |
 | téléphone, natif, fichiers | « L'audit du 30 septembre » | `capacitor.config.ts`, `src/lib/emporter.ts` |
@@ -195,6 +196,12 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
 - Bouchonner Supabase par un **prédicat d'hôte**
   (`u => u.hostname.endsWith('supabase.co')`) : le motif `**/supabase.co/**`
   ne prend pas `placeholder.supabase.co`.
+- **Un écran se vérifie sans recharger, encoche posée** : un défaut laissé
+  par l'écran d'avant disparaît au rechargement, et un navigateur n'a ni
+  encoche ni clavier. `e2e/rien-ne-reste.spec.ts` montre comment les simuler
+  (journal, « Les défauts d'affichage »).
+- `tr()` rend des **espaces insécables** en français devant « : ; ? ! » :
+  une mesure qui cherche ce texte à l'identique doit en tenir compte.
 - Un vers a deux nœuds texte pendant le dépli (le dessin et sa copie
   `.sr-only`) : `getByText(…).last()` est le dessin.
 - Le plan Hobby de Vercel : un seul cron par jour, douze fonctions au plus.
@@ -304,7 +311,7 @@ sont connectés sur l'ordinateur de l'auteur, pas dans les sessions cloud.
 - Claude API (voix IA), fal.ai (illustrations FLUX)
 - Capacitor (iOS + Android natif)
 - i18n maison : `tr(fr, en)` + `langueActuelle()` (`src/i18n/`)
-- Tests : Vitest (873 tests unitaires) + Playwright (176 tests E2E, FR et EN)
+- Tests : Vitest (876 tests unitaires) + Playwright (184 tests E2E, FR et EN)
 
 ## Branche de développement
 `claude/cadavre-exquis-pwa-SlVtb` (= main)

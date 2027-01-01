@@ -3,9 +3,13 @@ import ReactDOM from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { inject as injectAnalytics } from '@vercel/analytics'
 import App from './App'
+import { langueActuelle } from './i18n'
 import './index.css'
 
 injectAnalytics()
+
+// La page dit sa langue : sans cela VoiceOver lit l'anglais avec une voix française.
+document.documentElement.lang = langueActuelle()
 
 // Journalise les erreurs non gérées sans jamais détruire la page —
 // un hoquet bénin (ex : session audio iOS interrompue) ne doit pas

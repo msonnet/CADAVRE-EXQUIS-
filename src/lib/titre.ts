@@ -45,3 +45,10 @@ export function corpsDuTitre(texte: string, max: number, { part = 1, ligne = fal
   // Le téléphone en grande largeur (tablette) s'arrête à la colonne du jeu.
   return `min(${max}px, calc((min(100vw, 620px) - 2 * var(--marge)) * ${(part / em).toFixed(3)}))`
 }
+
+/** Le plus grand corps, en CSS, où le titre tient sur deux lignes. */
+export function corpsSurDeuxLignes(texte: string, max: number): string {
+  const mots = texte.split(' ')
+  const coupes = mots.map((_, i) => Math.max(largeurDuMot(mots.slice(0, i).join(' ')), largeurDuMot(mots.slice(i).join(' '))))
+  return `min(${max}px, calc((min(100vw, 620px) - 2 * var(--marge)) / ${(Math.min(...coupes) * 1.015).toFixed(3)}))`
+}

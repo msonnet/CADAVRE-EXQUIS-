@@ -271,10 +271,14 @@ export function cadreDe(tops: number[], hs: number[], k: number, th: number, mod
  * L'échelle du dessin entier, une fois la vue reculée : 68 % de la hauteur,
  * et sur un très petit écran la lecture garde d'abord sa place. Sans lecture
  * à venir, le dessin prend l'écran.
+ *
+ * `besoin` : la place mesurée de la lecture, une fois écrite. La réserve fixe
+ * ne suffisait pas à quatre lignes sur un petit iPhone : la fin passait
+ * dessous. Le dessin garde toujours au moins 45 % de la hauteur.
  */
-export function echelleEnsemble(hauteurVue: number, hauteurFeuille: number, avecLecture: boolean, D = REGLAGES_DESSIN): number {
+export function echelleEnsemble(hauteurVue: number, hauteurFeuille: number, avecLecture: boolean, besoin = 0, D = REGLAGES_DESSIN): number {
   if (hauteurFeuille <= 0) return 1
   return avecLecture
-    ? Math.max(0.1, Math.min(1, (hauteurVue * D.resserre) / hauteurFeuille, (hauteurVue - D.placeLecture) / hauteurFeuille))
+    ? Math.max(0.1, Math.min(1, (hauteurVue * D.resserre) / hauteurFeuille, (hauteurVue - Math.max(D.placeLecture, Math.min(besoin, hauteurVue * 0.55))) / hauteurFeuille))
     : Math.max(0.1, Math.min(1, (hauteurVue - 40) / hauteurFeuille))
 }
