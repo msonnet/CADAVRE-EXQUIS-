@@ -487,7 +487,7 @@ export default function JeuOnline() {
     }
     const consigne = consigneAffichee(caseDef.consigne, caseDef.type)
     return (
-      <PageTransition key={`ecrire-${currentCase}`} className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+      <PageTransition key={`ecrire-${currentCase}`} className="tour-ecrit page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
         <MurAbonnement
           visible={refusIA !== null}
           acte={refusIA?.acte ?? 'partie_ia'}
@@ -504,6 +504,7 @@ export default function JeuOnline() {
           <div style={{ margin: '0 -4px' }}>
             <Feuillet
               plis={currentCase}
+              serre={serre}
               levre={currentCase > 0 && prevLastWord ? (
                 <button type="button" onClick={() => setShowLastWord(v => !v)} aria-expanded={showLastWord}
                   style={{ ...mono, display: 'flex', alignItems: 'baseline', gap: 10, minHeight: 40, width: '100%', fontSize: 17, textAlign: 'left', background: 'none', border: 'none', padding: 0, color: 'inherit', cursor: 'pointer' }}>
@@ -514,8 +515,8 @@ export default function JeuOnline() {
               ) : null}
             >
               <Bande>
-                <h1 id="online-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, serre ? 44 : 58, { part: 0.9, ligne: serre }) }}>{consigne.titre}</h1>
-                {consigne.detail && <p id="online-exemple" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>{consigne.detail}</p>}
+                <h1 id="online-consigne" className="titre-page" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, serre ? 40 : 58, { part: 0.9, ligne: serre }) }}>{consigne.titre}</h1>
+                {consigne.detail && <p id="online-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>{serre ? consigne.court : consigne.detail}</p>}
                 <textarea
                   ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }}
                   className="champ-carnet"
@@ -535,7 +536,9 @@ export default function JeuOnline() {
               </Bande>
             </Feuillet>
           </div>
-          <div className="gestes">
+          {/* Clavier ouvert et vers commencé, la voix n'a plus rien à écrire ici :
+              son bouton repoussait « Plier » sous les touches. */}
+          <div className="gestes" style={serre && input ? { display: 'none' } : undefined}>
             <button type="button" className="geste" onClick={handleIa} disabled={iaLoading}>
               {iaLoading ? <>{tr('Une voix écrit', 'A voice is writing')}<span className="points-attente" aria-hidden /></> : tr('Demander à une voix', 'Ask a voice')}
             </button>

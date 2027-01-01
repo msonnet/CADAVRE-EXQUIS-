@@ -13,7 +13,10 @@ import { test, expect, type Page } from '@playwright/test'
  * lit le jeu (`--safe-area-inset-*`).
  */
 
-const HAUT = 59, BAS = 34, CLAVIER = 336
+// Le clavier AVEC la barre qu'iOS pose dessus (^ v ✓), mesuré sur une capture
+// de l'auteur : 393 points sur 844. Sans elle, la mesure passait et « Plier »
+// était caché.
+const HAUT = 59, BAS = 34, CLAVIER = 393
 test.use({ viewport: { width: 393, height: 852 } })
 
 async function telephone(page: Page, haut = HAUT, bas = BAS) {
@@ -120,8 +123,8 @@ test('le poème du jour : l’action au bas de la page, avant et après avoir é
   expect(await ecarts(page)).toEqual([0, 0, 0])
 })
 
-// Le petit iPhone n'a pas d'encoche, mais 667 points de haut dont 260 pour le clavier.
-for (const [nom, w, h, clavier, haut, bas] of [['petit', 375, 667, 260, 20, 0], ['courant', 393, 852, CLAVIER, HAUT, BAS]] as const) {
+// Le petit iPhone n'a pas d'encoche, mais 667 points de haut dont 304 pour le clavier.
+for (const [nom, w, h, clavier, haut, bas] of [['petit', 375, 667, 304, 20, 0], ['courant', 393, 852, CLAVIER, HAUT, BAS]] as const) {
   for (const langue of ['fr', 'en']) {
     test(`clavier ouvert, l’action reste au-dessus des touches (${nom}, ${langue})`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h })
@@ -142,6 +145,77 @@ for (const [nom, w, h, clavier, haut, bas] of [['petit', 375, 667, 260, 20, 0], 
     })
   }
 }
+
+// Le tour d'écriture : c'est au quatrième morceau que l'auteur n'a plus vu
+// « Plier ». Les tours les plus hauts de chaque grille, plis et consigne
+// compris ; un rechargement par morceau, on ne les fait pas tous.
+const LES_PLUS_HAUTS: Record<string, number[]> = { 'phrase-simple': [2], 'phrase-etoffee': [2, 3], 'vers-libre': [1, 3] }
+const MORCEAUX = {
+  fr: { 'phrase-simple': ['le vieux phare', 'dévore', 'une lampe'], 'phrase-etoffee': ['le cadavre', 'exquis', 'boira', 'le vin', 'nouveau'], 'vers-libre': ['la porte bat dans le grenier', 'un bouton roule sous l’armoire', 'le sel garde ta place', 'rien ne sèche'] },
+  en: { 'phrase-simple': ['the old lighthouse', 'devours', 'a lamp'], 'phrase-etoffee': ['the exquisite', 'corpse', 'shall drink', 'the new', 'wine'], 'vers-libre': ['the door knocks in the attic', 'a button rolls under the chest', 'salt keeps your seat', 'nothing dries'] },
+} as const
+for (const [nom, w, h, clavier, haut, bas] of [['petit', 375, 667, 304, 20, 0], ['courant', 390, 844, CLAVIER, 47, BAS]] as const) {
+  for (const langue of ['fr', 'en'] as const) {
+    test(`clavier ouvert, « Plier » reste en vue à chaque morceau (${nom}, ${langue})`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h })
+      await telephone(page, haut, bas)
+      await entrer(page, '/privacy')
+      for (const [structureId, textes] of Object.entries(MORCEAUX[langue])) {
+        for (const i of LES_PLUS_HAUTS[structureId]) {
+          await page.evaluate(([structureId, textes, i, langue]) => {
+            localStorage.setItem('cadavre-onboarding-done', '1')
+            localStorage.setItem('langue', langue)
+            localStorage.setItem('brouillon-actuel', JSON.stringify({
+              poemeId: 'clavier', total: textes.length, caseIndex: i, voixParSlot: {},
+              cases: textes.slice(0, i).map((texte, k) => ({ numero: k + 1, fonction: 'f', consigne: 'c', auteur: 'humain', moi: true, texte, ts: 1 })),
+              config: { structureId, visibilite: 'dernier-mot', premierJoueur: 'humain', mode: 'standard', joueursHumains: 1, voixIA: 0 },
+            }))
+          }, [structureId, [...textes], i, langue] as const)
+          await page.goto('/jeu')
+          const champ = page.getByRole('textbox').first()
+          await expect(champ).toBeVisible()
+          await champ.fill(textes[i])
+          await page.evaluate(n => (window as unknown as { ouvrirClavier: (n: number) => void }).ouvrirClavier(n), clavier)
+          await expect.poll(
+            () => page.evaluate(() => Math.round(document.querySelector('.barre-action .action-mot')!.getBoundingClientRect().bottom)),
+            { message: `${structureId}, morceau ${i + 1}`, timeout: 3000 },
+          ).toBeLessThanOrEqual(h - clavier)
+        }
+      }
+    })
+  }
+}
+
+// À l'Atelier, les voix au travail sont listées sous le champ : elles
+// poussaient l'action sous les touches. Le gabarit est tiré au sort, d'où
+// plusieurs vers.
+test('à l’Atelier aussi, « Plier » reste au-dessus du clavier', async ({ page }) => {
+  const h = 667, clavier = 304
+  await page.setViewportSize({ width: 375, height: h })
+  await telephone(page, 20, 0)
+  await page.route('**/api/**', r => r.fulfill({ status: 500, body: '{}' }))
+  await entrer(page, '/privacy')
+  for (const ecrits of [4, 5, 7, 9]) {
+    await page.evaluate(n => {
+      const tous = Array.from({ length: 11 }, (_, i) => i)
+      localStorage.setItem('cadavre-onboarding-done', '1')
+      localStorage.setItem('coach-atelier', '1')
+      localStorage.setItem('atelier-en-cours', JSON.stringify({
+        plan: { totalVers: 11, toursJoueur: tous, toursFragmentJoueur: tous, voixPool: ['cartographe', 'enfant', 'horloger'], echo: true, voixParVers: {} },
+        vers: tous.slice(0, n).map(() => ({ texte: 'la porte bat dans le grenier', auteur: 'humain', voix: [] })),
+      }))
+    }, ecrits)
+    await page.goto('/jeu-atelier')
+    const champ = page.getByRole('textbox').first()
+    await expect(champ).toBeVisible()
+    await champ.fill('une lampe')
+    await page.evaluate(n => (window as unknown as { ouvrirClavier: (n: number) => void }).ouvrirClavier(n), clavier)
+    await expect.poll(
+      () => page.evaluate(() => Math.round(document.querySelector('.barre-action .action-mot')!.getBoundingClientRect().bottom)),
+      { message: `vers ${ecrits + 1}`, timeout: 3000 },
+    ).toBeLessThanOrEqual(h - clavier)
+  }
+})
 
 test('la page qui défile passe sous l’heure, jamais par-dessus', async ({ page }) => {
   await telephone(page)

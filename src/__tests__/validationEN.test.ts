@@ -25,8 +25,9 @@ describe('validation stricte EN — verbes', () => {
 })
 
 describe('validation stricte EN — noms et groupes nominaux', () => {
-  it('accepte un nom avec article', () => {
-    expect(strict('the rain', 'nom').valide).toBe(true)
+  it('veut le nom seul : son article est déjà dans la case d’avant', () => {
+    expect(strict('rain', 'nom').valide).toBe(true)
+    expect(strict('the rain', 'nom').valide).toBe(false)
   })
   it('refuse une phrase complète comme nom', () => {
     expect(strict('the rain falls on the roof', 'nom').valide).toBe(false)

@@ -92,7 +92,7 @@ const SECTIONS: Section[] = [
     intro: tr("Chaque joueur écrit un morceau de phrase ou de vers, sans voir ce que l'autre a écrit. Le poème révélé à la fin est toujours une surprise.", 'Each player writes a piece of a sentence or a line, without seeing what the other wrote. The poem revealed at the end is always a surprise.'),
     groupes: [
       { titre: tr('Structures', 'Structures'), lignes: [
-        { label: tr('Phrase courte', 'Short sentence'), detail: tr('Trois morceaux : sujet, verbe, complément.', 'Three pieces: subject, verb, complement.'), exemple: tr("L'ombre / glisse / dans la nuit froide", 'The shadow / slides / through the cold night') },
+        { label: tr('Phrase courte', 'Short sentence'), detail: tr('Trois morceaux : sujet, verbe, complément.', 'Three pieces: subject, verb, complement.'), exemple: tr("L'ombre portée / dévore / la nuit froide", 'The cast shadow / devours / the cold night') },
         { label: tr('Phrase étoffée', 'Full sentence'), detail: tr('Cinq morceaux, la forme de Breton et de ses amis.', 'Five pieces, the form of Breton and his friends.'), exemple: tr('Le cadavre exquis boira le vin nouveau', 'The exquisite corpse will drink the new wine') },
         { label: tr('Vers libre', 'Free verse'), detail: tr('De quatre à douze vers, sans contrainte.', 'From four to twelve lines, no constraint.') },
       ] },

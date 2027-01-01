@@ -2363,3 +2363,54 @@ français).
 - Vérifié dans Chromium, encoche et clavier simulés. Aucun iPhone réel ni
   WebKit dans les sessions : le doute qui reste se lève sur le téléphone de
   l'auteur.
+
+## Ce que la phrase exige se demande — 1er janvier 2027
+
+« Ici dans le mode écrit à 5 fragments il est demandé d'écrire un nom, il
+faudrait qu'il soit demandé un déterminant + nom, sinon la phrase ne
+fonctionne pas. Vérifie pour tous les modes écrits. »
+
+L'affiche avait raccourci les consignes et comptait sur les exemples pour
+montrer l'article. **Un exemple ne dit pas une règle** : ce que la phrase
+exige est maintenant écrit (`lib/consigneAffichee.ts`).
+
+| mode | case | avant | maintenant |
+|---|---|---|---|
+| cinq morceaux, FR | 1 et 4 | Un nom | Un nom et son article |
+| cinq morceaux, EN | 1 et 4 | An adjective | An article and an adjective |
+| cinq morceaux, EN | 2 et 5 | A noun | A noun, no article |
+| trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | « avec son article », et ses propres exemples au complément |
+| les deux phrases | le verbe | Un verbe | Un verbe conjugué, « qui agit sur quelque chose » |
+| Atelier | toutes | « Syntagme », « un groupe nominal » | les mots des autres modes |
+
+Le vers libre et le poème du jour n'étaient pas touchés.
+
+### Le verbe était le défaut le plus profond
+
+Un complément suit **toujours** le verbe des deux phrases, et l'écran donnait
+pour exemples « disparaît, se tait ». Les voix écrivaient dans la même case :
+« l'ombre portée culmine un vieux miroir ». L'Atelier connaissait la règle
+(`verbe-transitif`) ; les deux phrases, la Découverte et le salon, non.
+
+- les grilles demandent `verbe-transitif` (`structures/index.ts`) ;
+- le serveur refuse les verbes sans complément les plus francs et puise
+  alors dans la réserve (`sansComplement`, `api/claude.ts`). « glisse » ou
+  « murmure » passent : ils s'emploient aussi avec un complément ;
+- la réserve des voix a perdu les siens (« culmine », « se dépose »,
+  « stridule »), trente et un mots remplacés (13 en français, 18 en
+  anglais) dans le registre de chaque voix :
+  **à relire par l'auteur** avec le reste de la réserve ;
+- la correction finale accorde le verbe en nombre (« les chevaux dévorent ») :
+  la consigne interdisait d'y toucher ;
+- en validation stricte, l'oubli de l'article, l'infinitif et le verbe
+  pronominal se disent. En « souple », le réglage par défaut, tout passe.
+
+### Le clavier réel est plus haut que le simulé
+
+Sur la capture de l'auteur, « Plier » était caché. iOS pose une barre
+(^ v ✓) sur le clavier : **393 points sur 844**, et non 336. La mesure
+d'hier passait donc à tort. `useClavierOuvert` pose `data-clavier` sur
+`<html>` : l'action, l'aide et la consigne se tassent pour tous les écrans ;
+sur un petit iPhone l'en-tête se retire le temps d'écrire. Les plis se
+serrent, **leur nombre reste exact**.
+

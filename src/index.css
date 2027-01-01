@@ -189,7 +189,7 @@
   .action-mot {
     font-family: 'Bodoni Moda', serif;
     font-weight: 900;
-    font-size: 54px;
+    font-size: var(--corps, 54px);
     line-height: 1.05;
     letter-spacing: -0.045em;
     margin-left: -0.03em;
@@ -230,6 +230,20 @@
      papillon du guide, elle laissait une bande noire vide sous le mot. */
   .barre-action { --sous: max(0px, var(--sa-bottom) - var(--coach, 0px)); }
   .barre-action .action { min-height: calc(92px + var(--sous)); padding-bottom: calc(6px + var(--sous)); }
+
+  /* ── Clavier ouvert ──
+     Le clavier d'un iPhone et la barre qu'il porte prennent près de la moitié
+     de l'écran (393 points sur 844) : l'action se tasse, l'aide lui cède la
+     place. `data-clavier` est posé par `useClavierOuvert.ts`. */
+  html[data-clavier] .barre-action .action { min-height: 62px; padding-block: 0 4px; }
+  html[data-clavier] .barre-action .action-mot { font-size: min(44px, var(--corps, 44px)); }
+  html[data-clavier] .cede-au-clavier { display: none; }
+  html[data-clavier] .consigne-detail { font-size: 16px !important; }
+  /* Un petit iPhone n'a plus que 363 points : l'en-tête se retire le temps
+     d'écrire. Il reste lu, et revient avec la page entière. */
+  @media (max-height: 700px) {
+    html[data-clavier] .tour-ecrit .entete { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
 
   /* ── Un bouton plein dans la page ── */
   .btn-primaire {

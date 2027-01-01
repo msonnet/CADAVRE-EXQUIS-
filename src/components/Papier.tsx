@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { gravure, type Morceau } from '../reve'
 import type { Visibilite } from '../types'
+import { tr } from '../i18n'
+import { mono } from '../lib/typo'
 
 /**
  * La feuille du jeu — les pièces du feuillet fermé et du feuillet en cours.
@@ -29,11 +31,13 @@ export const PLIURE_RESTE = 0.4
 
 /** La hauteur d'une bande rabattue : trente pixels, moins quand elles sont onze. */
 export const hauteurDuPli = (n: number) => Math.min(30, Math.max(9, Math.round(96 / Math.max(1, n))))
+/** Clavier ouvert : autant de plis, tassés dans une trentaine de pixels. */
+const hauteurSerree = (n: number) => Math.min(14, Math.max(3, Math.round(30 / Math.max(1, n))))
 
 /** Les bandes déjà rabattues : une par morceau écrit, chacune sur sa pliure. */
-export function Plis({ n }: { n: number }) {
+export function Plis({ n, serre = false }: { n: number; serre?: boolean }) {
   if (n <= 0) return null
-  const h = hauteurDuPli(n)
+  const h = serre ? hauteurSerree(n) : hauteurDuPli(n)
   return (
     <div aria-hidden data-tranches={n} style={{ position: 'relative', height: n * h, overflow: 'hidden' }}>
       {Array.from({ length: n }, (_, i) => (
@@ -66,8 +70,11 @@ export function FaceFermee({ tranches, children, style }: {
  * Le feuillet en cours, d'un bord à l'autre de la page : les bandes
  * rabattues, ce que la dernière laisse dépasser, et la case où l'on écrit.
  */
-export function Feuillet({ plis, levre, children, style }: {
+export function Feuillet({ plis, levre, serre = false, children, style }: {
   plis: number
+  /** Clavier ouvert : les plis se tassent, leur nombre reste exact. À pleine
+      hauteur, ils poussaient « Plier » sous la barre du clavier. */
+  serre?: boolean
   encre?: string
   levre?: ReactNode
   children: ReactNode
@@ -75,9 +82,9 @@ export function Feuillet({ plis, levre, children, style }: {
 }) {
   return (
     <div data-feuillet={plis} style={{ position: 'relative', ...SURFACE_PAPIER, ...style }}>
-      <Plis n={plis} />
+      <Plis n={plis} serre={serre} />
       {plis > 0 && levre && (
-        <div data-levre style={{ position: 'relative', padding: '10px 16px 14px' }}>
+        <div data-levre style={{ position: 'relative', padding: serre ? '7px 16px 8px' : '10px 16px 14px' }}>
           {levre}
           <div aria-hidden className="pli" style={{ top: '100%' }} />
         </div>
@@ -124,6 +131,25 @@ export function JambesDuFeuillet({ jambes }: { jambes: Morceau }) {
         style={{ position: 'absolute', left: '50%', top: -34, width: Math.round(jambes.large * 0.88), transform: 'translateX(-50%)', maxWidth: 'none' }}
       />
     </div>
+  )
+}
+
+/** La lèvre du pli : ce qui en dépasse, et le mot pour le dire. Clavier ouvert, sur une ligne. */
+export function LevreDuPli({ texte, visibilite, id, serre }: { texte: string; visibilite: Visibilite; id: string; serre: boolean }) {
+  const legende = tr('Il dépasse du pli', 'Showing under the fold')
+  if (serre) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+        <span style={{ ...mono, fontSize: 15.5, flexShrink: 0 }}>{legende}</span>
+        <span id={id} data-echo style={{ fontFamily: "'Bodoni Moda', serif", fontWeight: 900, fontSize: 22, lineHeight: 1.1, letterSpacing: '-0.03em', overflowWrap: 'anywhere' }}>{texte}</span>
+      </div>
+    )
+  }
+  return (
+    <>
+      <div style={{ ...mono, fontSize: 15.5, marginBottom: 5 }}>{legende}</div>
+      <EchoDuPli id={id} texte={texte} visibilite={visibilite} />
+    </>
   )
 }
 

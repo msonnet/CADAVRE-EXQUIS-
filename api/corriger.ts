@@ -105,7 +105,8 @@ TÂCHE — effectue exactement ces étapes dans l'ordre :
 2. Accorde l'adjectif du bloc 2 avec ce nom (genre et nombre). Accorde aussi l'article interne du bloc 1 si nécessaire.
 3. Identifie le NOM PRINCIPAL du groupe complément (bloc 4).
 4. Accorde l'adjectif du bloc 5 avec ce nom (genre et nombre). Accorde aussi l'article interne du bloc 4 si nécessaire.
-5. Garde rigoureusement identiques : tous les noms, le verbe (bloc 3), les adverbes.
+5. Accorde le verbe du bloc 3 en NOMBRE avec le nom principal du bloc 1 (« les chevaux » + « dévore » → « dévorent »). Garde le même verbe et le même temps.
+6. Garde rigoureusement identiques tous les noms et les adverbes. N'ajoute et ne retire aucun mot.
 
 Réponds avec LA PHRASE CORRIGÉE UNIQUEMENT, sur une seule ligne, sans guillemets ni explication.`
 
@@ -113,7 +114,7 @@ Réponds avec LA PHRASE CORRIGÉE UNIQUEMENT, sur une seule ligne, sans guilleme
       // 3 blocs : groupe-nominal sujet | verbe | groupe-nominal complément
       const roles = [
         'groupe nominal sujet',
-        'verbe conjugué — INVARIABLE',
+        'verbe conjugué',
         'groupe nominal complément',
       ]
       const blocLines = blocs.map((b, i) =>
@@ -126,7 +127,7 @@ Chaque joueur a écrit UN bloc sans voir les autres :
 ${blocLines}
 
 RÈGLES STRICTES :
-1. Ne touche JAMAIS au verbe (bloc 2).
+1. Accorde le verbe (bloc 2) en NOMBRE avec le nom principal du bloc 1 (« les chevaux » + « dévore » → « dévorent »). Garde le même verbe et le même temps : rien d'autre n'y change.
 2. Dans chaque groupe nominal (blocs 1 et 3), corrige les accords INTERNES : l'article et tous les adjectifs doivent s'accorder en genre et en nombre avec le nom principal du groupe.
 3. Ne change JAMAIS les noms eux-mêmes.
 4. Conserve l'ordre des mots et tous les mots non-concernés par les accords.

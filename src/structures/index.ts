@@ -4,7 +4,7 @@ import { langueActuelle } from '../i18n'
 export interface DefinitionCase {
   fonction: string
   consigne: string
-  type: 'nom' | 'verbe' | 'adjectif' | 'adverbe' | 'groupe-nominal' | 'groupe-nominal-riche' | 'groupe-verbal' | 'proposition' | 'libre' | 'article-adj'
+  type: 'nom' | 'verbe' | 'verbe-transitif' | 'adjectif' | 'adverbe' | 'groupe-nominal' | 'groupe-nominal-riche' | 'groupe-verbal' | 'proposition' | 'libre' | 'article-adj'
 }
 
 export interface Structure {
@@ -16,6 +16,12 @@ export interface Structure {
   nombreCasesVariable?: { min: number; max: number }
 }
 
+/*
+  Dans les deux phrases, un complément suit TOUJOURS le verbe. La case demande
+  donc un verbe transitif : avec « un verbe conjugué », une voix pouvait poser
+  « vacille » et la phrase se cassait, « l'ombre portée vacille un vieux
+  miroir ». L'Atelier le savait déjà (`V_TRANSITIF`), les deux phrases non.
+*/
 export const STRUCTURES: Structure[] = [
 
   // 1. Phrase courte (3 cases)
@@ -25,7 +31,7 @@ export const STRUCTURES: Structure[] = [
     description: '3 cases — sujet, verbe, complément',
     cases: [
       { fonction: 'sujet', consigne: 'un groupe nominal sujet', type: 'groupe-nominal-riche' },
-      { fonction: 'verbe', consigne: 'un verbe conjugué', type: 'verbe' },
+      { fonction: 'verbe', consigne: 'un verbe transitif conjugué', type: 'verbe-transitif' },
       { fonction: 'complément', consigne: 'un groupe nominal complément', type: 'groupe-nominal-riche' },
     ],
   },
@@ -40,7 +46,7 @@ export const STRUCTURES: Structure[] = [
     cases: [
       { fonction: 'sujet', consigne: 'article + nom — ex : "le cadavre", "une ombre", "un couteau"', type: 'groupe-nominal' },
       { fonction: 'adjectif du sujet', consigne: "adjectif qualificatif seul — ex : 'exquis', 'nocturne', 'brisé'", type: 'adjectif' },
-      { fonction: 'verbe', consigne: "verbe conjugué — ex : 'boira', 'dévore', 'hante'", type: 'verbe' },
+      { fonction: 'verbe', consigne: "verbe transitif conjugué — ex : 'boira', 'dévore', 'hante'", type: 'verbe-transitif' },
       { fonction: 'complément', consigne: 'article + nom — ex : "le vin", "la flamme", "un miroir"', type: 'groupe-nominal' },
       { fonction: 'adjectif du complément', consigne: "adjectif qualificatif seul — ex : 'nouveau', 'opaque', 'sourd'", type: 'adjectif' },
     ],
@@ -71,7 +77,7 @@ export const STRUCTURES_EN: Structure[] = [
     description: '3 parts — subject, verb, object',
     cases: [
       { fonction: 'subject', consigne: 'a subject noun phrase', type: 'groupe-nominal-riche' },
-      { fonction: 'verb', consigne: 'a conjugated verb', type: 'verbe' },
+      { fonction: 'verb', consigne: 'a conjugated transitive verb', type: 'verbe-transitif' },
       { fonction: 'object', consigne: 'an object noun phrase', type: 'groupe-nominal-riche' },
     ],
   },
@@ -92,7 +98,7 @@ export const STRUCTURES_EN: Structure[] = [
     cases: [
       { fonction: 'subject adjective', consigne: 'article + adjective — ex: "the exquisite", "a nocturnal", "a broken"', type: 'article-adj' },
       { fonction: 'subject', consigne: "a single noun — ex: 'corpse', 'shadow', 'knife'", type: 'nom' },
-      { fonction: 'verb', consigne: "a conjugated verb — ex: 'drinks', 'devours', 'haunts'", type: 'verbe' },
+      { fonction: 'verb', consigne: "a conjugated transitive verb — ex: 'drinks', 'devours', 'haunts'", type: 'verbe-transitif' },
       { fonction: 'object adjective', consigne: 'article + adjective — ex: "the new", "an opaque", "a hollow"', type: 'article-adj' },
       { fonction: 'object', consigne: "a single noun — ex: 'wine', 'flame', 'mirror'", type: 'nom' },
     ],

@@ -23,7 +23,7 @@ describe('la phrase canonique de Breton, en anglais', () => {
   })
 
   it('l\'adjectif précède le nom, comme en anglais', () => {
-    expect(s.cases.map(c => c.type)).toEqual(['article-adj', 'nom', 'verbe', 'article-adj', 'nom'])
+    expect(s.cases.map(c => c.type)).toEqual(['article-adj', 'nom', 'verbe-transitif', 'article-adj', 'nom'])
   })
 
   it('chaque case accepte ce que la phrase canonique y met', () => {

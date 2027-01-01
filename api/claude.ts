@@ -224,6 +224,21 @@ const TETES_LOCUTION_ADV = new Set([
   'dans', 'entre', 'sur', 'nulle', 'quelque', 'tout', 'là-bas',
 ])
 
+/**
+ * Les verbes qui ne prennent pas de complément, et que les voix aiment trop.
+ *
+ * La consigne les interdit déjà ; une consigne seule n'a jamais suffi dans ce
+ * projet. Seulement les francs cas : « glisse », « murmure » ou « pèse »
+ * s'emploient aussi avec un complément, on les laisse.
+ */
+const INTRANSITIF_FR = /^(trembl|tressaill|frissonn|fremi|vacill|chavir|titub|chancel|disparai|disparu|apparai|apparu|tomb|demeur|somnol|dor[mt]|meur(s|t|ent)?$|mour|agonis|rod|deriv|scintill|miroit|etincel|stridul|culmin|ramp|lui(t|s|sent|ra|sait)$|git$|persist|subsist|exist|resist|surgi|jailli|affleur)/
+const INTRANSITIF_EN = /^(trembl|shiver|shudder|waver|totter|stagger|vanish|disappear|appear|fall|fell$|remain|linger|slumber|sleep|slept|die[sd]?$|prowl|drift|glow|glimmer|shimmer|flicker|twinkl|exist|persist|emerg|arise|arose|crawl|lurk|gleam)/
+function sansComplement(texte: string, langue: 'fr' | 'en'): boolean {
+  const t = texte.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (langue === 'en') return INTRANSITIF_EN.test(t)
+  return /^(se\s|s['’])/.test(t) || INTRANSITIF_FR.test(t)
+}
+
 // Valide et normalise la sortie du modèle selon le type attendu.
 // Retourne '' si invalide (déclenchera le fallback).
 export function normaliserSortie(texte: string, type: TypeCase, langue: 'fr' | 'en' = 'fr', determinant?: unknown): string {
@@ -261,6 +276,8 @@ export function normaliserSortie(texte: string, type: TypeCase, langue: 'fr' | '
     }
     case 'verbe':
     case 'verbe-transitif': {
+      // Un complément suit : « se tait » ou « vacille » casseraient la phrase.
+      if (type === 'verbe-transitif' && sansComplement(t, langue)) return ''
       if (mots.length > 3) return mots.slice(0, 2).join(' ')
       return t
     }

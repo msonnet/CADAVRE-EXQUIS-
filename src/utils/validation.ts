@@ -185,6 +185,24 @@ function ouvreSurUnDeterminant(mot: string): boolean {
   return ARTICLES.has(normaliser(mot).replace(/['’].*$/, ''))
 }
 
+/** Ce qui tient lieu d'article sans en être un : « chaque fêlure », « trois corbeaux ». */
+const AUTRES_DETERMINANTS = new Set([
+  'chaque','tout','toute','tous','toutes','quelque','quelques','plusieurs','maint','mainte',
+  'nul','nulle','aucun','aucune','certain','certaine','certains','certaines',
+  'ledit','ladite','lesdits','lesdites','deux','trois','quatre','cinq','six','sept','huit',
+  'neuf','dix','onze','douze','treize','vingt','trente','cent','mille',
+])
+
+/**
+ * Le nom est-il venu sans son article ? « vin » dans la case du complément
+ * casse la phrase : « le cadavre exquis boira vin nouveau ». Un nom propre
+ * s'en passe, et se reconnaît à sa capitale.
+ */
+function sansDeterminant(texte: string): boolean {
+  const tete = mots(texte)[0] ?? ''
+  return !ouvreSurUnDeterminant(tete) && !AUTRES_DETERMINANTS.has(normaliser(tete)) && !/^\p{Lu}/u.test(tete)
+}
+
 function contientArticle(texte: string): boolean {
   return mots(texte).some(m => ARTICLES.has(m.toLowerCase()))
 }
@@ -299,6 +317,10 @@ function validerCaseEN(texte: string, type: TypeCase): ResultatValidation {
       if (contientVerbeEN(texte) && n > 2) {
         return { valide: false, message: 'Are you sure? The prompt asks for a noun, not a sentence.' }
       }
+      // The article is already written, one piece before: « the exquisite the corpse ».
+      if (n > 1 && ARTICLES_EN.has(normEN(ms[0]))) {
+        return { valide: false, message: 'The noun alone: its article is already written.' }
+      }
       return { valide: true }
     }
 
@@ -331,6 +353,9 @@ function validerCaseEN(texte: string, type: TypeCase): ResultatValidation {
       if (n === 2 && contientArticleEN(texte)) return { valide: true }
       if (n === 1 && contientArticleEN(texte)) {
         return { valide: false, message: "Write the article AND the adjective (e.g. 'a dark', 'the old')." }
+      }
+      if (!ARTICLES_EN.has(normEN(ms[0] ?? ''))) {
+        return { valide: false, message: "The article is missing (e.g. 'a dark', 'the old')." }
       }
       return { valide: true }
     }
@@ -401,7 +426,9 @@ function validerCaseEN(texte: string, type: TypeCase): ResultatValidation {
 export function validerCase(
   texte: string,
   type: TypeCase,
-  niveau: NiveauValidation
+  niveau: NiveauValidation,
+  /** L'Atelier admet le nom nu à certaines places : « lacune penche sur l'abîme ». */
+  nomNuAdmis = false,
 ): ResultatValidation {
   // Anglais : validation par catégorie — pas d'accords ni de genre, mais les
   // mêmes garde-fous de forme que le français (verbe présent, longueurs, têtes).
@@ -421,6 +448,14 @@ export function validerCase(
   switch (type) {
     case 'verbe':
     case 'verbe-transitif': {
+      // « dévorer », « ouvrir » : aucune forme conjuguée au singulier ne finit
+      // par -er, -ir ni -oir.
+      if (mots(texte).length === 1 && /(er|ir)$/.test(normaliser(texte.trim()))) {
+        return { valide: false, message: 'Conjugue-le : « dévore », « boira ».' }
+      }
+      if (type === 'verbe-transitif' && porteUnReflechi(texte) && /^s(e\s|['’])/i.test(texte.trim())) {
+        return { valide: false, message: 'Un complément suivra : il faut un verbe qui agit sur quelque chose, « dévore », « hante ».' }
+      }
       if (contientVerbe(texte)) return { valide: true }
       // Tolerer les formes non reconnues si mot unique sans article
       if (mots(texte).length === 1 && !contientArticle(texte)) return { valide: true }
@@ -460,6 +495,9 @@ export function validerCase(
           message: 'La consigne demande un groupe nominal court — un article et un nom, pas une phrase.',
         }
       }
+      if (!nomNuAdmis && sansDeterminant(texte)) {
+        return { valide: false, message: 'Il manque l’article : « le vin », « un miroir ».' }
+      }
       return { valide: true }
     }
 
@@ -469,6 +507,9 @@ export function validerCase(
           valide: false,
           message: 'Es-tu sûr ? La consigne demande un groupe nominal, pas une phrase complète.',
         }
+      }
+      if (!nomNuAdmis && sansDeterminant(texte)) {
+        return { valide: false, message: 'Il manque l’article : « l’ombre portée », « un souffle perdu ».' }
       }
       return { valide: true }
     }

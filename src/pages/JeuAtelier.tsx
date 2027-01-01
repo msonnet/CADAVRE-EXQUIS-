@@ -13,10 +13,10 @@ import { sauvegarderPoeme } from '../db'
 import type { Poeme, Case } from '../types'
 import { placerVoix, multiplicitesVoix, type PlanAtelier } from './Atelier'
 import { Action, BarreAction, EnTete } from '../components/Interface'
-import { Bande, EchoDuPli, Feuillet, JambesDuFeuillet, TeteDuFeuillet } from '../components/Papier'
+import { Bande, LevreDuPli, Feuillet, JambesDuFeuillet, TeteDuFeuillet } from '../components/Papier'
 import QuestionBande from '../components/QuestionBande'
 import { useClavierOuvert } from '../hooks/useClavierOuvert'
-import { corpsDuChamp } from '../lib/consigneAffichee'
+import { consigneAffichee, corpsDuChamp } from '../lib/consigneAffichee'
 import { corpsDuTitre } from '../lib/titre'
 import { mono, phrase } from '../lib/typo'
 import { accorderDislocation } from '../lib/accord'
@@ -1375,7 +1375,7 @@ export default function JeuAtelier() {
     if (!t || !fragGabarit || fragTextes[fragSlotJoueur] !== null) return
     // La case du médium se valide contre son type, exactement comme celle
     // qu'on demande aux voix : c'est le même gabarit grammatical.
-    const v = validerCase(t, fragGabarit[fragSlotJoueur].type as TypeCase, niveauValidation)
+    const v = validerCase(t, fragGabarit[fragSlotJoueur].type as TypeCase, niveauValidation, !!fragGabarit[fragSlotJoueur].nu)
     if (!v.valide) { setErreur(v.message ?? tr('Texte invalide.', 'Invalid text.')); return }
     setErreur(null)
     // La question du médium retrouve son point d'interrogation, comme celle des voix
@@ -1406,22 +1406,23 @@ export default function JeuAtelier() {
       ? seul ? tr('Referme-le sans te relire.', 'Close it without rereading yourself.') : tr("Il t'appartient. Referme le poème.", 'It is yours. Close the poem.')
       : seul ? tr('Ta mémoire seule guide la main.', 'Memory alone guides your hand.') : tr('La main te revient.', 'The pen returns to you.')
 
-  /** « SUJET » est une clé que lit le moteur ; à l'écran, « Sujet ». */
-  const nomDuRole = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
   const aEcrire = tourFragmentJoueur && fragGabarit
     ? fragTextes[fragSlotJoueur] === null ? fragGabarit[fragSlotJoueur] : null
     : null
+  // Ce qu'on demande, dans les mots des autres modes : « Syntagme » et « un
+  // groupe nominal » parlent au moteur, pas à la main qui écrit.
+  const demande = aEcrire ? consigneAffichee(aEcrire.consigne, aEcrire.type) : null
   const versEntier = tourJoueur && !tourFragmentJoueur
   const deposer = versEntier ? deposerVers : deposerFragment
-  const titre = aEcrire
-    ? nomDuRole(aEcrire.role)
+  const titre = demande
+    ? demande.titre
     : versEntier
       ? premier ? tr('Le premier vers', 'The first line') : dernier ? tr('Le dernier vers', 'The last line') : tr('Un vers', 'A line')
       : termine ? tr('Le poème se referme', 'The poem closes') : tr('Les voix écrivent', 'The voices are writing')
 
   /** Les voix au travail : la case de chacune, et si elle a fini. */
   const table = voixEnCours.length > 0 && (
-    <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: 0 }}>
+    <ul className={aEcrire ? 'cede-au-clavier' : undefined} style={{ listStyle: 'none', margin: '14px 0 0', padding: 0 }}>
       {voixEnCours.map((v, k) => (
         <li key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, borderTop: `1px solid ${encre}`, padding: '7px 0 9px' }}>
           <span style={{ ...mono, fontSize: 17 }}>{tr('Voix', 'Voice')} {v.num}, {v.role.toLowerCase()}</span>
@@ -1432,7 +1433,7 @@ export default function JeuAtelier() {
   )
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+    <PageTransition className="tour-ecrit page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
 
       {/* ── MINI-GUIDE (première séance uniquement) ── */}
       <MiniCoach
@@ -1472,21 +1473,17 @@ export default function JeuAtelier() {
         {seance && <TeteDuFeuillet tete={seance.cadavre.tete} cachee={serre} />}
         <Feuillet
           plis={idx}
-          levre={echoTexte ? (
-            <>
-              <div style={{ ...mono, fontSize: 15.5, marginBottom: 5 }}>{tr('Il dépasse du pli', 'Showing under the fold')}</div>
-              <EchoDuPli id="atelier-echo" texte={echoTexte} visibilite="dernier-mot" />
-            </>
-          ) : null}
+          serre={serre}
+          levre={echoTexte ? <LevreDuPli id="atelier-echo" texte={echoTexte} visibilite="dernier-mot" serre={serre} /> : null}
           style={{ margin: '0 -4px' }}
         >
           <Bande>
             <motion.div key={idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(titre, serre ? 38 : 58, { part: 0.9, ligne: serre }) }}>{titre}</h1>
+              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(titre, serre ? 38 : 58, { part: 0.9, ligne: serre }) }}>{titre}</h1>
               {(aEcrire || versEntier) && (
-                <p id="atelier-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>
+                <p id="atelier-detail" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>
                   {aEcrire
-                    ? <>{aEcrire.consigne}{fragGabarit!.length === 1 ? tr(', et tu es seul sur ce vers', ', and you are alone on this line') : tr(`, morceau ${fragSlotJoueur + 1} sur ${fragGabarit!.length}`, `, piece ${fragSlotJoueur + 1} of ${fragGabarit!.length}`)}</>
+                    ? <>{serre ? demande?.court : demande?.detail}<span className="cede-au-clavier" style={{ display: serre ? undefined : 'block' }}>{fragGabarit!.length === 1 ? tr('Tu es seul sur ce vers', 'You are alone on this line') : tr(`Morceau ${fragSlotJoueur + 1} sur ${fragGabarit!.length}`, `Piece ${fragSlotJoueur + 1} of ${fragGabarit!.length}`)}</span></>
                     : consigneJoueur}
                 </p>
               )}

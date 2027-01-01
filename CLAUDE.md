@@ -133,6 +133,7 @@ défaites. Ce fichier-ci ne garde que l'état, les règles et la carte.
 | recueil, page du poème | « La carte du Recueil », « Le recueil s'ouvre en feuille » | `Bibliotheque.tsx`, `PoemeDetail.tsx`, `src/lib/voyage.ts`, `FeuilletVoyageur.tsx` |
 | dévoilement, feuille de papier | « Le dévoilement », « La feuille de papier », « La feuille pliée, au doigt » | `FeuillePliee.tsx`, `src/lib/paquet.ts`, `PoemeDevoile.tsx`, `Depli.tsx`, `src/lib/rythme.ts`, `src/lib/papier.ts` |
 | écriture, pli, rabat | « Le pli à l'écriture » | `Jeu.tsx`, `Papier.tsx`, `Rabat.tsx`, `src/lib/pli.ts` |
+| consignes des cases, verbe et article | « Ce que la phrase exige se demande » | `src/lib/consigneAffichee.ts`, `src/structures/index.ts`, `api/claude.ts` |
 | fin de partie, coutures | « La fin de partie — le poème parle d'abord » | `FinDePartie.tsx`, `src/lib/plis.ts`, `src/lib/composition.ts` |
 | table locale, prénoms | « La table locale » | `src/lib/table.ts`, `NomsDesMains.tsx` |
 | poème du jour | « Le poème du jour » | `api/_jour.ts`, `src/lib/jourLogique.ts`, `PoemeDuJour.tsx` |
@@ -202,6 +203,8 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
   (journal, « Les défauts d'affichage »).
 - `tr()` rend des **espaces insécables** en français devant « : ; ? ! » :
   une mesure qui cherche ce texte à l'identique doit en tenir compte.
+- Le clavier d'un iPhone compte la barre qu'iOS pose dessus : **393 points
+  sur 844**, 304 sur 667. Simuler moins haut laisse passer un bouton caché.
 - Un vers a deux nœuds texte pendant le dépli (le dessin et sa copie
   `.sr-only`) : `getByText(…).last()` est le dessin.
 - Le plan Hobby de Vercel : un seul cron par jour, douze fonctions au plus.
@@ -311,7 +314,7 @@ sont connectés sur l'ordinateur de l'auteur, pas dans les sessions cloud.
 - Claude API (voix IA), fal.ai (illustrations FLUX)
 - Capacitor (iOS + Android natif)
 - i18n maison : `tr(fr, en)` + `langueActuelle()` (`src/i18n/`)
-- Tests : Vitest (876 tests unitaires) + Playwright (184 tests E2E, FR et EN)
+- Tests : Vitest (884 tests unitaires) + Playwright (189 tests E2E, FR et EN)
 
 ## Branche de développement
 `claude/cadavre-exquis-pwa-SlVtb` (= main)

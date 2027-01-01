@@ -31,7 +31,7 @@ import { puiserReserve } from '../lib/reserveVoix'
 import { libelleReserve } from '../lib/attribution'
 import { zoneVivante } from '../lib/a11y'
 import { resteDuPli } from '../lib/pli'
-import { Feuillet, Bande, EchoDuPli, TeteDuFeuillet, JambesDuFeuillet } from '../components/Papier'
+import { Feuillet, Bande, EchoDuPli, LevreDuPli, TeteDuFeuillet, JambesDuFeuillet } from '../components/Papier'
 import { Action, BarreAction, EnTete } from '../components/Interface'
 import Rabat from '../components/Rabat'
 
@@ -116,6 +116,7 @@ const FALLBACKS_CLIENT_EN: Record<string, string[]> = {
   'article-adj': ['a dark', 'an old', 'the cold', 'a pale', 'the heavy', 'a slow', 'the black', 'a strange', 'the hollow', 'a broken', 'the mute', 'a deep'],
   nom: ['shadow', 'silence', 'night', 'ash', 'void', 'stone', 'mist', 'cold', 'dust', 'wind', 'rain', 'echo', 'flame', 'threshold'],
   verbe: ['slips', 'burns', 'falls', 'trembles', 'remains', 'vanishes', 'weighs', 'drifts', 'haunts', 'grazes', 'resists', 'murmurs', 'wavers', 'sinks'],
+  'verbe-transitif': ['devours', 'grazes', 'swallows', 'cracks', 'crosses', 'gnaws', 'lifts', 'mends', 'cradles', 'tames', 'engulfs', 'erases'],
   adjectif: ['motionless', 'pale', 'deep', 'strange', 'broken', 'nocturnal', 'hollow', 'heavy', 'cold', 'bitter', 'veiled', 'opaque', 'slow', 'mute'],
   adverbe: ['softly', 'slowly', 'in silence', 'without sound', 'forever', 'still', 'elsewhere', 'in vain', 'almost', 'always'],
   'groupe-nominal': ['the shadow', 'the night', 'a breath', 'the ash', 'the sound', 'a light', 'the earth', 'a gaze', 'the rain', 'a wall', 'the hand', 'the silence', 'the edge', 'a voice', 'the water', 'a door'],
@@ -132,6 +133,8 @@ const FALLBACKS_CLIENT_FR: Record<string, string[]> = {
   verbe: ['glisse', 'brûle', 'tombe', 'tremble', 'demeure', 'se tait', 'disparaît', 'pèse',
           'erre', 'veille', 'frôle', 'hante', 'effleure', 'résiste', 'chavire', 'murmure',
           'vacille', 'sombre', 'rôde', 'dérive'],
+  'verbe-transitif': ['dévore', 'effleure', 'avale', 'fissure', 'traverse', 'soulève', 'recoud', 'berce',
+                      'creuse', 'apprivoise', 'engloutit', 'caresse', 'déchire', 'hante', 'retient', 'efface'],
   adjectif: ['immobile', 'pâle', 'profond', 'étrange', 'brisé', 'nocturne', 'creux', 'lourd',
              'froid', 'sourd', 'amer', 'voilé', 'opaque', 'lent', 'nu', 'aigre',
              'muet', 'dense', 'sombre', 'fragile'],
@@ -921,7 +924,7 @@ export default function Jeu() {
       ? tr('Seul ton dernier mot dépassera du pli', 'Only your last word will show')
       : tr('La main suivante lira ce morceau', 'The next hand will read this part')
   return (
-    <PageTransition key="ecrire" className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+    <PageTransition key="ecrire" className="tour-ecrit page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       {zoneAnnonce}
       {entete}
       <motion.div
@@ -939,11 +942,9 @@ export default function Jeu() {
         <div style={{ margin: '0 -4px', color: 'var(--reve-ink)' }}>
           <Feuillet
             plis={cases.length}
+            serre={clavierOuvert}
             levre={contexteVisible ? (
-              <>
-                <div style={{ ...mono, fontSize: 15.5, marginBottom: 5 }}>{tr('Il dépasse du pli', 'Showing under the fold')}</div>
-                <EchoDuPli id="jeu-echo" texte={contexteVisible} visibilite={config.visibilite} />
-              </>
+              <LevreDuPli id="jeu-echo" texte={contexteVisible} visibilite={config.visibilite} serre={clavierOuvert} />
             ) : null}
           >
             <Rabat
@@ -963,12 +964,12 @@ export default function Jeu() {
                 )}
                 {/* Le rang, dit pour l'oreille : le champ le cite en description. */}
                 <span id="jeu-acte" className="sr-only">{acteParle}</span>
-                <h1 id="jeu-consigne" className="titre-page" style={{ margin: '0 0 12px -0.045em', fontSize: corpsDuTitre(consigne.titre, 58, { part: modeHypnotique ? 0.7 : 0.9, ligne: serre }) }}>
+                <h1 id="jeu-consigne" className="titre-page" style={{ margin: `0 0 ${clavierOuvert ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, clavierOuvert ? 40 : 58, { part: modeHypnotique ? 0.7 : 0.9, ligne: serre }) }}>
                   {consigne.titre}
                 </h1>
                 {consigne.detail && (
-                  <p id="jeu-exemple" style={{ ...phrase, lineHeight: 1.25, margin: 0, opacity: 0.74 }}>
-                    {consigne.exemples && <span className="sr-only">{tr('par exemple :', 'for example:')} </span>}{consigne.detail}
+                  <p id="jeu-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0, opacity: 0.74 }}>
+                    {consigne.exemples && <span className="sr-only">{tr('par exemple :', 'for example:')} </span>}{clavierOuvert ? consigne.court : consigne.detail}
                   </p>
                 )}
                 <textarea
@@ -1001,7 +1002,7 @@ export default function Jeu() {
                 {erreur ? (
                   <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>
                 ) : (
-                  <p style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: serre ? '12px 0 0' : 'clamp(12px, 3.4dvh, 32px) 0 0', opacity: 0.74 }}>
+                  <p className={hintQuestion ? undefined : 'cede-au-clavier'} style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: serre ? '12px 0 0' : 'clamp(12px, 3.4dvh, 32px) 0 0', opacity: 0.74 }}>
                     {hintQuestion ? tr('Une question finit par un point d’interrogation', 'A question ends with a question mark') : secret}
                   </p>
                 )}
@@ -1010,7 +1011,7 @@ export default function Jeu() {
           </Feuillet>
         </div>
         {/* Clavier ouvert, les jambes se retirent : l'action remonte. */}
-        {seance && !serre ? <JambesDuFeuillet jambes={seance.cadavre.jambes} /> : <div style={{ height: 14 }} />}
+        {seance && !serre ? <JambesDuFeuillet jambes={seance.cadavre.jambes} /> : <div style={{ height: clavierOuvert ? 6 : 14 }} />}
         <BarreAction style={clavierOuvert ? { marginTop: 0 } : undefined}>
           <Action
             onClick={soumettre}

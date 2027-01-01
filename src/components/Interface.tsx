@@ -104,7 +104,7 @@ export function Action({
 }) {
   return (
     <button type="button" {...reste} className={className ? `action ${className}` : 'action'}>
-      <span className="action-mot" style={{ fontSize: corpsDuTitre(children, corps, { part: note ? 0.58 : 1, ligne: true }) }}>
+      <span className="action-mot" style={{ ['--corps' as string]: corpsDuTitre(children, corps, { part: note ? 0.58 : 1, ligne: true }) }}>
         {children}
       </span>
       {note && <span className="action-note">{note}</span>}

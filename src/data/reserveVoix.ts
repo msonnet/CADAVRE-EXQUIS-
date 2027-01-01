@@ -25,7 +25,8 @@
  *               EN : le nom NU (« ford ») — la grille anglaise sépare
  *               l'article-adjectif du nom.
  *   · `gnr`   — un groupe nominal étoffé, sujet ou complément.
- *   · `verbe` — conjugué à la troisième personne du présent.
+ *   · `verbe` — conjugué à la troisième personne du présent, et TRANSITIF :
+ *               un complément le suit dans les deux phrases.
  *   · `adj`   — FR : l'adjectif seul, au masculin singulier ; l'accord se
  *               fait à la couture, comme pour un fragment écrit par une main.
  *               EN : article + adjectif (« an unsurveyed »), la case
@@ -69,7 +70,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'meteorologue': r(
     ['la rosée', 'le grain', 'une accalmie'],
     ['la gelée blanche', 'un plafond bas', 'la brume de rayonnement'],
-    ['annonce', 'se dépose', 'gagne'],
+    ['annonce', 'refroidit', 'gagne'],
     ['venteux', 'couvert', 'brumeux'],
     ['on aura du beau temps demain', 'le vent vire au nord', 'une accalmie en fin de journée'],
   ),
@@ -111,7 +112,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'astronome': r(
     ['la magnitude', 'une occultation', 'le limbe'],
     ['la nuit sans lune', 'un éclat variable', 'le fond de ciel'],
-    ['culmine', 'scintille', 'pointe'],
+    ['repère', 'éclipse', 'pointe'],
     ['variable', 'occulté', 'culminant'],
     ['magnitude quatre, puis plus rien', 'à 2 h 10 l’étoile s’occulte', 'trente ans sans le noter'],
   ),
@@ -153,7 +154,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'reveur': r(
     ["l'escalier", 'un visage', 'la chambre'],
     ["la maison qui n'existe pas", 'un visage remplacé', 'la pièce en trop'],
-    ['se dédouble', 'revient', 'remonte'],
+    ['dédouble', 'oublie', 'remonte'],
     ['dédoublé', 'connu', 'inachevé'],
     ['la chambre avait une porte de plus', 'quelqu’un m’attendait sans visage', 'je refais le trajet à l’envers'],
   ),
@@ -202,7 +203,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'speleologue': r(
     ["l'étroiture", 'un siphon', 'la voûte'],
     ['la goutte qui tombe', "un courant d'air", 'le noir complet'],
-    ['rampe', 'franchit', 'éclaire'],
+    ['explore', 'franchit', 'éclaire'],
     ['étroit', 'noyé', 'suintant'],
     ['après le siphon une salle', 'on écoute la pierre répondre', 'le jour nous aveugle à la sortie'],
   ),
@@ -223,14 +224,14 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'entomologiste': r(
     ["l'élytre", 'une larve', 'la chitine'],
     ['la mue abandonnée', 'une antenne repliée', 'la ponte du soir'],
-    ['épingle', 'stridule', 'observe'],
+    ['épingle', 'capture', 'observe'],
     ['chitineux', 'épinglé', 'nymphal'],
     ['l’élytre s’ouvre sans un bruit', 'sous l’épingle il remue encore', 'la larve attend depuis l’été'],
   ),
   'geologue': r(
     ['la strate', 'un pendage', 'la faille'],
     ['la fracture fraîche', 'un schiste plissé', 'la discordance angulaire'],
-    ['affleure', 'plisse', 'érode'],
+    ['fracture', 'plisse', 'érode'],
     ['plissé', 'schisteux', 'fracturé'],
     ['la strate plonge vers le nord', 'un caillou daté d’avant nous', 'la faille passe sous la tente'],
   ),
@@ -272,7 +273,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'funambule': r(
     ['le câble', 'un balancier', 'le pas'],
     ['le vide dessous', 'une corde qui chante', 'le vent de travers'],
-    ['traverse', 'bascule', 'se rattrape'],
+    ['traverse', 'enjambe', 'rattrape'],
     ['tendu', 'suspendu', 'oblique'],
     ['un pas, puis le vent', 'à mi-parcours je respire', 'la corde chante sous le pied'],
   ),
@@ -321,7 +322,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'convalescent': r(
     ['le drap', 'une soif', 'le plafond'],
     ['la chaleur qui monte', "un verre d'eau tiède", "l'heure sans fin"],
-    ['transpire', 'se relève', 'compte'],
+    ['supporte', 'relève', 'compte'],
     ['moite', 'fiévreux', 'las'],
     ['quatre heures, elle va venir', 'le plafond a une tache de plus', 'j’ai soif depuis ce matin'],
   ),
@@ -363,7 +364,7 @@ export const RESERVE_FR: Record<string, ReserveVoix> = {
   'parfumeur': r(
     ['le sillage', 'un accord', "l'ambre"],
     ['la note de tête', 'une odeur de peau', 'la sortie de flacon'],
-    ['macère', 'fixe', "s'évapore"],
+    ['macère', 'fixe', 'respire'],
     ['ambré', 'éventé', 'boisé'],
     ['le vétiver tient jusqu’au soir', 'sur la bandelette, ma mère', 'l’accord vire après une heure'],
   ),
@@ -394,14 +395,14 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'meteorologue': r(
     ['dew', 'squall', 'lull'],
     ['the white frost', 'a low ceiling', 'the radiation fog'],
-    ['forecasts', 'veers', 'settles'],
+    ['forecasts', 'chills', 'settles'],
     ['an overcast', 'the gusty', 'a misty'],
     ['fair weather expected tomorrow', 'the wind veers to the north', 'a lull toward evening'],
   ),
   'enfant': r(
     ['cupboard', 'knee', 'blanket'],
     ['the bottom stair', 'the man in the cupboard', 'a hole in the blanket'],
-    ['pushes', 'hides', 'holds on'],
+    ['pushes', 'hides', 'squeezes'],
     ['a wet', 'a tiny', 'a grumpy'],
     ['and the dog is in the cupboard', 'teddy is cold and then', 'somebody is holding the door'],
   ),
@@ -436,7 +437,7 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'astronome': r(
     ['magnitude', 'occultation', 'limb'],
     ['the moonless night', 'a variable glow', 'the sky background'],
-    ['culminates', 'twinkles', 'tracks'],
+    ['sights', 'eclipses', 'tracks'],
     ['a variable', 'the occulted', 'a faint'],
     ['magnitude four, then nothing', 'at 2:10 the star goes out', 'thirty years without logging it'],
   ),
@@ -492,14 +493,14 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'ornithologiste': r(
     ['flight feather', 'clutch', 'alarm call'],
     ['the flapping flight', 'a ringed wing', 'the waiting posture'],
-    ['rings', 'perches', 'broods'],
+    ['rings', 'watches', 'hatches'],
     ['a ringed', 'the migrant', 'a perched'],
     ['a flapping flight low over the marsh', 'the alarm call, then nothing', 'five hours in the hide for one wing'],
   ),
   'somnambule': r(
     ['sheet', 'corridor', 'window'],
     ['the hand in the wall', 'a staircase of water', 'the door inside the bed'],
-    ['gropes', 'crosses', 'opens'],
+    ['follows', 'crosses', 'opens'],
     ['a sleeping', 'the half-open', 'a barefoot'],
     ['I walk down the stairs of water', 'the window is on the floor tonight', 'someone calls me back to bed'],
   ),
@@ -527,7 +528,7 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'speleologue': r(
     ['squeeze', 'sump', 'vault'],
     ['the falling drop', 'a draught of air', 'the total dark'],
-    ['crawls', 'dives', 'lights'],
+    ['explores', 'plumbs', 'lights'],
     ['a narrow', 'the flooded', 'a seeping'],
     ['past the sump, a chamber', 'we listen to the stone answer', 'daylight blinds us coming out'],
   ),
@@ -548,14 +549,14 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'entomologiste': r(
     ['elytron', 'larva', 'chitin'],
     ['the cast skin', 'a folded antenna', 'the evening laying'],
-    ['pins', 'stridulates', 'observes'],
+    ['pins', 'captures', 'observes'],
     ['a chitinous', 'the pinned', 'a pupal'],
     ['the wing case opens without a sound', 'under the pin it still moves', 'the larva has waited since summer'],
   ),
   'geologue': r(
     ['stratum', 'dip', 'fault'],
     ['the fresh fracture', 'a folded schist', 'the angular unconformity'],
-    ['outcrops', 'folds', 'erodes'],
+    ['fractures', 'folds', 'erodes'],
     ['a folded', 'the schistose', 'a fractured'],
     ['the stratum dips to the north', 'a pebble older than us', 'the fault runs under the tent'],
   ),
@@ -604,7 +605,7 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'apiculteur': r(
     ['swarm', 'queen', 'wax'],
     ['the capped cell', 'a winter brood', 'the hum of the super'],
-    ['smokes', 'forages', 'feeds'],
+    ['smokes', 'harvests', 'feeds'],
     ['a capped', 'the smoked', 'a honeyed'],
     ['the first sun of February', 'the swarm left without warning', 'a sting on the wrist, nothing'],
   ),
@@ -646,7 +647,7 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'convalescent': r(
     ['bedsheet', 'thirst', 'ceiling'],
     ['the rising heat', 'a glass of tepid water', 'the endless hour'],
-    ['sweats', 'gets up', 'counts'],
+    ['endures', 'lifts', 'counts'],
     ['a clammy', 'the feverish', 'a weary'],
     ['four o’clock, she’ll be coming', 'the ceiling has one more stain', 'I’ve been thirsty since morning'],
   ),
@@ -681,21 +682,21 @@ export const RESERVE_EN: Record<string, ReserveVoix> = {
   'insomniaque': r(
     ['radiator', 'sentence', 'hour'],
     ['the day that won’t come', 'a sentence that comes back', 'the glowing clock'],
-    ['broods', 'switches on', 'waits'],
+    ['ponders', 'switches on', 'awaits'],
     ['a wakeful', 'the lit', 'a lukewarm'],
     ['three-twelve, and still awake', 'I should have said it otherwise', 'the neighbour comes home, then the street'],
   ),
   'parfumeur': r(
     ['sillage', 'amber', 'vetiver'],
     ['the top note', 'a scent of skin', 'the first spray'],
-    ['macerates', 'fixes', 'evaporates'],
+    ['macerates', 'fixes', 'inhales'],
     ['an amber', 'the faded', 'a woody'],
     ['the vetiver lasts till evening', 'on the blotter, my mother', 'the accord turns after an hour'],
   ),
   'prisonnier': r(
     ['skylight', 'tally', 'bowl'],
     ['the square of sky', 'a step in the corridor', 'the added bar'],
-    ['scratches', 'counts', 'listens'],
+    ['scratches', 'counts', 'hears'],
     ['a barred', 'the counted', 'a latticed'],
     ['one more mark on the wall', 'the square of sky has moved', 'the guard whistles, then nothing'],
   ),

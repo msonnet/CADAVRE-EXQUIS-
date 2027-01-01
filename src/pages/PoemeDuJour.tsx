@@ -438,7 +438,7 @@ export default function PoemeDuJour() {
   }
 
   return (
-    <PageTransition className="page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
+    <PageTransition className="tour-ecrit page-carnet relative flex flex-col min-h-dvh safe-top safe-bottom">
       <div style={{ position: 'relative', zIndex: 10 }} className="flex flex-col flex-1">
         <EnTete retour={tr('Accueil', 'Home')} onRetour={() => navigate('/')}>
           {etat && <span>{dateAlmanach(etat.jour)}</span>}
@@ -494,7 +494,7 @@ export default function PoemeDuJour() {
         {/* ── LA FEUILLE DU JOUR ── l'écho en tête, et le vers qu'on y ajoute. */}
         {etat && !aEcrit && !etat.scelle && (
           <section>
-            <Feuillet plis={Math.min(etat.mains, serre ? 1 : 4)} style={{ margin: '0 -4px' }}>
+            <Feuillet plis={Math.min(etat.mains, 4)} serre={serre} style={{ margin: '0 -4px' }}>
               <Bande>
                 <div style={{ ...mono, fontSize: 19 }}>
                   {etat.mains === 0 ? tr('L’amorce du jour', 'Today’s seed') : tr('L’écho', 'The echo')}

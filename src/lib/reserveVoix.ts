@@ -18,6 +18,7 @@ const FAMILLE_FR: Partial<Record<string, keyof ReserveVoix>> = {
   'nom': 'gn',
   'groupe-nominal-riche': 'gnr',
   'verbe': 'verbe',
+  'verbe-transitif': 'verbe',
   'adjectif': 'adj',
   'libre': 'vers',
 }
@@ -26,6 +27,7 @@ const FAMILLE_EN: Partial<Record<string, keyof ReserveVoix>> = {
   'nom': 'gn',
   'groupe-nominal-riche': 'gnr',
   'verbe': 'verbe',
+  'verbe-transitif': 'verbe',
   'article-adj': 'adj',
   'libre': 'vers',
 }
