@@ -3,7 +3,7 @@ import { Action, BarreAction, EnTete } from '../components/Interface'
 import AttenteReseau from '../components/AttenteReseau'
 import OuvertureDeBande from '../components/OuvertureDeBande'
 import { consigneAffichee, corpsDuChamp } from '../lib/consigneAffichee'
-import { corpsDeConsigne, corpsDuTitre } from '../lib/titre'
+import { corpsDuTitre } from '../lib/titre'
 import BandeauReseau from '../components/BandeauReseau'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { partieTerminee } from '../lib/tablee'
@@ -515,8 +515,8 @@ export default function JeuOnline() {
               ) : null}
             >
               <Bande>
-                <h1 id="online-consigne" className="titre-page consigne" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDeConsigne(consigne.titre, { serre }) }}>{consigne.titre}</h1>
-                {consigne.exemples && <p id="online-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{serre ? consigne.court : consigne.exemples}</p>}
+                <h1 id="online-consigne" className="titre-page" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, serre ? 40 : 58, { part: 0.9, ligne: true }) }}>{consigne.titre}</h1>
+                {consigne.exemples && <p id="online-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{consigne.exemples}</p>}
                 <textarea
                   ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }}
                   className="champ-carnet"

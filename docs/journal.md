@@ -2376,11 +2376,11 @@ exige est maintenant écrit (`lib/consigneAffichee.ts`).
 
 | mode | case | avant | maintenant |
 |---|---|---|---|
-| cinq morceaux, FR | 1 et 4 | Un nom | Un nom et son article |
-| cinq morceaux, EN | 1 et 4 | An adjective | An article and an adjective |
-| cinq morceaux, EN | 2 et 5 | A noun | A noun, no article |
-| trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | Un sujet, un complément « avec son article » ; le complément a ses propres exemples |
-| les deux phrases | le verbe | Un verbe | Un verbe conjugué, « qui agit sur quelque chose » |
+| cinq morceaux, FR | 1 et 4 | Un nom | Article + nom |
+| cinq morceaux, EN | 1 et 4 | An adjective | Article + adjective |
+| cinq morceaux, EN | 2 et 5 | A noun | Noun, no article |
+| trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | Article + nom ; le complément a ses propres exemples |
+| les deux phrases | le verbe | Un verbe, « disparaît, se tait » | Verbe conjugué, « boira, dévore, hante » |
 | Atelier | toutes | « Syntagme », « un groupe nominal » | les mots des autres modes |
 
 Le vers libre et le poème du jour n'étaient pas touchés.
@@ -2405,23 +2405,33 @@ pour exemples « disparaît, se tait ». Les voix écrivaient dans la même case
 - en validation stricte, l'oubli de l'article, l'infinitif et le verbe
   pronominal se disent. En « souple », le réglage par défaut, tout passe.
 
-### En gras ce qu'il faut écrire, en léger des exemples
+### Deux ou trois mots, en gras ; en léger, des exemples
 
-Retour de l'auteur, le même jour : « "Un complément" est en gras mais "avec
-son article" non, alors que c'est une partie importante de la consigne.
-Seuls les exemples ne devraient pas être en gras. » Il avait raison : la
-moitié de la demande passait pour un commentaire.
+Deux retours de l'auteur, le même jour. « "Un complément" est en gras mais
+"avec son article" non, alors que c'est une partie importante de la consigne.
+Seuls les exemples ne devraient pas être en gras. » Tout mettre en gras a
+donné « Un verbe conjugué qui agit sur quelque chose », sur trois lignes :
+« Consignes beaucoup trop longues. »
 
-- `consigneAffichee` rend `titre` (**toute** la demande) et `exemples` (rien
-  d'autre). « Un complément avec son article », « Un verbe conjugué qui agit
-  sur quelque chose », « Un vers de trois à six mots ». Une mesure refuse une
-  précision glissée parmi les exemples.
-- Le vers libre disait en léger « une image physique et inattendue » : un
-  conseil, remplacé par deux vers qui le montrent. La voix le lit toujours.
+La règle qui reste : **une consigne tient sur une ligne, sans article ni
+phrase, et rien d'autre que des exemples ne vient dessous.**
+
+| case | français | anglais |
+|---|---|---|
+| nom, sujet, complément | Article + nom | Article + noun |
+| adjectif | Adjectif | Article + adjective |
+| nom seul (anglais) | Nom sans article | Noun, no article |
+| verbe | Verbe conjugué | Verb |
+| vers libre | Trois à six mots | Three to six words |
+
+- Que le verbe appelle un complément n'est plus écrit : « boira, dévore,
+  hante » le montrent. Le garde du serveur et la réserve tiennent les voix,
+  qui étaient les seules à s'y tromper souvent.
+- « Une image physique et inattendue » était un conseil : un vers d'exemple
+  le remplace à l'écran, la voix le lit toujours.
 - À l'Atelier le vers entier reste « Un vers » : sa longueur y est libre.
-- `corpsDeConsigne` (`lib/titre.ts`) règle le corps : deux lignes, trois si
-  deux rendent le titre petit ; clavier ouvert, une ou deux, plus petites.
-- En mode hypnotique, le titre laisse sa place au minuteur.
+- Une mesure borne la longueur des consignes et des exemples, et refuse une
+  précision glissée parmi eux (`consignes.test.ts`).
 
 ### Le clavier réel est plus haut que le simulé
 

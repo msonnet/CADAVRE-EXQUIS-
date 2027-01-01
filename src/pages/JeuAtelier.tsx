@@ -17,7 +17,7 @@ import { Bande, LevreDuPli, Feuillet, JambesDuFeuillet, TeteDuFeuillet } from '.
 import QuestionBande from '../components/QuestionBande'
 import { useClavierOuvert } from '../hooks/useClavierOuvert'
 import { consigneAffichee, corpsDuChamp } from '../lib/consigneAffichee'
-import { corpsDeConsigne } from '../lib/titre'
+import { corpsDuTitre } from '../lib/titre'
 import { mono, phrase } from '../lib/typo'
 import { accorderDislocation } from '../lib/accord'
 import { zoneVivante } from '../lib/a11y'
@@ -1479,11 +1479,11 @@ export default function JeuAtelier() {
         >
           <Bande>
             <motion.div key={idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page consigne" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDeConsigne(titre, { serre }) }}>{titre}</h1>
+              <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(titre, serre ? 38 : 58, { part: 0.9, ligne: serre || !!demande }) }}>{titre}</h1>
               {(aEcrire || versEntier) && (
                 <p id="atelier-detail" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>
                   {aEcrire
-                    ? <><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{serre ? demande?.court : demande?.exemples}<span className="cede-au-clavier" style={{ display: serre ? undefined : 'block' }}>{fragGabarit!.length === 1 ? tr('Tu es seul sur ce vers', 'You are alone on this line') : tr(`Morceau ${fragSlotJoueur + 1} sur ${fragGabarit!.length}`, `Piece ${fragSlotJoueur + 1} of ${fragGabarit!.length}`)}</span></>
+                    ? <><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{demande?.exemples}<span className="cede-au-clavier" style={{ display: serre ? undefined : 'block' }}>{fragGabarit!.length === 1 ? tr('Tu es seul sur ce vers', 'You are alone on this line') : tr(`Morceau ${fragSlotJoueur + 1} sur ${fragGabarit!.length}`, `Piece ${fragSlotJoueur + 1} of ${fragGabarit!.length}`)}</span></>
                     : consigneJoueur}
                 </p>
               )}

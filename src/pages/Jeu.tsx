@@ -22,7 +22,7 @@ import QuestionBande from '../components/QuestionBande'
 import { useReve, useCahier, estDeNuit, gravure } from '../reve'
 import { mono, phrase } from '../lib/typo'
 import { consigneAffichee, corpsDuChamp } from '../lib/consigneAffichee'
-import { corpsDeConsigne, corpsDuTitre } from '../lib/titre'
+import { corpsDuTitre } from '../lib/titre'
 import { CLAVIER_FRAGMENT } from '../lib/clavier'
 import { tr, langueActuelle } from '../i18n'
 import { buildSequence, type Participant } from '../lib/sequence'
@@ -964,12 +964,12 @@ export default function Jeu() {
                 )}
                 {/* Le rang, dit pour l'oreille : le champ le cite en description. */}
                 <span id="jeu-acte" className="sr-only">{acteParle}</span>
-                <h1 id="jeu-consigne" className="titre-page consigne" style={{ paddingRight: modeHypnotique ? 64 : undefined, margin: `0 0 ${clavierOuvert ? 7 : 12}px -0.045em`, fontSize: corpsDeConsigne(consigne.titre, { part: modeHypnotique ? 0.7 : 0.9, serre: clavierOuvert }) }}>
+                <h1 id="jeu-consigne" className="titre-page" style={{ margin: `0 0 ${clavierOuvert ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, clavierOuvert ? 40 : 58, { part: modeHypnotique ? 0.7 : 0.9, ligne: true }) }}>
                   {consigne.titre}
                 </h1>
                 {consigne.exemples && (
                   <p id="jeu-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0, opacity: 0.74 }}>
-                    <span className="sr-only">{tr('par exemple :', 'for example:')} </span>{clavierOuvert ? consigne.court : consigne.exemples}
+                    <span className="sr-only">{tr('par exemple :', 'for example:')} </span>{consigne.exemples}
                   </p>
                 )}
                 <textarea

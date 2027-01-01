@@ -15,15 +15,15 @@ import { normaliserSortie } from '../../api/claude'
 const phrases = (l: typeof STRUCTURES) => l.filter(s => s.id !== 'vers-libre')
 const affiche = (c: { consigne: string; type: string }) => {
   const a = consigneAffichee(c.consigne, c.type)
-  return { titre: a.titre.replace(/\u00a0/g, ' '), exemples: a.exemples?.replace(/\u00a0/g, ' ').split(/, |\n/) ?? [], court: a.court?.replace(/\u00a0/g, ' ') }
+  return { titre: a.titre, exemples: a.exemples?.split(', ') ?? [], ligne: a.exemples ?? '' }
 }
 
 describe('les deux phrases, case par case', () => {
-  it('tout nom français est demandé avec son article, en gras, et montré avec', () => {
+  it('tout nom français est demandé avec son article, et montré avec', () => {
     for (const s of phrases(STRUCTURES)) {
       for (const c of s.cases.filter(x => x.type.startsWith('groupe-nominal'))) {
         const a = affiche(c)
-        expect(a.titre, `${s.id} · ${c.fonction}`).toMatch(/son article$/)
+        expect(a.titre, `${s.id} · ${c.fonction}`).toBe('Article + nom')
         for (const e of a.exemples) expect(e, c.fonction).toMatch(/^(le |la |un |une |l['’])/)
       }
     }
@@ -31,47 +31,48 @@ describe('les deux phrases, case par case', () => {
 
   it('l’anglais demande l’article avec l’adjectif, et le nom sans', () => {
     const [adj, nom, , adj2, nom2] = STRUCTURES_EN.find(s => s.id === 'phrase-etoffee')!.cases
-    for (const c of [adj, adj2]) expect(affiche(c).titre).toBe('Un article et un adjectif')
-    for (const c of [nom, nom2]) expect(affiche(c).titre).toBe('Un nom sans article')
+    for (const c of [adj, adj2]) expect(affiche(c).titre).toBe('Article + adjectif')
+    for (const c of [nom, nom2]) expect(affiche(c).titre).toBe('Nom sans article')
   })
 
-  it('un complément suit le verbe : on demande, et on montre, un verbe qui en prend un', () => {
+  it('un complément suit le verbe : la case en veut un qui le prend, et ne montre que cela', () => {
     for (const s of [...phrases(STRUCTURES), ...phrases(STRUCTURES_EN)]) {
       s.cases.forEach((c, i) => {
         if (!c.type.startsWith('verbe')) return
         expect(s.cases.length, s.id).toBeGreaterThan(i + 1)
         expect(c.type, s.id).toBe('verbe-transitif')
-        expect(affiche(c).titre).toBe('Un verbe conjugué qui agit sur quelque chose')
-        expect(affiche(c).exemples.join()).not.toMatch(/disparaît|se tait|brûle/)
+        expect(affiche(c).titre).toBe('Verbe conjugué')
+        expect(affiche(c).ligne).not.toMatch(/disparaît|se tait|brûle/)
       })
     }
   })
 
   it('le complément ne reprend pas les exemples du sujet', () => {
     const [sujet, , complement] = STRUCTURES.find(s => s.id === 'phrase-simple')!.cases
-    expect(affiche(sujet).titre).toBe('Un sujet avec son article')
-    expect(affiche(complement).titre).toBe('Un complément avec son article')
     expect(affiche(complement).exemples).not.toEqual(affiche(sujet).exemples)
   })
 })
 
-describe('en gras ce qu’il faut écrire, en léger des exemples et rien d’autre', () => {
-  it('chaque exemple répond à la consigne qui le surmonte', () => {
-    for (const s of [...STRUCTURES, ...STRUCTURES_EN]) for (const c of s.cases) {
+describe('en gras ce qu’il faut écrire, en deux ou trois mots ; en léger des exemples', () => {
+  // Les cases de l'Atelier aussi : un type, une consigne.
+  const TYPES = ['nom', 'verbe', 'verbe-transitif', 'adjectif', 'adverbe', 'article-adj', 'groupe-nominal', 'groupe-nominal-riche',
+    'groupe-verbal', 'conjonction-coord', 'conjonction-subord', 'infinitif', 'gérondif', 'proposition', 'libre']
+  const toutes = [...[...STRUCTURES, ...STRUCTURES_EN].flatMap(s => s.cases), ...TYPES.map(type => ({ consigne: 'x', type }))]
+  it('une consigne tient sur une ligne, ses exemples aussi', () => {
+    for (const c of toutes) {
       const a = affiche(c)
-      expect(a.exemples.length, `${s.id} · ${c.fonction}`).toBeGreaterThan(1)
-      // Une précision glissée là porterait un deux-points, ou le mot « article ».
-      expect(a.exemples.join(' '), `${s.id} · ${c.fonction}`).not.toMatch(/:|article|mots|words|image/)
-      if (!a.court!.includes(', ')) expect(a.exemples[0]).toBe(a.court)
+      expect(a.titre.length, a.titre).toBeLessThanOrEqual(19)
+      expect(a.ligne.length, a.ligne).toBeGreaterThan(0)
+      expect(a.ligne.length, a.ligne).toBeLessThanOrEqual(38)
+      // Une précision glissée là porterait un deux-points, ou ces mots.
+      expect(a.ligne).not.toMatch(/:|article|mots|words|image/)
     }
   })
-  it('les vers donnés en exemple ont de trois à six mots', () => {
-    const libre = STRUCTURES.find(s => s.id === 'vers-libre')!.cases[0]
-    expect(affiche(libre).titre).toBe('Un vers de trois à six mots')
-    for (const v of affiche(libre).exemples) {
-      expect(v.split(' ').length, v).toBeGreaterThanOrEqual(3)
-      expect(v.split(' ').length, v).toBeLessThanOrEqual(6)
-    }
+  it('le vers donné en exemple a de trois à six mots', () => {
+    const libre = affiche(STRUCTURES.find(s => s.id === 'vers-libre')!.cases[0])
+    expect(libre.titre).toBe('Trois à six mots')
+    expect(libre.ligne.split(' ').length).toBeGreaterThanOrEqual(3)
+    expect(libre.ligne.split(' ').length).toBeLessThanOrEqual(6)
     // À l'Atelier la longueur est libre : on ne l'annonce pas.
     expect(consigneAffichee('un vers', 'libre').titre).toBe('Un vers')
   })

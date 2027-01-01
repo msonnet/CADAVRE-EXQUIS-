@@ -175,8 +175,9 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
   encre ; ni carte à ombre douce, ni coin rond, ni pastille, ni glyphe en
   guise de bouton. L'importance se dit par la taille ou le négatif. Il
   refuse « un style IA génératif basique ».
-- **Une consigne** : en gras tout ce qu'il faut écrire, en léger des exemples
-  et rien d'autre (1er janvier 2027).
+- **Une consigne** : deux ou trois mots, sur une ligne, en gras (« Article +
+  nom ») ; dessous, en léger, des exemples et rien d'autre (1er janvier 2027,
+  « consignes beaucoup trop longues »).
 - **Les voix** : 23 femmes, 22 hommes et la notice ; la Découverte donne le
   premier et le dernier fragment au joueur.
 - Écrire **en français, sobre**, sans point d'exclamation ni emoji. Parler
