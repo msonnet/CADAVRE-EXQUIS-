@@ -101,6 +101,20 @@ const CASES_UN_MOT = new Set(['verbe', 'verbe-transitif', 'infinitif'])
 const CASES_LARGES = new Set(['libre', 'proposition'])
 
 /**
+ * La part du métier au cadavre écrit et au salon, une fois sur deux environ.
+ *
+ * « C'est quoi un basal ? » — la spéléologue l'avait écrit, et c'était juste.
+ * L'auteur : « un peu moins de mots rares » (1er janvier 2027). Le cadran de
+ * chaque voix, 0,68 en moyenne, est ramené à 0,48 : le greffier parle toujours
+ * plus du métier que l'enfant, mais tous en parlent moins. C'est la mesure que
+ * le poème du jour avait déjà (`PART_METIER`).
+ */
+export const MESURE_METIER = 0.7
+export function tirerMetier(v: Voix): boolean {
+  return Math.random() < (v.technicite ?? 0.75) * MESURE_METIER
+}
+
+/**
  * Le prompt système d'une voix.
  *
  * La consigne de sortie — « uniquement le fragment » — était recopiée dans
@@ -143,7 +157,7 @@ export function promptSysteme(v: Voix, type?: string, metier?: boolean): string 
   //
   // Le repli — quand rien n'est envoyé — garde l'ancien comportement : le
   // cadavre écrit et les vieux clients n'ont pas de quota à faire valoir.
-  const duMetier = metier ?? (Math.random() < (v.technicite ?? 0.75))
+  const duMetier = metier ?? tirerMetier(v)
 
   // La phrase qui suit l'échantillon n'est pas la même des deux côtés, et
   // c'est tout le point. « Ces exemples ne sont que cent parmi mille, le mot
@@ -155,7 +169,7 @@ export function promptSysteme(v: Voix, type?: string, metier?: boolean): string 
   // centrifugeuse », l'insomniaque « ma soude », le photographe « ce
   // débitmètre ». Du côté du dehors, recopier est permis : c'est
   // l'ordinaire qu'on cherche, pas la trouvaille.
-  const ECARTER = "Ce ne sont que des exemples parmi cent autres — ton monde est bien plus large, et le mot juste n'y figure probablement pas. Ne les recopie pas : va chercher ailleurs dans le même territoire."
+  const ECARTER = "Ce ne sont que des exemples parmi cent autres — ton monde est bien plus large. Ne les recopie pas : va chercher ailleurs dans le même territoire, mais garde un mot que tout le monde connaît. Celui qui lit n'est pas du métier : s'il lui faut un dictionnaire, prends le mot d'à côté."
   const RESTER = "Prends l'une de ces choses-là, ou une chose voisine de la même vie. Elle doit rester ORDINAIRE : un objet, un bruit, une heure, quelqu'un — jamais un terme de métier, jamais un mot savant."
 
   const ancrage = duMetier

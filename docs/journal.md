@@ -2481,3 +2481,30 @@ d'hier passait donc à tort. `useClavierOuvert` pose `data-clavier` sur
 sur un petit iPhone l'en-tête se retire le temps d'écrire. Les plis se
 serrent, **leur nombre reste exact**.
 
+### « C'est quoi un basal ? » — un peu moins de mots rares
+
+« Le vieux / basal / éclate / la calcite / dégueu. » La spéléologue avait raison
+(basal : de la base), et personne ne la comprenait. L'auteur : « un peu moins
+de mots rares ». **Un peu** : les voix gardent leur monde. Trois causes, trois
+réglages :
+
+- **la demande poussait au dictionnaire** : « le mot juste n'y figure
+  probablement pas », « évite le mot le plus attendu », « le mot que toi seul
+  mettrais là ». Elle demande maintenant un mot que tout le monde connaît, et
+  garde la fuite des clichés (`SANS_CLICHE`, aussi au poème du jour) ;
+- **le métier parlait deux fois sur trois** au cadavre écrit et au salon :
+  c'est une fois sur deux (`MESURE_METIER`, 0,7 du cadran de chaque voix). Le
+  tirage se fait dans `api/claude.ts` et non plus dans le prompt : une case
+  « ordinaire » recevait jusque-là la demande d'une case de métier ;
+- **le choix préférait le mot rare**, parce qu'il est souvent court : « basal »
+  battait « souterrain ». Les trois propositions arrivent rangées du plus
+  courant au plus rare, et la dernière ne sert qu'à défaut. Les deux autres
+  restent à égalité, sans quoi toutes les voix rendraient le mot banal.
+
+La réserve (hors ligne) a perdu environ quatre-vingt-dix mots savants dans les deux
+langues : stipule, élytre, pendage, collationne, *shelfmark*, *sump*.
+
+`motsRares.test.ts` fait tourner le vrai serveur avec un modèle bouchonné.
+**Ce qu'il ne dit pas** : ce que les voix écriront vraiment — sans clé ici,
+seule une vraie partie le montre. Encore trop rares : baisser `MESURE_METIER`.
+Trop sages : le remonter avant de toucher au reste.

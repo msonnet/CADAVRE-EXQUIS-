@@ -85,13 +85,24 @@ describe('le prompt système', () => {
     expect(dehors / 400).toBeGreaterThan(0.75)
   })
 
-  it('sert le métier au greffier bien plus souvent que le dehors', () => {
-    const g = voix('greffier')
-    let metier = 0
-    for (let i = 0; i < 400; i++) {
-      if (promptSysteme(g, 'groupe-nominal').includes('ses matières')) metier++
+  it('sert le métier au greffier une fois sur deux ou un peu plus, et bien plus qu’à l’enfant', () => {
+    // Le plafond date du 1er janvier 2027 : « un peu moins de mots rares ».
+    const part = (id: string) => {
+      let n = 0
+      for (let i = 0; i < 2000; i++) if (promptSysteme(voix(id), 'groupe-nominal').includes('ses matières')) n++
+      return n / 2000
     }
-    expect(metier / 400).toBeGreaterThan(0.8)
+    const greffier = part('greffier')
+    expect(greffier).toBeGreaterThan(0.5)
+    expect(greffier).toBeLessThan(0.75)
+    expect(greffier).toBeGreaterThan(part('enfant') + 0.3)
+  })
+
+  it('demande un mot que tout le monde connaît, même au métier', () => {
+    for (const v of VOIX) {
+      expect(promptSysteme(v, 'adjectif', true), v.id).toContain('un mot que tout le monde connaît')
+      expect(promptSysteme(v, 'adjectif', true), v.id).not.toContain("n'y figure probablement pas")
+    }
   })
 
   it("ne sert jamais une liste de choses sur une case verbe — le dehors n'a pas de gestes", () => {

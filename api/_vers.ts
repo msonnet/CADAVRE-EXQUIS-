@@ -1,5 +1,5 @@
 import { promptSysteme } from './_voices.js'
-import { normaliserSortie, choisirProposition } from './claude.js'
+import { normaliserSortie, choisirProposition, SANS_CLICHE } from './claude.js'
 import { CARACTERES_MAX, MOTS_MAX } from './_jour.js'
 
 /**
@@ -71,13 +71,13 @@ export function demandeDeVers(o: { echo: string; langue: 'fr' | 'en'; mots: numb
   return langue === 'en'
     ? `Write ${N_PROPOSITIONS} DIFFERENT proposals for one line of a poem, one per line, nothing else — no numbering, no final punctuation, no explanation.
 Absolute constraint: about ${mots} words — a COMPLETE, grammatical line: a subject with its article and a conjugated verb, or a complete noun image. NEVER telegraphic: every noun keeps its article.
-Stay true to your way of seeing. Avoid the most expected word and clichés.
+Stay true to your way of seeing. ${SANS_CLICHE.en}
 You hear an echo: "${echo}". It is the last word of the line before yours — all you know of the poem. Bounce off it or ignore it — stay in your own world.
 This full line must carry your signature: one concrete thing from your own world. Don't try to surprise — set down what you have in front of you, in your own terms. What sets you apart is exactness.
 Answer with the ${N_PROPOSITIONS} lines alone.`
     : `Écris ${N_PROPOSITIONS} propositions DIFFÉRENTES pour un vers de poème, une par ligne, rien d'autre — pas de numérotation, pas de ponctuation finale, pas d'explication.
 Contrainte absolue : environ ${mots} mots — un vers COMPLET et grammatical : un sujet avec son article et un verbe conjugué, ou une image nominale complète. JAMAIS de style télégraphique : chaque nom garde son article.
-Reste fidèle à ta manière de voir. Évite le mot le plus attendu et les clichés.
+Reste fidèle à ta manière de voir. ${SANS_CLICHE.fr}
 Tu entends en écho : « ${echo} ». C'est le dernier mot du vers d'avant le tien — tout ce que tu sais du poème. Libre à toi d'y rebondir ou de l'ignorer — reste dans ton propre monde.
 Ce vers entier doit porter ton empreinte : une chose concrète, prise dans ton univers propre. Ne cherche pas à surprendre — note ce que tu as devant toi, dans les termes qui sont les tiens. C'est ton exactitude qui te distingue.
 Réponds avec les ${N_PROPOSITIONS} lignes seules.`

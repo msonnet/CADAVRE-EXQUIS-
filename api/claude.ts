@@ -1,7 +1,7 @@
 export const config = { maxDuration: 30 }
 
 import { cors } from './_cors.js'
-import { choisirVoixAleatoire, promptSysteme, VOIX } from './_voices.js'
+import { choisirVoixAleatoire, promptSysteme, tirerMetier, VOIX } from './_voices.js'
 import { checkRateLimit, getClientIp } from './_rateLimit.js'
 import { utilisateurDuJeton, partieReglee } from './_acces.js'
 import { consigneDeterminant, familleOuvrante, FAMILLE, HORS_GN, TETES_LARGES_EN, TETES_LARGES_FR, TYPES_A_DETERMINANT } from './_determinants.js'
@@ -477,6 +477,15 @@ function estMeta(t: string): boolean {
     || t.endsWith(':')
 }
 
+/**
+ * « Évite le mot le plus attendu » chassait la voix vers le dictionnaire : le
+ * mot le moins attendu, c'est le plus rare. On garde la fuite du cliché.
+ */
+export const SANS_CLICHE = {
+  fr: 'Évite les clichés, mais un mot simple et juste vaut mieux qu’un mot rare.',
+  en: 'Avoid clichés, but a plain, exact word is better than a rare one.',
+}
+
 const SUFFIXES_SAVANTS = /(tions?|sions?|ances?|ences?|ités?|ismes?|oses?|ements?|ateurs?|atoires?)$/i
 
 /**
@@ -518,14 +527,22 @@ export function choisirProposition(
   candidats: string[],
   ordinaire: boolean,
   eviter: string[] = [],
+  /** Les propositions vont de la plus courante à la plus rare : la dernière ne sert qu'à défaut. */
+  rangees = false,
 ): string {
   const retenus = candidats.filter(Boolean)
   if (!retenus.length) return ''
   let meilleur = retenus[0]
   let score = Number.POSITIVE_INFINITY
-  for (const c of retenus) {
+  for (const [i, c] of candidats.entries()) {
+    if (!c) continue
     // À pénalité égale, le plus court : c'est presque toujours le plus juste.
-    const s = penaliteProposition(c, ordinaire, eviter) * 100 + c.length
+    // Mais le mot rare est souvent court — « basal » battait « souterrain ».
+    // La plus rare des trois pèse donc quatre : plus qu'un mot long, moins
+    // qu'une reprise. Les deux autres restent à égalité, sans quoi les voix
+    // rendraient toutes le mot le plus banal.
+    const rare = rangees && i === N_PROPOSITIONS - 1 ? 4 : 0
+    const s = (penaliteProposition(c, ordinaire, eviter) + rare) * 100 + c.length
     if (s < score) { score = s; meilleur = c }
   }
   return meilleur
@@ -656,8 +673,11 @@ export default async function handler(req: any, res: any): Promise<void> {
     ? (VOIX.find(v => v.id === voiceId) ?? choisirVoixAleatoire())
     : choisirVoixAleatoire()
   // Le quota du vers, décidé par l'appelant qui seul connaît le vers entier.
-  // Absent, la voix retombe sur son cadran personnel (cadavre écrit).
-  const metierDemande = typeof metier === 'boolean' ? metier : undefined
+  // Absent (cadavre écrit, salon), c'est ICI qu'on tire son cadran, et non plus
+  // dans `promptSysteme` : la demande et le choix doivent savoir ce qui a été
+  // tiré. Sans cela, une case servie du dehors — « prends une chose ordinaire »
+  // — recevait aussi « évite le mot le plus attendu ».
+  const metierDemande = typeof metier === 'boolean' ? metier : tirerMetier(voix)
   // Mode atelier : nombre de mots imposé dynamiquement (1 à 8) — prime sur la contrainte du type
   const motsCible = Number.isInteger(mots) && mots >= 1 && mots <= 8 ? (mots as number) : null
   const maxTokens = motsCible
@@ -752,8 +772,8 @@ export default async function handler(req: any, res: any): Promise<void> {
       // qu'il servait la vie du dehors. Mesuré : le rêveur a rendu « une
       // centrifugeuse », l'insomniaque « ma soude ». Le monde d'une voix est
       // plus large que son travail — c'est tout l'objet du cadran.
-      ? "\nEven this short, the fragment must be yours: take the word from your own world — what you handle, cross paths with, watch, fear. The word only you would put here, not a vague one that would suit anybody."
-      : "\nMême aussi court, le fragment doit être le tien : prends le mot dans ton monde à toi — ce que tu manipules, croises, observes, redoutes. Le mot que toi seul mettrais là, pas un mot vague qui irait à n'importe qui.")
+      ? "\nEven this short, the fragment must be yours: take the word from your own world — what you handle, cross paths with, watch, fear. A word everyone understands at once, but not a vague one that would suit anybody."
+      : "\nMême aussi court, le fragment doit être le tien : prends le mot dans ton monde à toi — ce que tu manipules, croises, observes, redoutes. Un mot que tout le monde comprend tout de suite, mais pas un mot vague qui irait à n'importe qui.")
 
   // ── Ce qu'on NE demande pas quand la case doit rester ordinaire ────────
   //
@@ -780,8 +800,14 @@ export default async function handler(req: any, res: any): Promise<void> {
   const ecart = ordinaire
     ? ''
     : (langue === 'en'
-      ? ' Avoid the most expected word and clichés.'
-      : ' Évite le mot le plus attendu et les clichés.')
+      ? ` ${SANS_CLICHE.en}`
+      : ` ${SANS_CLICHE.fr}`)
+
+  // Un vers entier n'est pas un mot : on ne classe que les fragments.
+  const rangees = type !== 'libre'
+  const ordre = !rangees ? '' : langue === 'en'
+    ? '\nGive them in order, from the most common word to the rarest.'
+    : '\nDonne-les dans l’ordre, du mot le plus courant au plus rare.'
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 25_000)
@@ -810,8 +836,8 @@ export default async function handler(req: any, res: any): Promise<void> {
           {
             role: 'user',
             content: langue === 'en'
-              ? `Write ${N_PROPOSITIONS} DIFFERENT proposals for the requested fragment, one per line, nothing else — no numbering, no final punctuation, no explanation.\nType: ${consigneIA}.\nAbsolute constraint: ${contrainteComplete}.\nStay true to your way of seeing.${ecart}${echoLine}${eviterLine}${empreinte}\nAnswer with the ${N_PROPOSITIONS} lines alone.`
-              : `Écris ${N_PROPOSITIONS} propositions DIFFÉRENTES pour le fragment demandé, une par ligne, rien d'autre — pas de numérotation, pas de ponctuation finale, pas d'explication.\nType : ${consigneIA}.\nContrainte absolue : ${contrainteComplete}.\nReste fidèle à ta manière de voir.${ecart}${echoLine}${eviterLine}${empreinte}\nRéponds avec les ${N_PROPOSITIONS} lignes seules.`,
+              ? `Write ${N_PROPOSITIONS} DIFFERENT proposals for the requested fragment, one per line, nothing else — no numbering, no final punctuation, no explanation.\nType: ${consigneIA}.\nAbsolute constraint: ${contrainteComplete}.\nStay true to your way of seeing.${ecart}${echoLine}${eviterLine}${empreinte}${ordre}\nAnswer with the ${N_PROPOSITIONS} lines alone.`
+              : `Écris ${N_PROPOSITIONS} propositions DIFFÉRENTES pour le fragment demandé, une par ligne, rien d'autre — pas de numérotation, pas de ponctuation finale, pas d'explication.\nType : ${consigneIA}.\nContrainte absolue : ${contrainteComplete}.\nReste fidèle à ta manière de voir.${ecart}${echoLine}${eviterLine}${empreinte}${ordre}\nRéponds avec les ${N_PROPOSITIONS} lignes seules.`,
           },
         ],
       }),
@@ -833,10 +859,10 @@ export default async function handler(req: any, res: any): Promise<void> {
       .map(nettoyerProposition)
       .filter(t => t && !estMeta(t))
       .slice(0, N_PROPOSITIONS)
+      // Une proposition refusée devient '' et garde sa place : le rang compte.
       .map(t => normaliserSortie(t, type as TypeCase, langue, determinant))
-      .filter(Boolean)
 
-    let texte = choisirProposition(candidats, metierDemande === false, motsEviter)
+    let texte = choisirProposition(candidats, ordinaire, motsEviter, rangees)
     // Si un nombre de mots est imposé, tronquer doucement les débordements.
     // Pour un vers entier ('libre'), couper en plein vers recréerait le
     // télégramme : on tolère le dépassement, garde-fou à 9 mots seulement.
