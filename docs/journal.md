@@ -2380,7 +2380,7 @@ exige est maintenant écrit (`lib/consigneAffichee.ts`).
 | cinq morceaux, EN | 1 et 4 | An adjective | Article + adjective |
 | cinq morceaux, EN | 2 et 5 | A noun | Noun, no article |
 | trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | Article + nom ; le complément a ses propres exemples |
-| les deux phrases | le verbe | Un verbe, « disparaît, se tait » | Verbe conjugué, « boira, dévore, hante » |
+| les deux phrases | le verbe | Un verbe, « disparaît, se tait » | Verbe sans complément, « boira…, dévore…, hante… » |
 | Atelier | toutes | « Syntagme », « un groupe nominal » | les mots des autres modes |
 
 Le vers libre et le poème du jour n'étaient pas touchés.
@@ -2421,12 +2421,15 @@ phrase, et rien d'autre que des exemples ne vient dessous.**
 | nom, sujet, complément | Article + nom | Article + noun |
 | adjectif | Adjectif | Article + adjective |
 | nom seul (anglais) | Nom sans article | Noun, no article |
-| verbe | Verbe conjugué | Verb |
+| verbe | Verbe sans complément | Verb, no object |
+| verbe et sa suite (Atelier) | Verbe + complément | Verb + object |
 | vers libre | Trois à six mots | Three to six words |
 
-- Que le verbe appelle un complément n'est plus écrit : « boira, dévore,
-  hante » le montrent. Le garde du serveur et la réserve tiennent les voix,
-  qui étaient les seules à s'y tromper souvent.
+- « Verbe conjugué », essayé d'abord, ne disait pas s'il fallait écrire
+  « dévore » ou « dévore la lune » : « Il faut préciser si il est nécessaire
+  d'ajouter un complément au verbe. » Dans les deux phrases, c'est toujours la
+  main suivante qui l'écrit. La consigne le dit donc, et les points de
+  suspension (« dévore… ») montrent que le verbe en attend un.
 - « Une image physique et inattendue » était un conseil : un vers d'exemple
   le remplace à l'écran, la voix le lit toujours.
 - À l'Atelier le vers entier reste « Un vers » : sa longueur y est libre.
