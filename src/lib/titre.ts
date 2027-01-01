@@ -46,6 +46,29 @@ export function corpsDuTitre(texte: string, max: number, { part = 1, ligne = fal
   return `min(${max}px, calc((min(100vw, 620px) - 2 * var(--marge)) * ${(part / em).toFixed(3)}))`
 }
 
+/** La plus étroite des colonnes où la phrase tient en `n` lignes, en em. */
+function largeurEnLignes(mots: string[], n: number): number {
+  const tout = largeurDuMot(mots.join(' '))
+  if (n <= 1 || mots.length < 2) return tout
+  return Math.min(tout, ...mots.slice(1).map((_, i) =>
+    Math.max(largeurDuMot(mots.slice(0, i + 1).join(' ')), largeurEnLignes(mots.slice(i + 1), n - 1))))
+}
+
+/**
+ * Le corps d'une consigne : tout ce qu'on demande est en gras, et « Un verbe
+ * conjugué qui agit sur quelque chose » n'est plus un grand mot. Deux lignes
+ * si elles restent grandes (un dixième de la colonne), trois sinon ; clavier
+ * ouvert, une puis deux, d'un cran plus petit.
+ */
+export function corpsDeConsigne(texte: string, { part = 0.9, serre = false } = {}): string {
+  const mots = texte.split(' ')
+  const assez = part / (serre ? 0.088 : 0.108)
+  const n = serre ? 1 : 2
+  const tient = largeurEnLignes(mots, n) <= assez
+  const em = largeurEnLignes(mots, tient ? n : n + 1)
+  return `min(${serre ? (tient ? 40 : 30) : 58}px, calc((min(100vw, 620px) - 2 * var(--marge)) * ${(part / Math.max(0.5, em)).toFixed(3)}))`
+}
+
 /** Le plus grand corps, en CSS, où le titre tient sur deux lignes. */
 export function corpsSurDeuxLignes(texte: string, max: number): string {
   const mots = texte.split(' ')

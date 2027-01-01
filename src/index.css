@@ -231,6 +231,12 @@
   .barre-action { --sous: max(0px, var(--sa-bottom) - var(--coach, 0px)); }
   .barre-action .action { min-height: calc(92px + var(--sous)); padding-bottom: calc(6px + var(--sous)); }
 
+  /* Les exemples d'une consigne ; deux vers sont chacun sur leur ligne. */
+  .consigne-detail { white-space: pre-line; text-wrap: balance; }
+  /* La consigne court sur deux ou trois lignes : au pas des grands mots, le
+     « j » de « sujet » touchait la ligne du dessous. */
+  .titre-page.consigne { line-height: 0.96; }
+
   /* ── Clavier ouvert ──
      Le clavier d'un iPhone et la barre qu'il porte prennent près de la moitié
      de l'écran (393 points sur 844) : l'action se tasse, l'aide lui cède la

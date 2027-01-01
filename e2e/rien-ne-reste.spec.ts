@@ -186,6 +186,28 @@ for (const [nom, w, h, clavier, haut, bas] of [['petit', 375, 667, 304, 20, 0], 
   }
 }
 
+test('mode hypnotique : le minuteur ne passe pas sur la consigne', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await telephone(page, 20, 0)
+  await page.addInitScript(() => {
+    localStorage.setItem('cadavre-onboarding-done', '1')
+    localStorage.setItem('brouillon-actuel', JSON.stringify({
+      poemeId: 'hypno', total: 3, caseIndex: 1, voixParSlot: {},
+      cases: [{ numero: 1, fonction: 'f', consigne: 'c', auteur: 'humain', moi: true, texte: 'le phare', ts: 1 }],
+      config: { structureId: 'phrase-simple', visibilite: 'dernier-mot', premierJoueur: 'humain', mode: 'hypnotique', joueursHumains: 1, voixIA: 0 },
+    }))
+  })
+  await entrer(page, '/jeu')
+  await expect(page.getByRole('timer')).toBeVisible()
+  const ecart = await page.evaluate(() => {
+    const texte = document.createRange()
+    texte.selectNodeContents(document.querySelector('#jeu-consigne')!)
+    const droite = Math.max(...[...texte.getClientRects()].map(r => r.right))
+    return Math.round(document.querySelector('[role=timer]')!.getBoundingClientRect().left - droite)
+  })
+  expect(ecart).toBeGreaterThanOrEqual(4)
+})
+
 // À l'Atelier, les voix au travail sont listées sous le champ : elles
 // poussaient l'action sous les touches. Le gabarit est tiré au sort, d'où
 // plusieurs vers.

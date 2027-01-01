@@ -16,31 +16,34 @@ import { tr, langueActuelle } from '../i18n'
  * les exemples pour dire une règle : l'article, sa présence ou son absence,
  * et le complément qui suit le verbe sont écrits.
  *
+ * ── En gras ce qu'il faut écrire, en léger des exemples ───────────────────
+ *
+ * « Un complément » était en gras et « avec son article » dans la ligne
+ * légère : la moitié de la consigne passait pour un commentaire. La règle
+ * de l'auteur, le même jour : SEULS les exemples ne sont pas en gras. Toute
+ * exigence vit donc dans `titre`, et `detail` ne porte rien d'autre que des
+ * exemples. Un conseil (« une image physique et inattendue ») se montre par
+ * l'exemple ; la voix, elle, le lit toujours.
+ *
  * Rien d'autre ne change : la voix reçoit toujours la consigne entière.
  */
 
 const TITRES: Record<string, () => string> = {
   nom: () => tr('Un nom sans article', 'A noun, no article'),
   verbe: () => tr('Un verbe conjugué', 'A verb'),
-  'verbe-transitif': () => tr('Un verbe conjugué', 'A verb'),
+  'verbe-transitif': () => tr('Un verbe conjugué qui agit sur quelque chose', 'A verb that acts on something'),
   adjectif: () => tr('Un adjectif', 'An adjective'),
   adverbe: () => tr('Un adverbe', 'An adverb'),
   'article-adj': () => tr('Un article et un adjectif', 'An article and an adjective'),
   'groupe-nominal': () => tr('Un nom et son article', 'A noun and its article'),
-  'groupe-nominal-riche': () => tr('Un sujet', 'A subject'),
+  'groupe-nominal-riche': () => tr('Un sujet avec son article', 'A subject with its article'),
   'groupe-verbal': () => tr('Un verbe et son complément', 'A verb and its object'),
   'conjonction-coord': () => tr('Un mot de liaison', 'A linking word'),
   'conjonction-subord': () => tr('Un mot de liaison', 'A linking word'),
   infinitif: () => tr('Un verbe à l’infinitif', 'A verb with “to”'),
   'gérondif': () => tr('Un verbe avec « en »', 'A verb in -ing'),
   proposition: () => tr('Une question', 'A question'),
-  libre: () => tr('Un vers', 'A line'),
-}
-
-/** Ce que les exemples ne suffisent pas à faire comprendre. */
-const PRECISIONS: Record<string, () => string> = {
-  'groupe-nominal-riche': () => tr('avec son article', 'with its article'),
-  'verbe-transitif': () => tr('qui agit sur quelque chose', 'one that acts on something'),
+  libre: () => tr('Un vers de trois à six mots', 'A line of three to six words'),
 }
 
 const EXEMPLES_FR: Record<string, string> = {
@@ -76,6 +79,12 @@ const EXEMPLES_EN: Record<string, string> = {
   proposition: 'Where do shadows go? What remains of us?',
 }
 
+/** Deux vers, chacun sur sa ligne : à la virgule, ils n'en feraient qu'un. */
+const VERS = {
+  fr: 'la pluie compte ses clous\nun escalier mâche la nuit',
+  en: 'the rain counts its nails\na staircase chews the night',
+}
+
 /** Le complément a ses propres exemples : il reprenait ceux du sujet, mot pour mot. */
 const COMPLEMENT = {
   fr: 'un vieux miroir, la porte close, le bord du gouffre',
@@ -83,46 +92,46 @@ const COMPLEMENT = {
 }
 
 export interface ConsigneAffichee {
+  /** Tout ce qu'on demande. */
   titre: string
-  /** Une ligne d'exemples, ou une précision. */
-  detail: string | null
-  /** Clavier ouvert, un ou deux exemples : la consigne tient sur une ligne. */
+  /** Des exemples, et rien d'autre. */
+  exemples: string | null
+  /** Clavier ouvert, un ou deux : ils tiennent sur une ligne. */
   court: string | null
-  /** Vrai quand `detail` est une suite d'exemples : on l'annonce à l'oreille. */
-  exemples: boolean
+}
+
+/** On va à la ligne entre deux exemples, jamais au milieu d'un. */
+const entiers = (exemples: string) =>
+  exemples.includes(', ') ? exemples.split(', ').map(e => e.replace(/ /g, '\u00a0')).join(', ') : exemples
+
+/** Autant d'exemples qu'une ligne en porte, deux au plus. */
+function abreger(exemples: string): string {
+  const [a, b] = exemples.split(/, |\n/)
+  const deux = `${a}, ${b}`
+  return b && !exemples.includes('\n') && deux.length <= 46 ? deux : a
 }
 
 export function consigneAffichee(consigne: string, type: string): ConsigneAffichee {
   const ex = consigne.match(/^(.*?)\s*—\s*ex\s*:\s*(.+)$/i)
-  const reste = consigne.match(/^(.*?)\s+—\s+(.+)$/)
-  let titre = TITRES[type]?.()
   const complement = type === 'groupe-nominal-riche' && /complément|object/i.test(consigne)
   const sujet = type === 'groupe-nominal-riche' && /sujet|subject/i.test(consigne)
-  if (complement) titre = tr('Un complément', 'An object')
+  let titre = TITRES[type]?.()
+  if (complement) titre = tr('Un complément avec son article', 'An object with its article')
   // L'Atelier laisse parfois la phrase en l'air : ce nom-là n'est sujet de rien.
   else if (type === 'groupe-nominal-riche' && !sujet) titre = TITRES['groupe-nominal']()
+  // À l'Atelier, un vers entier n'a pas de longueur imposée.
+  else if (type === 'libre' && !/\d/.test(consigne)) titre = tr('Un vers', 'A line')
   if (!titre) {
-    const nu = ex?.[1] ?? reste?.[1] ?? consigne
+    const nu = ex?.[1] ?? consigne
     titre = nu.charAt(0).toUpperCase() + nu.slice(1)
   }
-  const precision = type === 'groupe-nominal-riche' && !sujet && !complement ? undefined : PRECISIONS[type]?.()
-  const preciser = (d: string) => (precision ? tr(`${precision} : ${d}`, `${precision}: ${d}`) : d)
-  const abreger = (d: string) => {
-    const [a, b] = d.split(', ')
-    const deux = b ? preciser(`${a}, ${b}`) : preciser(a)
-    return deux.length <= 46 ? deux : preciser(a)
-  }
-  if (ex) {
-    const detail = ex[2].split(/\s*,\s*/).map(e => e.trim().replace(/^['"«\s]+|['"»\s]+$/g, '')).join(', ')
-    return { titre, detail: preciser(detail), court: abreger(detail), exemples: !precision }
-  }
-  if (type === 'libre') {
-    return { titre, detail: tr('de trois à six mots, une image physique et inattendue', 'three to six words, one physical, unexpected image'), court: tr('de trois à six mots, une image physique', 'three to six words, one physical image'), exemples: false }
-  }
   const en = langueActuelle() === 'en'
-  const generique = complement ? COMPLEMENT[en ? 'en' : 'fr'] : (en ? EXEMPLES_EN : EXEMPLES_FR)[type]
-  const detail = generique ? preciser(generique) : reste?.[2] ?? null
-  return { titre, detail, court: generique ? abreger(generique) : detail, exemples: !!generique && !precision }
+  const exemples = ex
+    ? ex[2].split(/\s*,\s*/).map(e => e.trim().replace(/^['"«\s]+|['"»\s]+$/g, '')).join(', ')
+    : type === 'libre' ? VERS[en ? 'en' : 'fr']
+      : complement ? COMPLEMENT[en ? 'en' : 'fr']
+        : (en ? EXEMPLES_EN : EXEMPLES_FR)[type] ?? null
+  return { titre, exemples: exemples && entiers(exemples), court: exemples && entiers(abreger(exemples)) }
 }
 
 /** Le corps du champ, d'après ce qu'on y a déjà écrit : un mot en grand, un vers plus petit. */

@@ -2379,7 +2379,7 @@ exige est maintenant écrit (`lib/consigneAffichee.ts`).
 | cinq morceaux, FR | 1 et 4 | Un nom | Un nom et son article |
 | cinq morceaux, EN | 1 et 4 | An adjective | An article and an adjective |
 | cinq morceaux, EN | 2 et 5 | A noun | A noun, no article |
-| trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | « avec son article », et ses propres exemples au complément |
+| trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | Un sujet, un complément « avec son article » ; le complément a ses propres exemples |
 | les deux phrases | le verbe | Un verbe | Un verbe conjugué, « qui agit sur quelque chose » |
 | Atelier | toutes | « Syntagme », « un groupe nominal » | les mots des autres modes |
 
@@ -2404,6 +2404,24 @@ pour exemples « disparaît, se tait ». Les voix écrivaient dans la même case
   la consigne interdisait d'y toucher ;
 - en validation stricte, l'oubli de l'article, l'infinitif et le verbe
   pronominal se disent. En « souple », le réglage par défaut, tout passe.
+
+### En gras ce qu'il faut écrire, en léger des exemples
+
+Retour de l'auteur, le même jour : « "Un complément" est en gras mais "avec
+son article" non, alors que c'est une partie importante de la consigne.
+Seuls les exemples ne devraient pas être en gras. » Il avait raison : la
+moitié de la demande passait pour un commentaire.
+
+- `consigneAffichee` rend `titre` (**toute** la demande) et `exemples` (rien
+  d'autre). « Un complément avec son article », « Un verbe conjugué qui agit
+  sur quelque chose », « Un vers de trois à six mots ». Une mesure refuse une
+  précision glissée parmi les exemples.
+- Le vers libre disait en léger « une image physique et inattendue » : un
+  conseil, remplacé par deux vers qui le montrent. La voix le lit toujours.
+- À l'Atelier le vers entier reste « Un vers » : sa longueur y est libre.
+- `corpsDeConsigne` (`lib/titre.ts`) règle le corps : deux lignes, trois si
+  deux rendent le titre petit ; clavier ouvert, une ou deux, plus petites.
+- En mode hypnotique, le titre laisse sa place au minuteur.
 
 ### Le clavier réel est plus haut que le simulé
 

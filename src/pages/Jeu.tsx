@@ -22,7 +22,7 @@ import QuestionBande from '../components/QuestionBande'
 import { useReve, useCahier, estDeNuit, gravure } from '../reve'
 import { mono, phrase } from '../lib/typo'
 import { consigneAffichee, corpsDuChamp } from '../lib/consigneAffichee'
-import { corpsDuTitre } from '../lib/titre'
+import { corpsDeConsigne, corpsDuTitre } from '../lib/titre'
 import { CLAVIER_FRAGMENT } from '../lib/clavier'
 import { tr, langueActuelle } from '../i18n'
 import { buildSequence, type Participant } from '../lib/sequence'
@@ -964,12 +964,12 @@ export default function Jeu() {
                 )}
                 {/* Le rang, dit pour l'oreille : le champ le cite en description. */}
                 <span id="jeu-acte" className="sr-only">{acteParle}</span>
-                <h1 id="jeu-consigne" className="titre-page" style={{ margin: `0 0 ${clavierOuvert ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, clavierOuvert ? 40 : 58, { part: modeHypnotique ? 0.7 : 0.9, ligne: serre }) }}>
+                <h1 id="jeu-consigne" className="titre-page consigne" style={{ paddingRight: modeHypnotique ? 64 : undefined, margin: `0 0 ${clavierOuvert ? 7 : 12}px -0.045em`, fontSize: corpsDeConsigne(consigne.titre, { part: modeHypnotique ? 0.7 : 0.9, serre: clavierOuvert }) }}>
                   {consigne.titre}
                 </h1>
-                {consigne.detail && (
+                {consigne.exemples && (
                   <p id="jeu-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0, opacity: 0.74 }}>
-                    {consigne.exemples && <span className="sr-only">{tr('par exemple :', 'for example:')} </span>}{clavierOuvert ? consigne.court : consigne.detail}
+                    <span className="sr-only">{tr('par exemple :', 'for example:')} </span>{clavierOuvert ? consigne.court : consigne.exemples}
                   </p>
                 )}
                 <textarea
@@ -994,7 +994,7 @@ export default function Jeu() {
                   // La consigne, et ce qu'on voit de la main d'avant, sont
                   // lus avec le champ : une main aveugle sait ce qu'on lui
                   // demande.
-                  aria-describedby={['jeu-acte', ...(contexteVisible ? ['jeu-echo'] : []), 'jeu-consigne', ...(consigne.detail ? ['jeu-exemple'] : [])].join(' ')}
+                  aria-describedby={['jeu-acte', ...(contexteVisible ? ['jeu-echo'] : []), 'jeu-consigne', ...(consigne.exemples ? ['jeu-exemple'] : [])].join(' ')}
                   {...CLAVIER_FRAGMENT}
                   autoFocus
                   rows={1}

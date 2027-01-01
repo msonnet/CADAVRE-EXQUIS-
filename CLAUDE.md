@@ -175,6 +175,8 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
   encre ; ni carte à ombre douce, ni coin rond, ni pastille, ni glyphe en
   guise de bouton. L'importance se dit par la taille ou le négatif. Il
   refuse « un style IA génératif basique ».
+- **Une consigne** : en gras tout ce qu'il faut écrire, en léger des exemples
+  et rien d'autre (1er janvier 2027).
 - **Les voix** : 23 femmes, 22 hommes et la notice ; la Découverte donne le
   premier et le dernier fragment au joueur.
 - Écrire **en français, sobre**, sans point d'exclamation ni emoji. Parler
@@ -314,7 +316,7 @@ sont connectés sur l'ordinateur de l'auteur, pas dans les sessions cloud.
 - Claude API (voix IA), fal.ai (illustrations FLUX)
 - Capacitor (iOS + Android natif)
 - i18n maison : `tr(fr, en)` + `langueActuelle()` (`src/i18n/`)
-- Tests : Vitest (884 tests unitaires) + Playwright (189 tests E2E, FR et EN)
+- Tests : Vitest (886 tests unitaires) + Playwright (190 tests E2E, FR et EN)
 
 ## Branche de développement
 `claude/cadavre-exquis-pwa-SlVtb` (= main)
