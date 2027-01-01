@@ -2378,9 +2378,9 @@ exige est maintenant écrit (`lib/consigneAffichee.ts`).
 |---|---|---|---|
 | cinq morceaux, FR | 1 et 4 | Un nom | Article + nom |
 | cinq morceaux, EN | 1 et 4 | An adjective | Article + adjective |
-| cinq morceaux, EN | 2 et 5 | A noun | Noun, no article |
+| cinq morceaux, EN | 2 et 5 | A noun | Noun |
 | trois morceaux | 1 et 3 | Un sujet, Un complément, mêmes exemples | Article + nom ; le complément a ses propres exemples |
-| les deux phrases | le verbe | Un verbe, « disparaît, se tait » | Verbe sans complément, « boira…, dévore…, hante… » |
+| les deux phrases | le verbe | Un verbe, « disparaît, se tait » | Verbe conjugué, « boira, dévore, hante » |
 | Atelier | toutes | « Syntagme », « un groupe nominal » | les mots des autres modes |
 
 Le vers libre et le poème du jour n'étaient pas touchés.
@@ -2403,7 +2403,8 @@ pour exemples « disparaît, se tait ». Les voix écrivaient dans la même case
 - la correction finale accorde le verbe en nombre (« les chevaux dévorent ») :
   la consigne interdisait d'y toucher ;
 - en validation stricte, l'oubli de l'article, l'infinitif et le verbe
-  pronominal se disent. En « souple », le réglage par défaut, tout passe.
+  pronominal se disent (repris en entier le même jour, voir « La validation
+  stricte, éprouvée »). En « souple », le réglage par défaut, tout passe.
 
 ### Deux ou trois mots, en gras ; en léger, des exemples
 
@@ -2420,21 +2421,56 @@ phrase, et rien d'autre que des exemples ne vient dessous.**
 |---|---|---|
 | nom, sujet, complément | Article + nom | Article + noun |
 | adjectif | Adjectif | Article + adjective |
-| nom seul (anglais) | Nom sans article | Noun, no article |
-| verbe | Verbe sans complément | Verb, no object |
+| nom seul (anglais) | Nom | Noun |
+| verbe | Verbe conjugué | Verb |
 | verbe et sa suite (Atelier) | Verbe + complément | Verb + object |
 | vers libre | Trois à six mots | Three to six words |
 
-- « Verbe conjugué », essayé d'abord, ne disait pas s'il fallait écrire
-  « dévore » ou « dévore la lune » : « Il faut préciser si il est nécessaire
-  d'ajouter un complément au verbe. » Dans les deux phrases, c'est toujours la
-  main suivante qui l'écrit. La consigne le dit donc, et les points de
-  suspension (« dévore… ») montrent que le verbe en attend un.
+- **On dit ce qu'il faut écrire, jamais ce qu'il ne faut pas.** « Verbe sans
+  complément » a été essayé pour lever un doute (« dévore », ou « dévore la
+  lune » ?) : « pas besoin de l'écrire s'il n'y a pas besoin de complément, ça
+  occupe de la place pour rien ». « Verbe + complément » quand il en faut un,
+  « Verbe conjugué » sinon. « Nom sans article » est devenu « Nom ». En
+  stricte, c'est la validation qui rattrape le complément de trop.
 - « Une image physique et inattendue » était un conseil : un vers d'exemple
   le remplace à l'écran, la voix le lit toujours.
 - À l'Atelier le vers entier reste « Un vers » : sa longueur y est libre.
 - Une mesure borne la longueur des consignes et des exemples, et refuse une
   précision glissée parmi eux (`consignes.test.ts`).
+
+### La validation stricte, éprouvée
+
+« Vérifie que la validation stricte fonctionne bien. » Elle ne fonctionnait
+pas bien. Une centaine de réponses plausibles, justes et fausses, l'ont montré :
+
+- **elle refusait des réponses justes**, et un refus bloque : on ne peut pas
+  insister. « La porte de la nuit », « la marche du roi », « une lampe à
+  huile » passaient pour des phrases (« porte » et « marche » sont dans la
+  liste des verbes, « à » y tombait sur « a »). Dix participes, dont « brûlé »,
+  « caché », « oublié », étaient refusés comme adjectifs (l'accent était
+  retiré : « brûle ») ;
+- **elle en laissait passer de fausses** : « boira le vin », « boire » ou
+  « dort » pour le verbe, « le chat » pour l'adjectif, « la lune dort » pour le
+  nom, « lighthouse » sans article en anglais ;
+- **elle n'était branchée nulle part au salon** ; et un vers libre de neuf mots
+  ou d'un seul passait sous « Trois à six mots ».
+
+Ce qui tient maintenant :
+
+- **au doute, on laisse passer.** On lit la PLACE des mots, pas une liste : un
+  mot directement suivi d'un article (« dévore LA nuit ») trahit une phrase,
+  « la porte DE la nuit » non ; derrière « qui » ou « que » le verbe est chez lui ;
+- le salon suit le réglage de chacun, dans la langue du salon ; ce qu'une voix
+  a écrit n'y repasse pas ;
+- le vers libre se compte (« De 3 à 6 mots : tu en as écrit 9. ») ;
+- les refus des trois grilles tiennent sur une ligne. Clavier ouvert, ils
+  prennent la place des exemples : ajoutés sous le champ, ils poussaient
+  « Plier » derrière les touches d'un petit iPhone ;
+- le réglage disait « Avertit » ; il dit « Refuse », qui est ce qu'il fait.
+
+`validationStricte.test.ts` garde les deux listes, et fait passer les 1 380
+fragments des voix dans leur case. **Ce que rien ne tranche** : un nom commun
+à la place du verbe (« lune ») ou « la table est » passent encore.
 
 ### Le clavier réel est plus haut que le simulé
 

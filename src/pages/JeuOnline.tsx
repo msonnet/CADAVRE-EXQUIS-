@@ -24,6 +24,7 @@ import { tr } from '../i18n'
 import { signalDeTour, partieDuSalon } from '../lib/salonEnLigne'
 import { ouvrirPartieIA, jetonOuIdentite, nouvellePartieId, type Refus } from '../lib/acces'
 import { inconvenant } from '../lib/convenance'
+import { validerCase, type NiveauValidation } from '../utils/validation'
 import MiniCoach from '../components/MiniCoach'
 import MurAbonnement from '../components/MurAbonnement'
 
@@ -367,6 +368,13 @@ export default function JeuOnline() {
     e.preventDefault()
     if (!input.trim() || !user || !code || !isMyTurnEcrit || submitted || submitting) return
     if (room?.is_public && inconvenant(input, langueRoom)) { setSubmitError(FRAGMENT_REFUSE()); return }
+    // Le réglage « Stricte » vaut aussi au salon, dans la langue du salon. Ce
+    // qu'une voix a écrit est déjà passé par le garde du serveur.
+    if (caseDef && !iaVoixNom) {
+      const niveau = (localStorage.getItem('validation-niveau') as NiveauValidation) ?? 'souple'
+      const v = validerCase(input, caseDef.type, niveau, false, { langue: langueRoom, consigne: caseDef.consigne })
+      if (!v.valide) { setSubmitError(v.message ?? null); return }
+    }
     setSubmitting(true); setSubmitError(null)
     const { error } = await supabase.from('contributions').insert({ room_code: code, player_id: user.id, case_index: currentCase, texte: input.trim(), voice_name: iaVoixNom })
     if (error?.message?.includes('fragment_inconvenant')) {
@@ -516,7 +524,8 @@ export default function JeuOnline() {
             >
               <Bande>
                 <h1 id="online-consigne" className="titre-page" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, serre ? 40 : 58, { part: 0.9, ligne: true }) }}>{consigne.titre}</h1>
-                {consigne.exemples && <p id="online-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{consigne.exemples}</p>}
+                {serre && submitError ? <p id="online-exemple" role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, minHeight: 20, margin: 0 }}>{submitError}</p>
+                  : consigne.exemples && <p id="online-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{consigne.exemples}</p>}
                 <textarea
                   ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` } }}
                   className="champ-carnet"
@@ -530,7 +539,7 @@ export default function JeuOnline() {
                   {...CLAVIER_FRAGMENT}
                   autoFocus rows={1}
                 />
-                {submitError
+                {submitError && !serre
                   ? <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{submitError}</p>
                   : !serre && <p style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: '16px 0 0' }}>{tr('La table ne le lira qu’à la fin', 'The table will only read it at the end')}</p>}
               </Bande>

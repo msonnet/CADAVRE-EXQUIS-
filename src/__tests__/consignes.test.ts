@@ -32,7 +32,7 @@ describe('les deux phrases, case par case', () => {
   it('l’anglais demande l’article avec l’adjectif, et le nom sans', () => {
     const [adj, nom, , adj2, nom2] = STRUCTURES_EN.find(s => s.id === 'phrase-etoffee')!.cases
     for (const c of [adj, adj2]) expect(affiche(c).titre).toBe('Article + adjectif')
-    for (const c of [nom, nom2]) expect(affiche(c).titre).toBe('Nom sans article')
+    for (const c of [nom, nom2]) expect(affiche(c).titre).toBe('Nom')
   })
 
   it('un complément suit le verbe : la case en veut un qui le prend, et ne montre que cela', () => {
@@ -41,9 +41,7 @@ describe('les deux phrases, case par case', () => {
         if (!c.type.startsWith('verbe')) return
         expect(s.cases.length, s.id).toBeGreaterThan(i + 1)
         expect(c.type, s.id).toBe('verbe-transitif')
-        // La main suivante écrit le complément : on le dit, et l'exemple l'attend.
-        expect(affiche(c).titre).toBe('Verbe sans complément')
-        for (const e of affiche(c).exemples) expect(e, s.id).toMatch(/^\S+…$/)
+        expect(affiche(c).titre).toBe('Verbe conjugué')
         expect(affiche(c).ligne).not.toMatch(/disparaît|se tait|brûle/)
       })
     }
@@ -63,7 +61,9 @@ describe('en gras ce qu’il faut écrire, en deux ou trois mots ; en léger des
   it('une consigne tient sur une ligne, ses exemples aussi', () => {
     for (const c of toutes) {
       const a = affiche(c)
-      expect(a.titre.length, a.titre).toBeLessThanOrEqual(21)
+      expect(a.titre.length, a.titre).toBeLessThanOrEqual(19)
+      // On dit ce qu'il faut écrire, jamais ce qu'il ne faut pas.
+      expect(a.titre).not.toMatch(/sans|pas de|\bno\b|without/i)
       expect(a.ligne.length, a.ligne).toBeGreaterThan(0)
       expect(a.ligne.length, a.ligne).toBeLessThanOrEqual(38)
       // Une précision glissée là porterait un deux-points, ou ces mots.

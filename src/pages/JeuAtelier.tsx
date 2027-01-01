@@ -1480,7 +1480,9 @@ export default function JeuAtelier() {
           <Bande>
             <motion.div key={idx} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
               <h1 id="atelier-consigne" {...(tourJoueur ? {} : zoneVivante)} className="titre-page" style={{ margin: `0 0 ${serre ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(titre, serre ? 38 : 58, { part: 0.9, ligne: serre || !!demande }) }}>{titre}</h1>
-              {(aEcrire || versEntier) && (
+              {(aEcrire || versEntier) && serre && erreur ? (
+                <p id="atelier-detail" role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, minHeight: 20, margin: 0 }}>{erreur}</p>
+              ) : (aEcrire || versEntier) && (
                 <p id="atelier-detail" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0 }}>
                   {aEcrire
                     ? <><span className="sr-only">{tr('par exemple :', 'for example:')} </span>{demande?.exemples}<span className="cede-au-clavier" style={{ display: serre ? undefined : 'block' }}>{fragGabarit!.length === 1 ? tr('Tu es seul sur ce vers', 'You are alone on this line') : tr(`Morceau ${fragSlotJoueur + 1} sur ${fragGabarit!.length}`, `Piece ${fragSlotJoueur + 1} of ${fragGabarit!.length}`)}</span></>
@@ -1517,7 +1519,7 @@ export default function JeuAtelier() {
                   style={{ display: 'block', marginTop: serre ? 8 : 22, minHeight: 62, overflow: 'hidden', resize: 'none', fontSize: corpsDuChamp(saisie) }}
                 />
               )}
-              {erreur && <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>}
+              {erreur && !(serre && (aEcrire || versEntier)) && <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>}
               {tourFragmentJoueur && fragGabarit && !aEcrire && (
                 <p {...zoneVivante} style={{ ...phrase, margin: 0 }}>{tr('Ton morceau est posé, elles terminent.', 'Your piece is down, they are finishing.')}</p>
               )}

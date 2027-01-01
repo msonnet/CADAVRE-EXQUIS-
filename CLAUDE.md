@@ -133,7 +133,7 @@ défaites. Ce fichier-ci ne garde que l'état, les règles et la carte.
 | recueil, page du poème | « La carte du Recueil », « Le recueil s'ouvre en feuille » | `Bibliotheque.tsx`, `PoemeDetail.tsx`, `src/lib/voyage.ts`, `FeuilletVoyageur.tsx` |
 | dévoilement, feuille de papier | « Le dévoilement », « La feuille de papier », « La feuille pliée, au doigt » | `FeuillePliee.tsx`, `src/lib/paquet.ts`, `PoemeDevoile.tsx`, `Depli.tsx`, `src/lib/rythme.ts`, `src/lib/papier.ts` |
 | écriture, pli, rabat | « Le pli à l'écriture » | `Jeu.tsx`, `Papier.tsx`, `Rabat.tsx`, `src/lib/pli.ts` |
-| consignes des cases, verbe et article | « Ce que la phrase exige se demande » | `src/lib/consigneAffichee.ts`, `src/structures/index.ts`, `api/claude.ts` |
+| consignes des cases, validation stricte | « Ce que la phrase exige se demande » | `src/lib/consigneAffichee.ts`, `src/utils/validation.ts`, `src/structures/index.ts`, `api/claude.ts` |
 | fin de partie, coutures | « La fin de partie — le poème parle d'abord » | `FinDePartie.tsx`, `src/lib/plis.ts`, `src/lib/composition.ts` |
 | table locale, prénoms | « La table locale » | `src/lib/table.ts`, `NomsDesMains.tsx` |
 | poème du jour | « Le poème du jour » | `api/_jour.ts`, `src/lib/jourLogique.ts`, `PoemeDuJour.tsx` |
@@ -177,7 +177,8 @@ injoignable : on laisse passer. Les cadrans se règlent dans `api/_acces.ts`.
   refuse « un style IA génératif basique ».
 - **Une consigne** : deux ou trois mots, sur une ligne, en gras (« Article +
   nom ») ; dessous, en léger, des exemples et rien d'autre (1er janvier 2027,
-  « consignes beaucoup trop longues »).
+  « consignes beaucoup trop longues »). Elle dit ce qu'il faut écrire, jamais
+  ce qu'il ne faut pas (« Verbe sans complément » a été refusé).
 - **Les voix** : 23 femmes, 22 hommes et la notice ; la Découverte donne le
   premier et le dernier fragment au joueur.
 - Écrire **en français, sobre**, sans point d'exclamation ni emoji. Parler
@@ -317,7 +318,7 @@ sont connectés sur l'ordinateur de l'auteur, pas dans les sessions cloud.
 - Claude API (voix IA), fal.ai (illustrations FLUX)
 - Capacitor (iOS + Android natif)
 - i18n maison : `tr(fr, en)` + `langueActuelle()` (`src/i18n/`)
-- Tests : Vitest (886 tests unitaires) + Playwright (190 tests E2E, FR et EN)
+- Tests : Vitest (906 tests unitaires) + Playwright (197 tests E2E, FR et EN)
 
 ## Branche de développement
 `claude/cadavre-exquis-pwa-SlVtb` (= main)

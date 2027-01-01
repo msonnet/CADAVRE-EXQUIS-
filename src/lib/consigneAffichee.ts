@@ -13,17 +13,16 @@ import { tr, langueActuelle } from '../i18n'
  *  3. « Un verbe conjugué qui agit sur quelque chose » : « consignes beaucoup
  *     trop longues ». Une ligne, sans article ni phrase : « Article + nom ».
  *
- *  4. « Il faut préciser s'il est nécessaire d'ajouter un complément au
- *     verbe » : devant « Verbe conjugué », on ne savait pas s'il fallait
- *     écrire « dévore » ou « dévore la lune ». Le complément, c'est la main
- *     suivante qui l'écrit : on le dit, et les points de suspension des
- *     exemples montrent qu'une suite vient.
+ *  4. « Verbe sans complément », essayé pour lever un doute : « ça occupe de
+ *     la place pour rien ». On dit ce qu'il faut écrire, jamais ce qu'il ne
+ *     faut pas. « Verbe + complément » quand il en faut un, sinon « Verbe
+ *     conjugué » ; en stricte, la validation rattrape « dévore la lune ».
  */
 
 const TITRES: Record<string, () => string> = {
-  nom: () => tr('Nom sans article', 'Noun, no article'),
-  verbe: () => tr('Verbe sans complément', 'Verb, no object'),
-  'verbe-transitif': () => tr('Verbe sans complément', 'Verb, no object'),
+  nom: () => tr('Nom', 'Noun'),
+  verbe: () => tr('Verbe conjugué', 'Verb'),
+  'verbe-transitif': () => tr('Verbe conjugué', 'Verb'),
   adjectif: () => tr('Adjectif', 'Adjective'),
   adverbe: () => tr('Adverbe', 'Adverb'),
   'article-adj': () => tr('Article + adjectif', 'Article + adjective'),
@@ -97,12 +96,10 @@ export function consigneAffichee(consigne: string, type: string): ConsigneAffich
     titre = nu.charAt(0).toUpperCase() + nu.slice(1)
   }
   const en = langueActuelle() === 'en'
-  const bruts = ex
+  const exemples = ex
     ? ex[2].split(/\s*,\s*/).map(e => e.trim().replace(/^['"«\s]+|['"»\s]+$/g, '')).join(', ')
     : complement ? COMPLEMENT[en ? 'en' : 'fr']
       : (en ? EXEMPLES_EN : EXEMPLES_FR)[type] ?? null
-  // Un verbe qui attend son complément ne se montre pas comme une phrase finie.
-  const exemples = type === 'verbe-transitif' && bruts ? bruts.split(', ').map(e => `${e}…`).join(', ') : bruts
   return { titre, exemples }
 }
 

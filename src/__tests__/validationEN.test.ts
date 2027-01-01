@@ -14,7 +14,8 @@ const strict = (texte: string, type: Parameters<typeof validerCase>[1]) =>
 describe('validation stricte EN — verbes', () => {
   it('accepte une forme conjuguée connue', () => {
     expect(strict('devours', 'verbe').valide).toBe(true)
-    expect(strict('fell', 'verbe-transitif').valide).toBe(true)
+    expect(strict('fell', 'verbe').valide).toBe(true)
+    expect(strict('swallowed', 'verbe-transitif').valide).toBe(true)
   })
   it('tolère un mot unique inconnu sans article', () => {
     expect(strict('smolders', 'verbe').valide).toBe(true)

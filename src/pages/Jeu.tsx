@@ -643,7 +643,7 @@ export default function Jeu() {
 
   function soumettre() {
     if (!defActuelle || !inputValue.trim()) return
-    const v = validerCase(inputValue, defActuelle.type, niveauValidation)
+    const v = validerCase(inputValue, defActuelle.type, niveauValidation, false, { consigne: defActuelle.consigne })
     if (!v.valide) { setErreur(v.message ?? 'Texte invalide.'); return }
     ambianceStart()
     jouer('soumettre')
@@ -967,7 +967,11 @@ export default function Jeu() {
                 <h1 id="jeu-consigne" className="titre-page" style={{ margin: `0 0 ${clavierOuvert ? 7 : 12}px -0.045em`, fontSize: corpsDuTitre(consigne.titre, clavierOuvert ? 40 : 58, { part: modeHypnotique ? 0.7 : 0.9, ligne: true }) }}>
                   {consigne.titre}
                 </h1>
-                {consigne.exemples && (
+                {/* Clavier ouvert, le refus prend la place des exemples : ajouté
+                    sous le champ, il poussait « Plier » derrière les touches. */}
+                {serre && erreur ? (
+                  <p id="jeu-exemple" role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, minHeight: 20, margin: 0 }}>{erreur}</p>
+                ) : consigne.exemples && (
                   <p id="jeu-exemple" className="consigne-detail" style={{ ...phrase, lineHeight: 1.25, margin: 0, opacity: 0.74 }}>
                     <span className="sr-only">{tr('par exemple :', 'for example:')} </span>{consigne.exemples}
                   </p>
@@ -999,7 +1003,7 @@ export default function Jeu() {
                   autoFocus
                   rows={1}
                 />
-                {erreur ? (
+                {serre && erreur ? null : erreur ? (
                   <p role="alert" style={{ ...mono, fontSize: 16.5, lineHeight: 1.15, margin: '12px 0 0' }}>{erreur}</p>
                 ) : (
                   <p className={hintQuestion ? undefined : 'cede-au-clavier'} style={{ ...mono, fontSize: 15.5, lineHeight: 1.15, margin: serre ? '12px 0 0' : 'clamp(12px, 3.4dvh, 32px) 0 0', opacity: 0.74 }}>

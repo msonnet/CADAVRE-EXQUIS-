@@ -18,7 +18,7 @@ import { achatsDisponibles, restaurer } from '../lib/achats'
 import MurAbonnement from '../components/MurAbonnement'
 
 const NIVEAUX: { id: NiveauValidation; label: string; desc: string }[] = [
-  { id: 'stricte', label: tr('Stricte', 'Strict'), desc: tr('Avertit si le morceau ne correspond pas à la consigne.', 'Warns when the piece does not match the prompt.') },
+  { id: 'stricte', label: tr('Stricte', 'Strict'), desc: tr('Refuse le morceau qui ne suit pas la consigne.', 'Refuses a piece that does not follow the prompt.') },
   { id: 'souple',  label: tr('Souple', 'Relaxed'), desc: tr('Accepte tout texte non vide.', 'Accepts any non-empty text.') },
 ]
 
